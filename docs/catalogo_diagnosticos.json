@@ -1,0 +1,644 @@
+{
+  "fecha_validacion": "2026-11-27",
+  "fuentes": {
+    "fhir_lookup": "https://tx.fhir.org/r4/CodeSystem/$lookup",
+    "cpic_pair_view": "https://api.cpicpgx.org/v1/pair_view",
+    "cpic_drug": "https://api.cpicpgx.org/v1/drug"
+  },
+  "diagnosticos": [
+    {
+      "id": 1,
+      "nombre_es": "Infarto agudo de miocardio",
+      "area": "Cardiología",
+      "snomed": {
+        "system": "http://snomed.info/sct",
+        "code": "22298006",
+        "display": "Myocardial infarction",
+        "version": "http://snomed.info/sct/900000000000207008/version/20260701",
+        "inactivo": false,
+        "valido_tx_fhir": true
+      },
+      "cie10": {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "code": "I21",
+        "display": "Acute myocardial infarction",
+        "valido_tx_fhir": true
+      },
+      "farmacos": [
+        {
+          "nombre": "clopidogrel",
+          "drugid": "RxNorm:32968",
+          "genes_nivel_a": [
+            "CYP2C19"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "nombre_es": "Fibrilación auricular",
+      "area": "Cardiología",
+      "snomed": {
+        "system": "http://snomed.info/sct",
+        "code": "49436004",
+        "display": "Atrial fibrillation",
+        "version": "http://snomed.info/sct/900000000000207008/version/20260701",
+        "inactivo": false,
+        "valido_tx_fhir": true
+      },
+      "cie10": {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "code": "I48",
+        "display": "Atrial fibrillation and flutter",
+        "valido_tx_fhir": true
+      },
+      "farmacos": [
+        {
+          "nombre": "warfarin",
+          "drugid": "RxNorm:11289",
+          "genes_nivel_a": [
+            "CYP4F2",
+            "VKORC1",
+            "CYP2C9"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "nombre_es": "Trombosis venosa profunda",
+      "area": "Medicina Interna / Vascular",
+      "snomed": {
+        "system": "http://snomed.info/sct",
+        "code": "128053003",
+        "display": "Deep venous thrombosis",
+        "version": "http://snomed.info/sct/900000000000207008/version/20260701",
+        "inactivo": false,
+        "valido_tx_fhir": true
+      },
+      "cie10": {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "code": "I80.2",
+        "display": "Phlebitis and thrombophlebitis of other deep vessels of lower extremities",
+        "valido_tx_fhir": true
+      },
+      "farmacos": [
+        {
+          "nombre": "warfarin",
+          "drugid": "RxNorm:11289",
+          "genes_nivel_a": [
+            "CYP4F2",
+            "VKORC1",
+            "CYP2C9"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "nombre_es": "Hipercolesterolemia",
+      "area": "Medicina Interna / Cardiología",
+      "snomed": {
+        "system": "http://snomed.info/sct",
+        "code": "13644009",
+        "display": "Hypercholesterolemia",
+        "version": "http://snomed.info/sct/900000000000207008/version/20260701",
+        "inactivo": false,
+        "valido_tx_fhir": true
+      },
+      "cie10": {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "code": "E78.0",
+        "display": "Pure hypercholesterolaemia",
+        "valido_tx_fhir": true
+      },
+      "farmacos": [
+        {
+          "nombre": "simvastatin",
+          "drugid": "RxNorm:36567",
+          "genes_nivel_a": [
+            "SLCO1B1"
+          ]
+        },
+        {
+          "nombre": "atorvastatin",
+          "drugid": "RxNorm:83367",
+          "genes_nivel_a": [
+            "SLCO1B1"
+          ]
+        },
+        {
+          "nombre": "rosuvastatin",
+          "drugid": "RxNorm:301542",
+          "genes_nivel_a": [
+            "ABCG2",
+            "SLCO1B1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "nombre_es": "Enfermedad por reflujo gastroesofágico",
+      "area": "Aparato Digestivo",
+      "snomed": {
+        "system": "http://snomed.info/sct",
+        "code": "235595009",
+        "display": "Gastroesophageal reflux disease",
+        "version": "http://snomed.info/sct/900000000000207008/version/20260701",
+        "inactivo": false,
+        "valido_tx_fhir": true
+      },
+      "cie10": {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "code": "K21",
+        "display": "Gastro-oesophageal reflux disease",
+        "valido_tx_fhir": true
+      },
+      "farmacos": [
+        {
+          "nombre": "omeprazole",
+          "drugid": "RxNorm:7646",
+          "genes_nivel_a": [
+            "CYP2C19"
+          ]
+        },
+        {
+          "nombre": "pantoprazole",
+          "drugid": "RxNorm:40790",
+          "genes_nivel_a": [
+            "CYP2C19"
+          ]
+        },
+        {
+          "nombre": "lansoprazole",
+          "drugid": "RxNorm:17128",
+          "genes_nivel_a": [
+            "CYP2C19"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "nombre_es": "Trastorno depresivo mayor",
+      "area": "Psiquiatría",
+      "snomed": {
+        "system": "http://snomed.info/sct",
+        "code": "370143000",
+        "display": "Major depressive disorder",
+        "version": "http://snomed.info/sct/900000000000207008/version/20260701",
+        "inactivo": false,
+        "valido_tx_fhir": true
+      },
+      "cie10": {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "code": "F32",
+        "display": "Depressive episode",
+        "valido_tx_fhir": true
+      },
+      "farmacos": [
+        {
+          "nombre": "sertraline",
+          "drugid": "RxNorm:36437",
+          "genes_nivel_a": [
+            "CYP2C19"
+          ]
+        },
+        {
+          "nombre": "citalopram",
+          "drugid": "RxNorm:2556",
+          "genes_nivel_a": [
+            "CYP2C19"
+          ]
+        },
+        {
+          "nombre": "escitalopram",
+          "drugid": "RxNorm:321988",
+          "genes_nivel_a": [
+            "CYP2C19"
+          ]
+        },
+        {
+          "nombre": "amitriptyline",
+          "drugid": "RxNorm:704",
+          "genes_nivel_a": [
+            "CYP2C19",
+            "CYP2D6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "nombre_es": "Dolor agudo postoperatorio",
+      "area": "Cirugía / Anestesia",
+      "snomed": {
+        "system": "http://snomed.info/sct",
+        "code": "213299007",
+        "display": "Postoperative pain",
+        "version": "http://snomed.info/sct/900000000000207008/version/20260701",
+        "inactivo": false,
+        "valido_tx_fhir": true
+      },
+      "cie10": {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "code": "R52.0",
+        "display": "Acute pain",
+        "valido_tx_fhir": true
+      },
+      "farmacos": [
+        {
+          "nombre": "codeine",
+          "drugid": "RxNorm:2670",
+          "genes_nivel_a": [
+            "CYP2D6"
+          ]
+        },
+        {
+          "nombre": "tramadol",
+          "drugid": "RxNorm:10689",
+          "genes_nivel_a": [
+            "CYP2D6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "nombre_es": "Artrosis (osteoartritis)",
+      "area": "Reumatología / Traumatología",
+      "snomed": {
+        "system": "http://snomed.info/sct",
+        "code": "396275006",
+        "display": "Osteoarthritis",
+        "version": "http://snomed.info/sct/900000000000207008/version/20260701",
+        "inactivo": false,
+        "valido_tx_fhir": true
+      },
+      "cie10": {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "code": "M19.9",
+        "display": "Arthrosis, unspecified",
+        "valido_tx_fhir": true
+      },
+      "farmacos": [
+        {
+          "nombre": "celecoxib",
+          "drugid": "RxNorm:140587",
+          "genes_nivel_a": [
+            "CYP2C9"
+          ]
+        },
+        {
+          "nombre": "ibuprofen",
+          "drugid": "RxNorm:5640",
+          "genes_nivel_a": [
+            "CYP2C9"
+          ]
+        },
+        {
+          "nombre": "meloxicam",
+          "drugid": "RxNorm:41493",
+          "genes_nivel_a": [
+            "CYP2C9"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "nombre_es": "Cáncer colorrectal",
+      "area": "Oncología",
+      "snomed": {
+        "system": "http://snomed.info/sct",
+        "code": "363406005",
+        "display": "Malignant neoplasm of colon",
+        "version": "http://snomed.info/sct/900000000000207008/version/20260701",
+        "inactivo": false,
+        "valido_tx_fhir": true
+      },
+      "cie10": {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "code": "C18",
+        "display": "Malignant neoplasm of colon",
+        "valido_tx_fhir": true
+      },
+      "farmacos": [
+        {
+          "nombre": "fluorouracil",
+          "drugid": "RxNorm:4492",
+          "genes_nivel_a": [
+            "DPYD"
+          ]
+        },
+        {
+          "nombre": "capecitabine",
+          "drugid": "RxNorm:194000",
+          "genes_nivel_a": [
+            "DPYD"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "nombre_es": "Cáncer de mama",
+      "area": "Oncología",
+      "snomed": {
+        "system": "http://snomed.info/sct",
+        "code": "254837009",
+        "display": "Malignant neoplasm of breast",
+        "version": "http://snomed.info/sct/900000000000207008/version/20260701",
+        "inactivo": false,
+        "valido_tx_fhir": true
+      },
+      "cie10": {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "code": "C50",
+        "display": "Malignant neoplasm of breast",
+        "valido_tx_fhir": true
+      },
+      "farmacos": [
+        {
+          "nombre": "tamoxifen",
+          "drugid": "RxNorm:10324",
+          "genes_nivel_a": [
+            "CYP2D6"
+          ]
+        },
+        {
+          "nombre": "capecitabine",
+          "drugid": "RxNorm:194000",
+          "genes_nivel_a": [
+            "DPYD"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "nombre_es": "Leucemia linfoblástica aguda",
+      "area": "Hematología",
+      "snomed": {
+        "system": "http://snomed.info/sct",
+        "code": "91857003",
+        "display": "Acute lymphoid leukemia",
+        "version": "http://snomed.info/sct/900000000000207008/version/20260701",
+        "inactivo": false,
+        "valido_tx_fhir": true
+      },
+      "cie10": {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "code": "C91.0",
+        "display": "Acute lymphoblastic leukaemia [ALL]",
+        "valido_tx_fhir": true
+      },
+      "farmacos": [
+        {
+          "nombre": "mercaptopurine",
+          "drugid": "RxNorm:103",
+          "genes_nivel_a": [
+            "TPMT",
+            "NUDT15"
+          ]
+        },
+        {
+          "nombre": "thioguanine",
+          "drugid": "RxNorm:10485",
+          "genes_nivel_a": [
+            "NUDT15",
+            "TPMT"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "nombre_es": "Enfermedad de Crohn",
+      "area": "Aparato Digestivo",
+      "snomed": {
+        "system": "http://snomed.info/sct",
+        "code": "34000006",
+        "display": "Crohn's disease",
+        "version": "http://snomed.info/sct/900000000000207008/version/20260701",
+        "inactivo": false,
+        "valido_tx_fhir": true
+      },
+      "cie10": {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "code": "K50",
+        "display": "Crohn disease [regional enteritis]",
+        "valido_tx_fhir": true
+      },
+      "farmacos": [
+        {
+          "nombre": "azathioprine",
+          "drugid": "RxNorm:1256",
+          "genes_nivel_a": [
+            "TPMT",
+            "NUDT15"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "nombre_es": "Gota",
+      "area": "Reumatología",
+      "snomed": {
+        "system": "http://snomed.info/sct",
+        "code": "90560007",
+        "display": "Gout",
+        "version": "http://snomed.info/sct/900000000000207008/version/20260701",
+        "inactivo": false,
+        "valido_tx_fhir": true
+      },
+      "cie10": {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "code": "M10",
+        "display": "Gout",
+        "valido_tx_fhir": true
+      },
+      "farmacos": [
+        {
+          "nombre": "allopurinol",
+          "drugid": "RxNorm:519",
+          "genes_nivel_a": [
+            "HLA-B"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "nombre_es": "Epilepsia",
+      "area": "Neurología",
+      "snomed": {
+        "system": "http://snomed.info/sct",
+        "code": "84757009",
+        "display": "Epilepsy",
+        "version": "http://snomed.info/sct/900000000000207008/version/20260701",
+        "inactivo": false,
+        "valido_tx_fhir": true
+      },
+      "cie10": {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "code": "G40",
+        "display": "Epilepsy",
+        "valido_tx_fhir": true
+      },
+      "farmacos": [
+        {
+          "nombre": "phenytoin",
+          "drugid": "RxNorm:8183",
+          "genes_nivel_a": [
+            "CYP2C9",
+            "HLA-B"
+          ]
+        },
+        {
+          "nombre": "carbamazepine",
+          "drugid": "RxNorm:2002",
+          "genes_nivel_a": [
+            "HLA-A",
+            "HLA-B"
+          ]
+        },
+        {
+          "nombre": "oxcarbazepine",
+          "drugid": "RxNorm:32624",
+          "genes_nivel_a": [
+            "HLA-B"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "nombre_es": "Estado postrasplante renal",
+      "area": "Nefrología / Trasplantes",
+      "snomed": {
+        "system": "http://snomed.info/sct",
+        "code": "737295003",
+        "display": "Transplanted kidney present",
+        "version": "http://snomed.info/sct/900000000000207008/version/20260701",
+        "inactivo": false,
+        "valido_tx_fhir": true
+      },
+      "cie10": {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "code": "Z94.0",
+        "display": "Kidney transplant status",
+        "valido_tx_fhir": true
+      },
+      "farmacos": [
+        {
+          "nombre": "tacrolimus",
+          "drugid": "RxNorm:42316",
+          "genes_nivel_a": [
+            "CYP3A5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "nombre_es": "Infección por VIH",
+      "area": "Enfermedades Infecciosas",
+      "snomed": {
+        "system": "http://snomed.info/sct",
+        "code": "86406008",
+        "display": "Human immunodeficiency virus infection",
+        "version": "http://snomed.info/sct/900000000000207008/version/20260701",
+        "inactivo": false,
+        "valido_tx_fhir": true
+      },
+      "cie10": {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "code": "B20",
+        "display": "Human immunodeficiency virus [HIV] disease resulting in infectious and parasitic diseases",
+        "valido_tx_fhir": true
+      },
+      "farmacos": [
+        {
+          "nombre": "abacavir",
+          "drugid": "RxNorm:190521",
+          "genes_nivel_a": [
+            "HLA-B"
+          ]
+        },
+        {
+          "nombre": "efavirenz",
+          "drugid": "RxNorm:195085",
+          "genes_nivel_a": [
+            "CYP2B6"
+          ]
+        },
+        {
+          "nombre": "atazanavir",
+          "drugid": "RxNorm:343047",
+          "genes_nivel_a": [
+            "UGT1A1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "nombre_es": "Náuseas y vómitos por quimioterapia",
+      "area": "Oncología",
+      "snomed": {
+        "system": "http://snomed.info/sct",
+        "code": "16932000",
+        "display": "Nausea and vomiting",
+        "version": "http://snomed.info/sct/900000000000207008/version/20260701",
+        "inactivo": false,
+        "valido_tx_fhir": true
+      },
+      "cie10": {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "code": "R11",
+        "display": "Nausea and vomiting",
+        "valido_tx_fhir": true
+      },
+      "farmacos": [
+        {
+          "nombre": "ondansetron",
+          "drugid": "RxNorm:26225",
+          "genes_nivel_a": [
+            "CYP2D6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "nombre_es": "Aspergilosis invasiva",
+      "area": "Enfermedades Infecciosas",
+      "snomed": {
+        "system": "http://snomed.info/sct",
+        "code": "65553006",
+        "display": "Aspergillosis",
+        "version": "http://snomed.info/sct/900000000000207008/version/20260701",
+        "inactivo": false,
+        "valido_tx_fhir": true
+      },
+      "cie10": {
+        "system": "http://hl7.org/fhir/sid/icd-10",
+        "code": "B44",
+        "display": "Aspergillosis",
+        "valido_tx_fhir": true
+      },
+      "farmacos": [
+        {
+          "nombre": "voriconazole",
+          "drugid": "RxNorm:121243",
+          "genes_nivel_a": [
+            "CYP2C19"
+          ]
+        }
+      ]
+    }
+  ]
+}
