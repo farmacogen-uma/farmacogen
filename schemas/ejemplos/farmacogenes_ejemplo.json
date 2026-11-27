@@ -1,0 +1,66 @@
+[
+  {
+    "_id": "HGNC:2621",
+    "simbolo": "CYP2C19",
+    "nombre": "cytochrome P450 family 2 subfamily C member 19",
+    "cromosoma": "10q23.33",
+    "identificadores": {
+      "ensembl": "ENSG00000165841",
+      "uniprot": ["P33261"],
+      "pharmvar": "https://www.pharmvar.org/gene/CYP2C19"
+    },
+    "alelos": [
+      {
+        "nombre": "*1",
+        "funcion": "Normal function",
+        "variantes": [],
+        "frecuencias": [
+          {
+            "poblacion": "European",
+            "frecuencia": 0.619
+          }
+        ]
+      },
+      {
+        "nombre": "*2",
+        "funcion": "No function",
+        "variantes": [
+          {
+            "rsid": "rs4244285",
+            "hgvs": "c.681G>A",
+            "ubicacion": {
+              "cromosoma": "chr10",
+              "posicion": 94781859,
+              "ensamblado": "GRCh38",
+              "referencia": "G",
+              "alternativo": "A"
+            }
+          }
+        ],
+        "frecuencias": [
+          {
+            "poblacion": "European",
+            "frecuencia": 0.147
+          }
+        ]
+      }
+    ],
+    "diplotipos": [
+      {
+        "diplotipo": "*1/*1",
+        "fenotipo": "Normal Metabolizer",
+        "prioridad_ehr": "Normal/Routine/Low Risk"
+      },
+      {
+        "diplotipo": "*2/*2",
+        "fenotipo": "Poor Metabolizer",
+        "prioridad_ehr": "Abnormal/Priority/High Risk"
+      }
+    ],
+    "fuente": {
+      "nombre": "CPIC y HGNC",
+      "url": "https://api.cpicpgx.org/v1/",
+      "fecha_descarga": "2026-11-27"
+    }
+  }
+]

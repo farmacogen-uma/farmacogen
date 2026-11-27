@@ -1,0 +1,67 @@
+[
+  {
+    "_id": "RxNorm:32968",
+    "nombre": "clopidogrel",
+    "atc": {
+      "codigo": "B01AC04",
+      "jerarquia": {
+        "grupo_anatomico": "B",
+        "subgrupo_terapeutico": "B01",
+        "subgrupo_farmacologico": "B01A",
+        "subgrupo_quimico": "B01AC"
+      }
+    },
+    "identificadores": {
+      "drugbank": "DB00758",
+      "clinpgx": "PA449053",
+      "snomed_vtm": "108979001"
+    },
+    "interacciones_pgx": [
+      {
+        "gen_ref": "HGNC:2621",
+        "simbolo_gen": "CYP2C19",
+        "nivel_cpic": "A",
+        "recomendaciones": [
+          {
+            "fenotipo": "Poor Metabolizer",
+            "poblacion": "general",
+            "implicacion": "Formación muy reducida del metabolito activo de clopidogrel y mayor riesgo de eventos cardiovasculares adversos graves.",
+            "accion": "Evitar clopidogrel a dosis estándar y utilizar un antiagregante alternativo (prasugrel o ticagrelor) si no existe contraindicación.",
+            "clasificacion": "Strong",
+            "guia": {
+              "id_cpic": "CPIC-CYP2C19-clopidogrel",
+              "nombre": "CPIC Guideline for Clopidogrel and CYP2C19",
+              "url": "https://cpicpgx.org/guidelines/guideline-for-clopidogrel-and-cyp2c19/"
+            }
+          },
+          {
+            "fenotipo": "Normal Metabolizer",
+            "poblacion": "general",
+            "implicacion": "Activación normal de clopidogrel por la enzima CYP2C19.",
+            "accion": "Iniciar tratamiento con clopidogrel a dosis estándar según ficha técnica.",
+            "clasificacion": "Strong",
+            "guia": {
+              "id_cpic": "CPIC-CYP2C19-clopidogrel",
+              "nombre": "CPIC Guideline for Clopidogrel and CYP2C19",
+              "url": "https://cpicpgx.org/guidelines/guideline-for-clopidogrel-and-cyp2c19/"
+            }
+          }
+        ]
+      }
+    ],
+    "presentaciones_es": [
+      {
+        "nregistro": "71622",
+        "nombre": "CLOPIDOGREL CINFA 75 mg COMPRIMIDOS RECUBIERTOS CON PELICULA EFG",
+        "laboratorio": "LABORATORIOS CINFA S.A.",
+        "via": "VÍA ORAL",
+        "forma": "COMPRIMIDO RECUBIERTO CON PELICULA"
+      }
+    ],
+    "fuente": {
+      "nombre": "CPIC y CIMA AEMPS",
+      "url": "https://api.cpicpgx.org/v1/",
+      "fecha_descarga": "2026-11-27"
+    }
+  }
+]

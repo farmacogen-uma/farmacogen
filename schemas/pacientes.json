@@ -1,0 +1,269 @@
+{
+  "title": "Esquema de la colección pacientes",
+  "description": "Contrato de datos en formato $jsonSchema de MongoDB para pacientes sintéticos en HL7 FHIR R4 con doble codificación SNOMED CT y CIE-10 OMS, con 4 niveles reales de anidamiento.",
+  "bsonType": "object",
+  "required": [
+    "_id",
+    "resourceType",
+    "active",
+    "gender",
+    "birthDate",
+    "poblacion",
+    "condiciones",
+    "genotipos",
+    "prescripciones"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "_id": {
+      "bsonType": "string",
+      "pattern": "^pac-[0-9]{4,}$",
+      "description": "Identificador único sintético del paciente (por ejemplo pac-0001)."
+    },
+    "resourceType": {
+      "bsonType": "string",
+      "enum": ["Patient"],
+      "description": "Tipo de recurso HL7 FHIR R4 principal."
+    },
+    "active": {
+      "bsonType": "bool",
+      "description": "Indica si el registro del paciente está activo en el hospital."
+    },
+    "gender": {
+      "bsonType": "string",
+      "enum": ["male", "female", "other", "unknown"],
+      "description": "Sexo administrativo según el vocabulario oficial de HL7 FHIR R4."
+    },
+    "birthDate": {
+      "bsonType": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "Fecha de nacimiento en formato ISO 8601 (AAAA-MM-DD)."
+    },
+    "poblacion": {
+      "bsonType": "string",
+      "minLength": 1,
+      "description": "Grupo biogeográfico de CPIC utilizado para muestrear frecuencias alélicas."
+    },
+    "condiciones": {
+      "bsonType": "array",
+      "minItems": 1,
+      "description": "Nivel 2: lista de diagnósticos clínicos como recursos Condition de HL7 FHIR R4.",
+      "items": {
+        "bsonType": "object",
+        "required": ["resourceType", "clinicalStatus", "code", "onsetDateTime"],
+        "additionalProperties": false,
+        "properties": {
+          "resourceType": {
+            "bsonType": "string",
+            "enum": ["Condition"]
+          },
+          "clinicalStatus": {
+            "bsonType": "string",
+            "enum": [
+              "active",
+              "recurrence",
+              "relapse",
+              "inactive",
+              "remission",
+              "resolved"
+            ]
+          },
+          "code": {
+            "bsonType": "object",
+            "required": ["text", "coding"],
+            "additionalProperties": false,
+            "description": "Nivel 3: tipo de dato CodeableConcept de HL7 FHIR R4.",
+            "properties": {
+              "text": {
+                "bsonType": "string",
+                "minLength": 1,
+                "description": "Nombre legible del diagnóstico en español."
+              },
+              "coding": {
+                "bsonType": "array",
+                "minItems": 2,
+                "description": "Nivel 4: lista de codificaciones estándar (SNOMED CT obligatorio y CIE-10 OMS).",
+                "items": {
+                  "bsonType": "object",
+                  "required": ["system", "code", "display"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "system": {
+                      "bsonType": "string",
+                      "enum": [
+                        "http://snomed.info/sct",
+                        "http://hl7.org/fhir/sid/icd-10"
+                      ],
+                      "description": "URI oficial del sistema terminológico."
+                    },
+                    "code": {
+                      "bsonType": "string",
+                      "minLength": 1,
+                      "description": "Código validado en tx.fhir.org."
+                    },
+                    "display": {
+                      "bsonType": "string",
+                      "minLength": 1,
+                      "description": "Descripción oficial devuelta por tx.fhir.org."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "onsetDateTime": {
+            "bsonType": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "Fecha de inicio o diagnóstico en formato ISO 8601."
+          }
+        }
+      }
+    },
+    "genotipos": {
+      "bsonType": "array",
+      "minItems": 1,
+      "description": "Nivel 2: resultados farmacogenéticos como recursos Observation de HL7 FHIR R4.",
+      "items": {
+        "bsonType": "object",
+        "required": [
+          "resourceType",
+          "status",
+          "gen_ref",
+          "simbolo_gen",
+          "fecha_analisis",
+          "resultado"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "resourceType": {
+            "bsonType": "string",
+            "enum": ["Observation"]
+          },
+          "status": {
+            "bsonType": "string",
+            "enum": ["registered", "preliminary", "final", "amended"]
+          },
+          "gen_ref": {
+            "bsonType": "string",
+            "pattern": "^HGNC:[0-9]+$",
+            "description": "Referencia a farmacogenes._id."
+          },
+          "simbolo_gen": {
+            "bsonType": "string",
+            "minLength": 1
+          },
+          "fecha_analisis": {
+            "bsonType": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "resultado": {
+            "bsonType": "object",
+            "required": ["diplotipo", "fenotipo", "prioridad_ehr"],
+            "additionalProperties": false,
+            "description": "Nivel 3: interpretación clínica del resultado genético según CPIC.",
+            "properties": {
+              "diplotipo": {
+                "bsonType": "string",
+                "minLength": 1
+              },
+              "fenotipo": {
+                "bsonType": "string",
+                "minLength": 1
+              },
+              "prioridad_ehr": {
+                "bsonType": "string",
+                "enum": [
+                  "Normal/Routine/Low Risk",
+                  "Abnormal/Priority/High Risk",
+                  "None"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "prescripciones": {
+      "bsonType": "array",
+      "minItems": 1,
+      "description": "Nivel 2: órdenes médicas como recursos MedicationRequest de HL7 FHIR R4.",
+      "items": {
+        "bsonType": "object",
+        "required": [
+          "resourceType",
+          "status",
+          "intent",
+          "farmaco_ref",
+          "nombre_farmaco",
+          "condicion_snomed_ref",
+          "servicio",
+          "dosis",
+          "fecha_inicio"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "resourceType": {
+            "bsonType": "string",
+            "enum": ["MedicationRequest"]
+          },
+          "status": {
+            "bsonType": "string",
+            "enum": ["active", "on-hold", "cancelled", "completed", "stopped"]
+          },
+          "intent": {
+            "bsonType": "string",
+            "enum": ["proposal", "plan", "order"]
+          },
+          "farmaco_ref": {
+            "bsonType": "string",
+            "pattern": "^RxNorm:[0-9]+$",
+            "description": "Referencia a farmacos._id."
+          },
+          "nombre_farmaco": {
+            "bsonType": "string",
+            "minLength": 1
+          },
+          "condicion_snomed_ref": {
+            "bsonType": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Código SNOMED CT del diagnóstico del paciente que justifica esta prescripción."
+          },
+          "servicio": {
+            "bsonType": "string",
+            "minLength": 1,
+            "description": "Servicio hospitalario que realiza la prescripción."
+          },
+          "dosis": {
+            "bsonType": "object",
+            "required": ["valor", "unidad", "frecuencia", "via"],
+            "additionalProperties": false,
+            "description": "Nivel 3: pauta posológica estructurada.",
+            "properties": {
+              "valor": {
+                "bsonType": ["double", "int"],
+                "minimum": 0,
+                "exclusiveMinimum": true
+              },
+              "unidad": {
+                "bsonType": "string",
+                "minLength": 1
+              },
+              "frecuencia": {
+                "bsonType": "string",
+                "minLength": 1
+              },
+              "via": {
+                "bsonType": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "fecha_inicio": {
+            "bsonType": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          }
+        }
+      }
+    }
+  }
+}
