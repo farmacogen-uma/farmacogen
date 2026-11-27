@@ -1,0 +1,8 @@
+pymongo>=4.6
+requests>=2.31
+lxml>=5.0
+rdflib>=7.0
+jsonschema>=4.20
+python-dotenv>=1.0
+black>=24.0
+isort>=5.13

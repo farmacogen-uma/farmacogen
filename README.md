@@ -80,7 +80,10 @@ Los datos crudos descargados de las APIs se almacenan localmente en `data/raw/` 
      source .venv/bin/activate
      ```
 
-3. Instalar las dependencias del proyecto (una vez creado `requirements.txt` se instalarán con `pip install -r requirements.txt`; de momento las librerías base son `pymongo`, `requests`, `lxml`, `rdflib`, `jsonschema`, `python-dotenv`, `black` e `isort`).
+3. Instalar las dependencias del proyecto:
+   ```bash
+   pip install -r requirements.txt
+   ```
 
 4. Configurar las variables de entorno copiando la plantilla:
    - En Windows (PowerShell):
