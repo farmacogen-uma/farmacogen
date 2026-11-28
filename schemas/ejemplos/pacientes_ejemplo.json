@@ -1,0 +1,222 @@
+[
+  {
+    "_id": "pac-0001",
+    "resourceType": "Patient",
+    "active": true,
+    "gender": "male",
+    "birthDate": "1957-03-14",
+    "poblacion": "European",
+    "condiciones": [
+      {
+        "resourceType": "Condition",
+        "clinicalStatus": "active",
+        "code": {
+          "text": "Infarto agudo de miocardio",
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "22298006",
+              "display": "Myocardial infarction"
+            },
+            {
+              "system": "http://hl7.org/fhir/sid/icd-10",
+              "code": "I21",
+              "display": "Acute myocardial infarction"
+            }
+          ]
+        },
+        "onsetDateTime": "2026-05-02"
+      },
+      {
+        "resourceType": "Condition",
+        "clinicalStatus": "active",
+        "code": {
+          "text": "Hipercolesterolemia",
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "13644009",
+              "display": "Hypercholesterolemia"
+            },
+            {
+              "system": "http://hl7.org/fhir/sid/icd-10",
+              "code": "E78.0",
+              "display": "Pure hypercholesterolaemia"
+            }
+          ]
+        },
+        "onsetDateTime": "2024-11-10"
+      }
+    ],
+    "genotipos": [
+      {
+        "resourceType": "Observation",
+        "status": "final",
+        "gen_ref": "HGNC:2621",
+        "simbolo_gen": "CYP2C19",
+        "fecha_analisis": "2026-04-28",
+        "resultado": {
+          "diplotipo": "*2/*2",
+          "fenotipo": "Poor Metabolizer",
+          "prioridad_ehr": "Abnormal/Priority/High Risk"
+        }
+      },
+      {
+        "resourceType": "Observation",
+        "status": "final",
+        "gen_ref": "HGNC:10959",
+        "simbolo_gen": "SLCO1B1",
+        "fecha_analisis": "2026-04-28",
+        "resultado": {
+          "diplotipo": "*1/*5",
+          "fenotipo": "Decreased Function",
+          "prioridad_ehr": "Abnormal/Priority/High Risk"
+        }
+      }
+    ],
+    "prescripciones": [
+      {
+        "resourceType": "MedicationRequest",
+        "status": "active",
+        "intent": "order",
+        "farmaco_ref": "RxNorm:32968",
+        "nombre_farmaco": "clopidogrel",
+        "condicion_snomed_ref": "22298006",
+        "servicio": "Cardiología",
+        "dosis": {
+          "valor": 75,
+          "unidad": "mg",
+          "frecuencia": "cada 24 horas",
+          "via": "oral"
+        },
+        "fecha_inicio": "2026-05-03"
+      },
+      {
+        "resourceType": "MedicationRequest",
+        "status": "active",
+        "intent": "order",
+        "farmaco_ref": "RxNorm:36567",
+        "nombre_farmaco": "simvastatin",
+        "condicion_snomed_ref": "13644009",
+        "servicio": "Cardiología",
+        "dosis": {
+          "valor": 40,
+          "unidad": "mg",
+          "frecuencia": "cada 24 horas",
+          "via": "oral"
+        },
+        "fecha_inicio": "2024-11-12"
+      }
+    ]
+  },
+  {
+    "_id": "pac-0002",
+    "resourceType": "Patient",
+    "active": true,
+    "gender": "female",
+    "birthDate": "1968-09-22",
+    "poblacion": "European",
+    "condiciones": [
+      {
+        "resourceType": "Condition",
+        "clinicalStatus": "active",
+        "code": {
+          "text": "Cáncer colorrectal",
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "363406005",
+              "display": "Malignant neoplasm of colon"
+            },
+            {
+              "system": "http://hl7.org/fhir/sid/icd-10",
+              "code": "C18",
+              "display": "Malignant neoplasm of colon"
+            }
+          ]
+        },
+        "onsetDateTime": "2026-06-15"
+      },
+      {
+        "resourceType": "Condition",
+        "clinicalStatus": "active",
+        "code": {
+          "text": "Enfermedad por reflujo gastroesofágico",
+          "coding": [
+            {
+              "system": "http://snomed.info/sct",
+              "code": "235595009",
+              "display": "Gastroesophageal reflux disease"
+            },
+            {
+              "system": "http://hl7.org/fhir/sid/icd-10",
+              "code": "K21",
+              "display": "Gastro-oesophageal reflux disease"
+            }
+          ]
+        },
+        "onsetDateTime": "2025-02-04"
+      }
+    ],
+    "genotipos": [
+      {
+        "resourceType": "Observation",
+        "status": "final",
+        "gen_ref": "HGNC:3012",
+        "simbolo_gen": "DPYD",
+        "fecha_analisis": "2026-06-18",
+        "resultado": {
+          "diplotipo": "Reference/c.1905+1G>A",
+          "fenotipo": "Intermediate Metabolizer",
+          "prioridad_ehr": "Abnormal/Priority/High Risk"
+        }
+      },
+      {
+        "resourceType": "Observation",
+        "status": "final",
+        "gen_ref": "HGNC:2621",
+        "simbolo_gen": "CYP2C19",
+        "fecha_analisis": "2026-06-18",
+        "resultado": {
+          "diplotipo": "*1/*1",
+          "fenotipo": "Normal Metabolizer",
+          "prioridad_ehr": "Normal/Routine/Low Risk"
+        }
+      }
+    ],
+    "prescripciones": [
+      {
+        "resourceType": "MedicationRequest",
+        "status": "active",
+        "intent": "order",
+        "farmaco_ref": "RxNorm:194000",
+        "nombre_farmaco": "capecitabine",
+        "condicion_snomed_ref": "363406005",
+        "servicio": "Oncología",
+        "dosis": {
+          "valor": 2000,
+          "unidad": "mg",
+          "frecuencia": "cada 12 horas",
+          "via": "oral"
+        },
+        "fecha_inicio": "2026-06-20"
+      },
+      {
+        "resourceType": "MedicationRequest",
+        "status": "active",
+        "intent": "order",
+        "farmaco_ref": "RxNorm:7646",
+        "nombre_farmaco": "omeprazole",
+        "condicion_snomed_ref": "235595009",
+        "servicio": "Aparato Digestivo",
+        "dosis": {
+          "valor": 20,
+          "unidad": "mg",
+          "frecuencia": "cada 24 horas",
+          "via": "oral"
+        },
+        "fecha_inicio": "2025-02-05"
+      }
+    ]
+  }
+]

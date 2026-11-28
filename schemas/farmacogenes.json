@@ -1,0 +1,208 @@
+{
+  "title": "Esquema de la colección farmacogenes",
+  "description": "Contrato de datos en formato $jsonSchema de MongoDB para genes farmacogenéticos con 4 niveles reales de anidamiento (CPIC, HGNC y PharmVar).",
+  "bsonType": "object",
+  "required": [
+    "_id",
+    "simbolo",
+    "nombre",
+    "cromosoma",
+    "identificadores",
+    "alelos",
+    "diplotipos",
+    "fuente"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "_id": {
+      "bsonType": "string",
+      "pattern": "^HGNC:[0-9]+$",
+      "description": "Identificador oficial único del gen en HGNC (por ejemplo HGNC:2621)."
+    },
+    "simbolo": {
+      "bsonType": "string",
+      "minLength": 1,
+      "description": "Símbolo oficial del gen según HGNC (por ejemplo CYP2C19)."
+    },
+    "nombre": {
+      "bsonType": "string",
+      "minLength": 1,
+      "description": "Nombre completo del gen según HGNC."
+    },
+    "cromosoma": {
+      "bsonType": "string",
+      "minLength": 1,
+      "description": "Localización citogenética del gen (por ejemplo 10q23.33)."
+    },
+    "identificadores": {
+      "bsonType": "object",
+      "required": ["ensembl"],
+      "additionalProperties": false,
+      "description": "Nivel 2: identificadores externos cruzados del gen.",
+      "properties": {
+        "ensembl": {
+          "bsonType": "string",
+          "pattern": "^ENSG[0-9]+$",
+          "description": "Identificador del gen en Ensembl."
+        },
+        "uniprot": {
+          "bsonType": "array",
+          "description": "Lista de accesiones de proteína en UniProt.",
+          "items": {
+            "bsonType": "string",
+            "minLength": 1
+          }
+        },
+        "pharmvar": {
+          "bsonType": "string",
+          "description": "Identificador o URL de referencia en PharmVar (opcional)."
+        }
+      }
+    },
+    "alelos": {
+      "bsonType": "array",
+      "minItems": 1,
+      "description": "Nivel 2: lista de alelos estrella del gen y su función clínica.",
+      "items": {
+        "bsonType": "object",
+        "required": ["nombre", "funcion", "variantes", "frecuencias"],
+        "additionalProperties": false,
+        "properties": {
+          "nombre": {
+            "bsonType": "string",
+            "minLength": 1,
+            "description": "Nombre del alelo según PharmVar o CPIC (por ejemplo *2)."
+          },
+          "funcion": {
+            "bsonType": "string",
+            "minLength": 1,
+            "description": "Estado funcional clínico asignado por CPIC (por ejemplo No function)."
+          },
+          "variantes": {
+            "bsonType": "array",
+            "description": "Nivel 3: variantes genómicas que definen el alelo.",
+            "items": {
+              "bsonType": "object",
+              "required": ["ubicacion"],
+              "additionalProperties": false,
+              "properties": {
+                "rsid": {
+                  "bsonType": "string",
+                  "pattern": "^rs[0-9]+$",
+                  "description": "Identificador dbSNP de la variante (opcional si no tiene rsID)."
+                },
+                "hgvs": {
+                  "bsonType": "string",
+                  "minLength": 1,
+                  "description": "Notación HGVS de la variante (por ejemplo c.681G>A)."
+                },
+                "ubicacion": {
+                  "bsonType": "object",
+                  "required": ["cromosoma", "ensamblado"],
+                  "additionalProperties": false,
+                  "description": "Nivel 4: coordenadas genómicas de la variante (sequence_location de CPIC).",
+                  "properties": {
+                    "cromosoma": {
+                      "bsonType": "string",
+                      "pattern": "^chr([0-9]{1,2}|X|Y|M)$",
+                      "description": "Cromosoma en formato chrN (por ejemplo chr10)."
+                    },
+                    "posicion": {
+                      "bsonType": "int",
+                      "minimum": 1,
+                      "description": "Posición genómica 1-based en el ensamblado de referencia."
+                    },
+                    "ensamblado": {
+                      "bsonType": "string",
+                      "enum": ["GRCh38", "GRCh37"],
+                      "description": "Versión del genoma humano de referencia."
+                    },
+                    "referencia": {
+                      "bsonType": "string",
+                      "minLength": 1,
+                      "description": "Base o secuencia de referencia."
+                    },
+                    "alternativo": {
+                      "bsonType": "string",
+                      "minLength": 1,
+                      "description": "Base o secuencia alternativa."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "frecuencias": {
+            "bsonType": "array",
+            "description": "Nivel 3: frecuencias alélicas por grupo poblacional (population_frequency_view de CPIC).",
+            "items": {
+              "bsonType": "object",
+              "required": ["poblacion", "frecuencia"],
+              "additionalProperties": false,
+              "properties": {
+                "poblacion": {
+                  "bsonType": "string",
+                  "minLength": 1,
+                  "description": "Grupo biogeográfico de CPIC (por ejemplo European)."
+                },
+                "frecuencia": {
+                  "bsonType": ["double", "int"],
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Frecuencia alélica media ponderada entre 0 y 1."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "diplotipos": {
+      "bsonType": "array",
+      "minItems": 1,
+      "description": "Nivel 2: tabla de traducción de diplotipo a fenotipo metabolizador según CPIC.",
+      "items": {
+        "bsonType": "object",
+        "required": ["diplotipo", "fenotipo", "prioridad_ehr"],
+        "additionalProperties": false,
+        "properties": {
+          "diplotipo": {
+            "bsonType": "string",
+            "minLength": 1,
+            "description": "Pareja de alelos (por ejemplo *2/*2)."
+          },
+          "fenotipo": {
+            "bsonType": "string",
+            "minLength": 1,
+            "description": "Fenotipo clínico estandarizado de CPIC (por ejemplo Poor Metabolizer)."
+          },
+          "prioridad_ehr": {
+            "bsonType": "string",
+            "minLength": 1,
+            "description": "Prioridad clínica en historia clínica electrónica según CPIC."
+          }
+        }
+      }
+    },
+    "fuente": {
+      "bsonType": "object",
+      "required": ["nombre", "url", "fecha_descarga"],
+      "additionalProperties": false,
+      "description": "Nivel 2: metadatos de trazabilidad de la fuente de datos.",
+      "properties": {
+        "nombre": {
+          "bsonType": "string",
+          "minLength": 1
+        },
+        "url": {
+          "bsonType": "string",
+          "pattern": "^https?://"
+        },
+        "fecha_descarga": {
+          "bsonType": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      }
+    }
+  }
+}
