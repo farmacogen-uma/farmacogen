@@ -1,0 +1,21 @@
+# Respaldo local opcional de MongoDB para FarmacoGen.
+# La base de datos compartida principal del equipo es MongoDB Atlas (plan gratuito M0).
+# Este archivo permite levantar una instancia local reproducible sin modificar los scripts:
+#   docker compose up -d
+# y configurar en el archivo .env local:
+#   MONGODB_URI=mongodb://localhost:27017/farmacogen
+
+services:
+  mongodb:
+    image: mongo:7
+    container_name: farmacogen-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_DATABASE: farmacogen
+    volumes:
+      - farmacogen_mongo_data:/data/db
+
+volumes:
+  farmacogen_mongo_data:

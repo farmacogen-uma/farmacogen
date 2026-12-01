@@ -43,6 +43,7 @@ farmacogen/
 - xslt/           Hojas de transformación XSLT 1.0 para generar las vistas HTML
 - ontologia/      Ontología OWL, versión inferida con HermiT y fichero consultas.txt (SPARQL)
 - docs/           Documentos de diseño por colección (T1_<coleccion>.md) y diagramas
+- docker-compose.yml  Respaldo local opcional de MongoDB 7 con Docker
 - .env.example    Plantilla de variables de entorno (sin credenciales reales)
 - .gitignore      Exclusiones de Git (incluye .env, .venv y data/raw/)
 - pyproject.toml  Configuración de formato con Black e isort
@@ -94,7 +95,22 @@ Los datos crudos descargados de las APIs se almacenan localmente en `data/raw/` 
      ```bash
      cp .env.example .env
      ```
-   Abrir `.env` y rellenar `MONGODB_URI` con la cadena de conexión acordada por el grupo.
+   Abrir `.env` y rellenar `MONGODB_URI` con la cadena de conexión compartida del grupo (MongoDB Atlas, plan gratuito M0).
+
+5. Verificar que la conexión con MongoDB funciona correctamente:
+   ```bash
+   python src/t1/comprobar_conexion.py
+   ```
+
+### Respaldo local opcional con Docker
+
+La base de datos principal compartida por los seis integrantes es **MongoDB Atlas (M0)**, lo que permite trabajar sobre los mismos datos sin resincronizar copias locales. De forma opcional, para pruebas sin conexión o reproducibilidad a largo plazo, se incluye `docker-compose.yml`:
+
+```bash
+docker compose up -d
+```
+
+Si se usa esta instancia local, basta con indicar `MONGODB_URI=mongodb://localhost:27017/farmacogen` en `.env` y ejecutar de nuevo `python src/t1/comprobar_conexion.py`.
 
 ## 6. Normas de contribución y flujo de trabajo en GitHub
 
