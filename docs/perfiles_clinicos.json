@@ -1,0 +1,270 @@
+{
+  "descripcion": "Catálogo de perfiles clínicos para generar pacientes sintéticos coherentes. Cada perfil parte de uno de los 18 diagnósticos de docs/catalogo_diagnosticos.json (enlazado por su código SNOMED CT) y define edad típica, sexo, servicio que prescribe, comorbilidades frecuentes y pauta posológica estándar de cada fármaco.",
+  "metodo": "Generado con IA generativa (Claude, de Anthropic) el 2026-12-03 a partir de docs/catalogo_diagnosticos.json. Los pesos y las edades son orientativos y no proceden de estudios epidemiológicos. Las dosis son pautas habituales de adulto según ficha técnica, simplificadas a una sola pauta por fármaco. Los códigos SNOMED CT y CIE-10 los toma el generador de docs/catalogo_diagnosticos.json y los vuelve a validar contra tx.fhir.org.",
+  "fecha_generacion": "2026-12-03",
+  "poblaciones": [
+    { "poblacion": "European", "peso": 0.86 },
+    { "poblacion": "Latino", "peso": 0.07 },
+    { "poblacion": "Sub-Saharan African", "peso": 0.03 },
+    { "poblacion": "Central/South Asian", "peso": 0.02 },
+    { "poblacion": "East Asian", "peso": 0.02 }
+  ],
+  "num_comorbilidades": [
+    { "numero": 0, "peso": 0.35 },
+    { "numero": 1, "peso": 0.45 },
+    { "numero": 2, "peso": 0.2 }
+  ],
+  "perfiles": [
+    {
+      "snomed": "22298006",
+      "peso_principal": 7,
+      "edad": [45, 90],
+      "prob_mujer": 0.3,
+      "servicio": "Cardiología",
+      "cronico": false,
+      "anios_desde_inicio": [0, 2],
+      "comorbilidades": ["13644009", "235595009", "370143000"],
+      "prescripciones": [
+        { "farmaco": "clopidogrel", "peso": 1, "dosis": { "valor": 75, "unidad": "mg", "frecuencia": "cada 24 horas", "via": "oral" } }
+      ]
+    },
+    {
+      "snomed": "49436004",
+      "peso_principal": 8,
+      "edad": [60, 92],
+      "prob_mujer": 0.45,
+      "servicio": "Cardiología",
+      "cronico": true,
+      "anios_desde_inicio": [0, 8],
+      "comorbilidades": ["13644009", "396275006", "235595009"],
+      "prescripciones": [
+        { "farmaco": "warfarin", "peso": 1, "dosis": { "valor": 5, "unidad": "mg", "frecuencia": "cada 24 horas, ajustada según INR", "via": "oral" } }
+      ]
+    },
+    {
+      "snomed": "128053003",
+      "peso_principal": 4,
+      "edad": [30, 85],
+      "prob_mujer": 0.5,
+      "servicio": "Medicina Interna",
+      "cronico": false,
+      "anios_desde_inicio": [0, 1],
+      "comorbilidades": ["235595009", "254837009"],
+      "prescripciones": [
+        { "farmaco": "warfarin", "peso": 1, "dosis": { "valor": 5, "unidad": "mg", "frecuencia": "cada 24 horas, ajustada según INR", "via": "oral" } }
+      ]
+    },
+    {
+      "snomed": "13644009",
+      "peso_principal": 14,
+      "edad": [35, 85],
+      "prob_mujer": 0.5,
+      "servicio": "Medicina Interna",
+      "cronico": true,
+      "anios_desde_inicio": [0, 10],
+      "comorbilidades": ["235595009", "396275006", "90560007"],
+      "prescripciones": [
+        { "farmaco": "simvastatin", "peso": 3, "dosis": { "valor": 40, "unidad": "mg", "frecuencia": "cada 24 horas", "via": "oral" } },
+        { "farmaco": "atorvastatin", "peso": 4, "dosis": { "valor": 20, "unidad": "mg", "frecuencia": "cada 24 horas", "via": "oral" } },
+        { "farmaco": "rosuvastatin", "peso": 3, "dosis": { "valor": 10, "unidad": "mg", "frecuencia": "cada 24 horas", "via": "oral" } }
+      ]
+    },
+    {
+      "snomed": "235595009",
+      "peso_principal": 12,
+      "edad": [25, 85],
+      "prob_mujer": 0.55,
+      "servicio": "Aparato Digestivo",
+      "cronico": true,
+      "anios_desde_inicio": [0, 8],
+      "comorbilidades": ["13644009", "370143000", "396275006"],
+      "prescripciones": [
+        { "farmaco": "omeprazole", "peso": 5, "dosis": { "valor": 20, "unidad": "mg", "frecuencia": "cada 24 horas", "via": "oral" } },
+        { "farmaco": "pantoprazole", "peso": 3, "dosis": { "valor": 40, "unidad": "mg", "frecuencia": "cada 24 horas", "via": "oral" } },
+        { "farmaco": "lansoprazole", "peso": 2, "dosis": { "valor": 30, "unidad": "mg", "frecuencia": "cada 24 horas", "via": "oral" } }
+      ]
+    },
+    {
+      "snomed": "370143000",
+      "peso_principal": 9,
+      "edad": [18, 80],
+      "prob_mujer": 0.65,
+      "servicio": "Psiquiatría",
+      "cronico": true,
+      "anios_desde_inicio": [0, 6],
+      "comorbilidades": ["235595009", "396275006"],
+      "prescripciones": [
+        { "farmaco": "sertraline", "peso": 4, "dosis": { "valor": 50, "unidad": "mg", "frecuencia": "cada 24 horas", "via": "oral" } },
+        { "farmaco": "citalopram", "peso": 2, "dosis": { "valor": 20, "unidad": "mg", "frecuencia": "cada 24 horas", "via": "oral" } },
+        { "farmaco": "escitalopram", "peso": 3, "dosis": { "valor": 10, "unidad": "mg", "frecuencia": "cada 24 horas", "via": "oral" } },
+        { "farmaco": "amitriptyline", "peso": 1, "dosis": { "valor": 25, "unidad": "mg", "frecuencia": "cada 24 horas, por la noche", "via": "oral" } }
+      ]
+    },
+    {
+      "snomed": "213299007",
+      "peso_principal": 8,
+      "edad": [18, 90],
+      "prob_mujer": 0.5,
+      "servicio": "Cirugía General",
+      "cronico": false,
+      "anios_desde_inicio": [0, 1],
+      "comorbilidades": ["396275006", "235595009"],
+      "prescripciones": [
+        { "farmaco": "codeine", "peso": 1, "dosis": { "valor": 30, "unidad": "mg", "frecuencia": "cada 6 horas", "via": "oral" } },
+        { "farmaco": "tramadol", "peso": 2, "dosis": { "valor": 50, "unidad": "mg", "frecuencia": "cada 8 horas", "via": "oral" } }
+      ]
+    },
+    {
+      "snomed": "396275006",
+      "peso_principal": 9,
+      "edad": [50, 92],
+      "prob_mujer": 0.6,
+      "servicio": "Reumatología",
+      "cronico": true,
+      "anios_desde_inicio": [0, 10],
+      "comorbilidades": ["13644009", "235595009", "370143000"],
+      "prescripciones": [
+        { "farmaco": "celecoxib", "peso": 2, "dosis": { "valor": 200, "unidad": "mg", "frecuencia": "cada 24 horas", "via": "oral" } },
+        { "farmaco": "ibuprofen", "peso": 4, "dosis": { "valor": 600, "unidad": "mg", "frecuencia": "cada 8 horas", "via": "oral" } },
+        { "farmaco": "meloxicam", "peso": 2, "dosis": { "valor": 15, "unidad": "mg", "frecuencia": "cada 24 horas", "via": "oral" } }
+      ]
+    },
+    {
+      "snomed": "363406005",
+      "peso_principal": 4,
+      "edad": [45, 85],
+      "prob_mujer": 0.45,
+      "servicio": "Oncología",
+      "cronico": true,
+      "anios_desde_inicio": [0, 2],
+      "comorbilidades": ["16932000", "235595009"],
+      "prescripciones": [
+        { "farmaco": "fluorouracil", "peso": 1, "dosis": { "valor": 400, "unidad": "mg/m2", "frecuencia": "cada 14 días (esquema FOLFOX)", "via": "intravenosa" } },
+        { "farmaco": "capecitabine", "peso": 1, "dosis": { "valor": 1000, "unidad": "mg/m2", "frecuencia": "cada 12 horas, 14 días de cada 21", "via": "oral" } }
+      ]
+    },
+    {
+      "snomed": "254837009",
+      "peso_principal": 4,
+      "edad": [35, 85],
+      "prob_mujer": 0.99,
+      "servicio": "Oncología",
+      "cronico": true,
+      "anios_desde_inicio": [0, 4],
+      "comorbilidades": ["16932000", "370143000"],
+      "prescripciones": [
+        { "farmaco": "tamoxifen", "peso": 3, "dosis": { "valor": 20, "unidad": "mg", "frecuencia": "cada 24 horas", "via": "oral" } },
+        { "farmaco": "capecitabine", "peso": 1, "dosis": { "valor": 1000, "unidad": "mg/m2", "frecuencia": "cada 12 horas, 14 días de cada 21", "via": "oral" } }
+      ]
+    },
+    {
+      "snomed": "91857003",
+      "peso_principal": 1,
+      "edad": [3, 65],
+      "prob_mujer": 0.45,
+      "servicio": "Hematología",
+      "cronico": true,
+      "anios_desde_inicio": [0, 3],
+      "comorbilidades": ["16932000", "65553006"],
+      "prescripciones": [
+        { "farmaco": "mercaptopurine", "peso": 3, "dosis": { "valor": 75, "unidad": "mg/m2", "frecuencia": "cada 24 horas", "via": "oral" } },
+        { "farmaco": "thioguanine", "peso": 1, "dosis": { "valor": 40, "unidad": "mg/m2", "frecuencia": "cada 24 horas", "via": "oral" } }
+      ]
+    },
+    {
+      "snomed": "34000006",
+      "peso_principal": 2,
+      "edad": [18, 70],
+      "prob_mujer": 0.5,
+      "servicio": "Aparato Digestivo",
+      "cronico": true,
+      "anios_desde_inicio": [0, 10],
+      "comorbilidades": ["370143000", "235595009"],
+      "prescripciones": [
+        { "farmaco": "azathioprine", "peso": 1, "dosis": { "valor": 2.5, "unidad": "mg/kg", "frecuencia": "cada 24 horas", "via": "oral" } }
+      ]
+    },
+    {
+      "snomed": "90560007",
+      "peso_principal": 4,
+      "edad": [40, 85],
+      "prob_mujer": 0.2,
+      "servicio": "Reumatología",
+      "cronico": true,
+      "anios_desde_inicio": [0, 8],
+      "comorbilidades": ["13644009", "396275006"],
+      "prescripciones": [
+        { "farmaco": "allopurinol", "peso": 1, "dosis": { "valor": 100, "unidad": "mg", "frecuencia": "cada 24 horas", "via": "oral" } }
+      ]
+    },
+    {
+      "snomed": "84757009",
+      "peso_principal": 3,
+      "edad": [10, 80],
+      "prob_mujer": 0.5,
+      "servicio": "Neurología",
+      "cronico": true,
+      "anios_desde_inicio": [0, 15],
+      "comorbilidades": ["370143000"],
+      "prescripciones": [
+        { "farmaco": "phenytoin", "peso": 1, "dosis": { "valor": 300, "unidad": "mg", "frecuencia": "cada 24 horas", "via": "oral" } },
+        { "farmaco": "carbamazepine", "peso": 2, "dosis": { "valor": 200, "unidad": "mg", "frecuencia": "cada 12 horas", "via": "oral" } },
+        { "farmaco": "oxcarbazepine", "peso": 2, "dosis": { "valor": 300, "unidad": "mg", "frecuencia": "cada 12 horas", "via": "oral" } }
+      ]
+    },
+    {
+      "snomed": "737295003",
+      "peso_principal": 2,
+      "edad": [20, 75],
+      "prob_mujer": 0.4,
+      "servicio": "Nefrología",
+      "cronico": true,
+      "anios_desde_inicio": [0, 10],
+      "comorbilidades": ["13644009", "90560007", "235595009"],
+      "prescripciones": [
+        { "farmaco": "tacrolimus", "peso": 1, "dosis": { "valor": 0.05, "unidad": "mg/kg", "frecuencia": "cada 12 horas, ajustada según niveles", "via": "oral" } }
+      ]
+    },
+    {
+      "snomed": "86406008",
+      "peso_principal": 2,
+      "edad": [20, 75],
+      "prob_mujer": 0.25,
+      "servicio": "Enfermedades Infecciosas",
+      "cronico": true,
+      "anios_desde_inicio": [0, 15],
+      "comorbilidades": ["370143000", "13644009"],
+      "prescripciones": [
+        { "farmaco": "abacavir", "peso": 2, "dosis": { "valor": 600, "unidad": "mg", "frecuencia": "cada 24 horas", "via": "oral" } },
+        { "farmaco": "efavirenz", "peso": 1, "dosis": { "valor": 600, "unidad": "mg", "frecuencia": "cada 24 horas, al acostarse", "via": "oral" } },
+        { "farmaco": "atazanavir", "peso": 1, "dosis": { "valor": 300, "unidad": "mg", "frecuencia": "cada 24 horas, junto con ritonavir", "via": "oral" } }
+      ]
+    },
+    {
+      "snomed": "16932000",
+      "peso_principal": 1,
+      "edad": [40, 85],
+      "prob_mujer": 0.55,
+      "servicio": "Oncología",
+      "cronico": false,
+      "anios_desde_inicio": [0, 1],
+      "comorbilidades": ["363406005", "254837009"],
+      "prescripciones": [
+        { "farmaco": "ondansetron", "peso": 1, "dosis": { "valor": 8, "unidad": "mg", "frecuencia": "cada 12 horas", "via": "oral" } }
+      ]
+    },
+    {
+      "snomed": "65553006",
+      "peso_principal": 1,
+      "edad": [18, 80],
+      "prob_mujer": 0.45,
+      "servicio": "Enfermedades Infecciosas",
+      "cronico": false,
+      "anios_desde_inicio": [0, 1],
+      "comorbilidades": ["91857003"],
+      "prescripciones": [
+        { "farmaco": "voriconazole", "peso": 1, "dosis": { "valor": 200, "unidad": "mg", "frecuencia": "cada 12 horas", "via": "oral" } }
+      ]
+    }
+  ]
+}
