@@ -14,9 +14,9 @@ Comprobaciones que hace:
    "N/A"...) y listas vacías. Los campos se leen del contrato de datos, así que si
    el contrato cambia no hace falta tocar el script.
 4. Referencias entre colecciones: gen_ref, farmaco_ref y condicion_snomed_ref.
-5. Coherencia de los datos enlazados: símbolo del gen, nombre del fármaco,
-   diplotipo y fenotipo de cada paciente frente a la tabla de CPIC y valores de
-   prioridad EHR que no admite el contrato de pacientes.
+5. Coherencia de los datos enlazados: símbolo del gen, nombre del fármaco y
+   diplotipo, fenotipo y prioridad EHR de cada paciente frente a la tabla de CPIC
+   (la prioridad se compara ya normalizada con normalizar_prioridad del generador).
 
 Los resultados se clasifican en OK, INFO, AVISO y ERROR. El script termina con
 código 1 si hay algún ERROR y con código 0 en caso contrario.
@@ -35,6 +35,9 @@ from datetime import datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
+
+# Se reutiliza la regla del generador de pacientes para no tener dos versiones
+from generar_pacientes import normalizar_prioridad
 from pymongo import MongoClient
 from pymongo.errors import (
     ConfigurationError,
@@ -54,8 +57,28 @@ VALORES_RELLENO = ["none", "null", "nan", "n/a", "na", "-", "?", "unknown"]
 # Índices que deberían existir en cada colección: (campo, debe_ser_unico)
 INDICES_ESPERADOS = {
     "farmacogenes": [("simbolo", True)],
-    "farmacos": [("interacciones_pgx.gen_ref", False)],
-    "pacientes": [("genotipos.gen_ref", False), ("prescripciones.farmaco_ref", False)],
+    "farmacos": [
+        ("interacciones_pgx.gen_ref", False),
+        ("nombre", False),
+        ("atc.codigo", False),
+    ],
+    "pacientes": [
+        ("genotipos.gen_ref", False),
+        ("prescripciones.farmaco_ref", False),
+        ("prescripciones.status", False),
+        ("condiciones.code.coding.code", False),
+    ],
+}
+
+# Campos sin lista enum en su contrato cuyos valores válidos fija el contrato de
+# otra colección. La prioridad EHR de CPIC se guarda tal cual en farmacogenes,
+# pero sus valores válidos son los del contrato de pacientes (incluido "None",
+# que significa "sin prioridad" y no es un valor de relleno).
+ENUM_DE_OTRO_CONTRATO = {
+    ("farmacogenes", "diplotipos.prioridad_ehr"): (
+        "pacientes",
+        "genotipos.resultado.prioridad_ehr",
+    ),
 }
 
 # Número de ejemplos que se muestran de cada problema encontrado
@@ -272,6 +295,20 @@ def buscar_enum(esquema, ruta):
     return nodo.get("enum", [])
 
 
+def relleno_del_campo(esquemas, coleccion, ruta):
+    """Valores de relleno que se buscan en un campo.
+
+    Un valor que el contrato admite para ese campo (su lista enum) no se cuenta
+    como relleno aunque coincida con uno de VALORES_RELLENO, como "None" en
+    prioridad_ehr. La comparación se hace en minúsculas.
+    """
+    origen, ruta_enum = ENUM_DE_OTRO_CONTRATO.get((coleccion, ruta), (coleccion, ruta))
+    admitidos = {
+        str(v).strip().lower() for v in buscar_enum(esquemas[origen], ruta_enum)
+    }
+    return [valor for valor in VALORES_RELLENO if valor not in admitidos]
+
+
 # ---------------------------------------------------------------------------
 # 1. Validador e índices
 # ---------------------------------------------------------------------------
@@ -354,7 +391,7 @@ def expresion_texto(ruta):
     }
 
 
-def analizar_coleccion(coleccion_mongo, esquema):
+def analizar_coleccion(coleccion_mongo, esquemas, coleccion):
     """Cuenta los elementos de cada nivel y los campos vacíos, nulos o de relleno.
 
     Para cada nivel de anidamiento (raíz, alelos[], alelos[].variantes[]...) se
@@ -362,7 +399,10 @@ def analizar_coleccion(coleccion_mongo, esquema):
     cada campo de ese nivel, cuántos valores están vacíos, son nulos o son de
     relleno. Todo el cálculo se hace en el servidor y solo viaja el resumen.
     """
-    campos, listas = recorrer_esquema(esquema)
+    campos, listas = recorrer_esquema(esquemas[coleccion])
+    rellenos = {
+        ruta: relleno_del_campo(esquemas, coleccion, ruta) for _, ruta in campos
+    }
     niveles = sorted(
         {()} | {padres for padres, _ in campos} | {padres for padres, _, _ in listas},
         key=lambda nivel: (len(nivel), nivel),
@@ -385,7 +425,7 @@ def analizar_coleccion(coleccion_mongo, esquema):
             texto = expresion_texto(ruta)
             grupo[f"vacio{i}"] = {"$sum": {"$cond": [{"$eq": [texto, ""]}, 1, 0]}}
             grupo[f"relleno{i}"] = {
-                "$sum": {"$cond": [{"$in": [texto, VALORES_RELLENO]}, 1, 0]}
+                "$sum": {"$cond": [{"$in": [texto, rellenos[ruta]]}, 1, 0]}
             }
             grupo[f"nulo{i}"] = {
                 "$sum": {"$cond": [{"$eq": [{"$type": f"${ruta}"}, "null"]}, 1, 0]}
@@ -411,11 +451,12 @@ def analizar_coleccion(coleccion_mongo, esquema):
                 for j, (ruta, minimo) in enumerate(listas_nivel)
             },
             "etapas": etapas,
+            "rellenos": {ruta: rellenos[ruta] for ruta in campos_nivel},
         }
     return resultados
 
 
-def valores_de_relleno(coleccion_mongo, etapas, ruta):
+def valores_de_relleno(coleccion_mongo, etapas, ruta, relleno):
     """Devuelve los valores de relleno concretos de un campo y cuántas veces salen."""
     consulta = etapas + [
         {"$match": {ruta: {"$type": "string"}}},
@@ -424,7 +465,7 @@ def valores_de_relleno(coleccion_mongo, etapas, ruta):
     return {
         fila["_id"]: fila["n"]
         for fila in coleccion_mongo.aggregate(consulta)
-        if fila["_id"].strip().lower() in VALORES_RELLENO
+        if fila["_id"].strip().lower() in relleno
     }
 
 
@@ -447,7 +488,7 @@ def comprobar_conteos_y_vacios(bd, esquemas, existentes, informe):
         if coleccion not in existentes:
             informe.anotar("INFO", f"{coleccion}: colección no cargada todavía.")
             continue
-        resultados = analizar_coleccion(bd[coleccion], esquemas[coleccion])
+        resultados = analizar_coleccion(bd[coleccion], esquemas, coleccion)
         analisis[coleccion] = resultados
         listas = {lista for nivel in resultados for lista in nivel}
         documentos = resultados[()]["total"]
@@ -497,7 +538,9 @@ def comprobar_conteos_y_vacios(bd, esquemas, existentes, informe):
                     )
                 if cuenta["relleno"]:
                     problemas += 1
-                    valores = valores_de_relleno(bd[coleccion], datos["etapas"], ruta)
+                    valores = valores_de_relleno(
+                        bd[coleccion], datos["etapas"], ruta, datos["rellenos"][ruta]
+                    )
                     detalle = ", ".join(f'"{v}" ({n})' for v, n in valores.items())
                     informe.anotar(
                         "AVISO",
@@ -761,7 +804,9 @@ def comprobar_nombres_copiados(
 
 
 def comprobar_genotipos_cpic(bd, args, informe):
-    """El diplotipo y el fenotipo de cada paciente deben estar en la tabla de CPIC."""
+    """El diplotipo, el fenotipo y la prioridad EHR de cada paciente deben coincidir
+    con la tabla de CPIC (la prioridad, una vez normalizada a los valores del
+    contrato de pacientes)."""
     consulta = [
         {"$project": {"genotipos": 1}},
         {"$unwind": "$genotipos"},
@@ -771,6 +816,7 @@ def comprobar_genotipos_cpic(bd, args, informe):
                     "gen": "$genotipos.gen_ref",
                     "diplotipo": "$genotipos.resultado.diplotipo",
                     "fenotipo": "$genotipos.resultado.fenotipo",
+                    "prioridad": "$genotipos.resultado.prioridad_ehr",
                 },
                 "n": {"$sum": 1},
                 "docs": {"$addToSet": "$_id"},
@@ -808,82 +854,57 @@ def comprobar_genotipos_cpic(bd, args, informe):
         if not tabla_gen:
             continue  # gen inexistente: ya es un enlace roto de la sección 4
         simbolo = tabla_gen[0].get("simbolo", gen)
-        tabla = {d["diplotipo"]: d["fenotipo"] for d in tabla_gen[0]["tabla"]}
+        tabla = {
+            d["diplotipo"]: (d.get("fenotipo"), d.get("prioridad_ehr"))
+            for d in tabla_gen[0]["tabla"]
+        }
         for fila in filas:
             revisados += fila["n"]
             diplotipo = fila["_id"].get("diplotipo")
             fenotipo = fila["_id"].get("fenotipo")
+            prioridad = fila["_id"].get("prioridad")
+            casos = cantidad(fila["n"], "caso", "casos")
             ejemplos = ", ".join(fila["docs"][: args.max_ejemplos])
             if diplotipo not in tabla:
                 problemas += 1
                 informe.anotar(
                     "ERROR",
                     f"pacientes.genotipos[]: {simbolo} {diplotipo} no está en la tabla "
-                    f"de diplotipos de CPIC ({cantidad(fila['n'], 'caso', 'casos')}, "
-                    f"por ejemplo {ejemplos}).",
+                    f"de diplotipos de CPIC ({casos}, por ejemplo {ejemplos}).",
                 )
-            elif tabla[diplotipo] != fenotipo:
+                continue
+            fenotipo_cpic, prioridad_cpic = tabla[diplotipo]
+            if fenotipo_cpic != fenotipo:
                 problemas += 1
                 informe.anotar(
                     "ERROR",
                     f"pacientes.genotipos[]: {simbolo} {diplotipo} tiene fenotipo "
-                    f"'{fenotipo}' pero CPIC dice '{tabla[diplotipo]}' "
-                    f"({cantidad(fila['n'], 'caso', 'casos')}, por ejemplo {ejemplos}).",
+                    f"'{fenotipo}' pero CPIC dice '{fenotipo_cpic}' "
+                    f"({casos}, por ejemplo {ejemplos}).",
+                )
+            prioridad_esperada = normalizar_prioridad(prioridad_cpic)
+            if prioridad != prioridad_esperada:
+                problemas += 1
+                origen = f"CPIC dice '{prioridad_cpic}'"
+                if prioridad_cpic != prioridad_esperada:
+                    origen += f", que normalizada es '{prioridad_esperada}'"
+                informe.anotar(
+                    "ERROR",
+                    f"pacientes.genotipos[]: {simbolo} {diplotipo} tiene prioridad_ehr "
+                    f"'{prioridad}' pero {origen} ({casos}, por ejemplo {ejemplos}).",
                 )
     if not problemas:
         informe.anotar(
             "OK",
             f"pacientes.genotipos[]: los {revisados} genotipos con gen existente "
-            "tienen un diplotipo y un fenotipo que coinciden con la tabla de CPIC.",
+            "tienen un diplotipo, un fenotipo y una prioridad EHR que coinciden con "
+            "la tabla de CPIC.",
         )
-
-
-def comprobar_prioridades(bd, esquemas, informe):
-    """Avisa de valores de prioridad EHR de CPIC que el contrato de pacientes no admite.
-
-    Es solo informativo: el generador de pacientes tiene que traducir esos valores
-    a los del contrato antes de copiarlos a cada paciente.
-    """
-    permitidos = buscar_enum(esquemas["pacientes"], "genotipos.resultado.prioridad_ehr")
-    consulta = [
-        {"$project": {"simbolo": 1, "diplotipos.prioridad_ehr": 1}},
-        {"$unwind": "$diplotipos"},
-        {
-            "$group": {
-                "_id": "$diplotipos.prioridad_ehr",
-                "n": {"$sum": 1},
-                "genes": {"$addToSet": "$simbolo"},
-            }
-        },
-    ]
-    fuera = [
-        fila
-        for fila in bd.farmacogenes.aggregate(consulta)
-        if fila["_id"] not in permitidos
-    ]
-    if not fuera:
-        informe.anotar(
-            "OK",
-            "farmacogenes.diplotipos[].prioridad_ehr: todos los valores están entre "
-            "los que admite el contrato de pacientes.",
-        )
-        return
-    detalle = "; ".join(
-        f"\"{f['_id']}\" ({f['n']} filas en {', '.join(sorted(f['genes']))})"
-        for f in sorted(fuera, key=lambda f: -f["n"])
-    )
-    informe.anotar(
-        "AVISO",
-        "farmacogenes.diplotipos[].prioridad_ehr: CPIC usa valores que el contrato de "
-        f"pacientes no admite y que hay que normalizar al generar pacientes: {detalle}.",
-    )
 
 
 def comprobar_coherencia(bd, esquemas, existentes, ids, args, informe):
     """Sección 5: coherencia entre los datos copiados y los documentos enlazados."""
     informe.seccion("5. Coherencia de los datos enlazados")
-    if "farmacogenes" in existentes:
-        comprobar_prioridades(bd, esquemas, informe)
     if "farmacos" in existentes and ids["farmacogenes"] is not None:
         comprobar_nombres_copiados(
             bd,
