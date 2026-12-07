@@ -227,9 +227,39 @@ El siguiente documento procede de [schemas/ejemplos/pacientes_ejemplo.json](../s
 
 ## 8. Estado de población en MongoDB
 
-El esquema `$jsonSchema`, la validación en local (`src/t1/validar_contrato.py`) y el script de carga por lotes con índices (`src/t1/cargar_pacientes.py`) ya están verificados contra MongoDB Atlas con los documentos de ejemplo. Una vez completada la generación y carga definitiva de los 2.000 pacientes sintéticos (Tarea 24), esta sección se actualizará con las cifras finales obtenidas directamente de la base de datos:
+La población definitiva de 2.000 pacientes sintéticos se ha generado y cargado en MongoDB Atlas (base de datos `farmacogen`, colección `pacientes`) el 06/12/2026 de forma reproducible mediante los siguientes comandos:
 
-- Número total de documentos cargados en `pacientes`: pendiente de carga definitiva (objetivo: 2.000).
-- Distribución por sexo y población biogeográfica: pendiente de carga definitiva.
-- Número total de diagnósticos, genotipos y prescripciones (activas y por estado): pendiente de carga definitiva.
-- Fecha exacta de carga y comprobación de integridad referencial (Tarea 25): pendiente de carga definitiva.
+```bash
+python src/t1/generar_pacientes.py --n 2000 --semilla 2026 --fecha-referencia 2026-12-06 --salida data/raw/pacientes_2000.json
+python src/t1/cargar_pacientes.py --entrada data/raw/pacientes_2000.json --reemplazar
+```
+
+Durante la generación se leyeron los 19 genes cargados en `farmacogen.farmacogenes` y se volvieron a validar los 36 códigos terminológicos (18 SNOMED CT y 18 CIE-10 OMS) contra `tx.fhir.org` (36/36 válidos y activos). Todos los documentos superaron la validación local contra `schemas/pacientes.json`, la comprobación previa de unicidad y enlaces internos, y el validador nativo `$jsonSchema` estricto de MongoDB Atlas.
+
+### Resumen cuantitativo de la carga
+
+| Métrica | Valor real en MongoDB Atlas |
+| :--- | :--- |
+| Documentos cargados en `pacientes` | 2.000 (todos con `active: true`) |
+| Diagnósticos (`condiciones[]`) | 3.462 (media de 1,73 por paciente) |
+| Codificaciones diagnósticas (`condiciones[].code.coding[]`) | 6.924 (doble codificación SNOMED CT y CIE-10 en todos los diagnósticos) |
+| Resultados farmacogenéticos (`genotipos[]`) | 4.777 (media de 2,39 por paciente, repartidos en 13 farmacogenes) |
+| Prescripciones (`prescripciones[]`) | 3.462 (repartidas en 33 principios activos distintos de nivel A) |
+| Índices activos en la colección | 5 (`_id_` y los 4 índices de enlace definidos en la sección 4) |
+
+### Distribución por sexo, población biogeográfica y estado de prescripción
+
+- Sexo administrativo (`gender`): 1.073 `female` (53,65 %) y 927 `male` (46,35 %).
+- Población biogeográfica (`poblacion`): 1.713 `European` (85,65 %), 139 `Latino` (6,95 %), 55 `Sub-Saharan African` (2,75 %), 52 `East Asian` (2,60 %) y 41 `Central/South Asian` (2,05 %).
+- Estado de las prescripciones (`prescripciones[].status`): 2.885 `active` (83,33 %), 226 `completed` (6,53 %), 182 `on-hold` (5,26 %) y 169 `stopped` (4,88 %).
+
+### Comprobación de integridad y observaciones
+
+La ejecución de `src/t1/comprobar_integridad.py` tras la carga el 06/12/2026 devolvió 14 OK, 6 INFO, 2 AVISO y 0 ERROR (los 2 avisos corresponden únicamente a que la colección `farmacos` todavía no estaba cargada en esa fecha). Para la colección `pacientes` se verificaron los siguientes puntos:
+
+- El validador `$jsonSchema` activo en Atlas coincide exactamente con `schemas/pacientes.json` y los 4 índices adicionales están creados sobre los campos previstos.
+- No se ha detectado ningún campo vacío, nulo ni con valores de relleno en los 2.000 documentos.
+- Los 4.777 enlaces `genotipos[].gen_ref` apuntan a 13 documentos existentes de `farmacogenes` sin referencias rotas, y en todos los casos coinciden `simbolo_gen`, `diplotipo`, `fenotipo` y `prioridad_ehr` con la tabla CPIC del gen enlazado.
+- Las 3.462 prescripciones tienen un `condicion_snomed_ref` presente en los diagnósticos SNOMED CT del mismo paciente.
+- Como observaciones conocidas del generador, `CYP4F2` y `VKORC1` (254 pacientes con warfarina) quedan sin genotipar porque esos dos genes no tienen documento en `farmacogenes`, y `SLCO1B1` en población `Latino` (37 casos) junto con `NUDT15` en población `Sub-Saharan African` (2 casos) no disponen de tabla de frecuencias en CPIC para esas combinaciones.
+- Queda pendiente volver a ejecutar `src/t1/comprobar_integridad.py` para validar los enlaces `prescripciones[].farmaco_ref` en cuanto se cargue la colección `farmacos`.
