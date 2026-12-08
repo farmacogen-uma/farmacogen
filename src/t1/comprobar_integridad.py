@@ -509,9 +509,13 @@ def comprobar_conteos_y_vacios(bd, esquemas, existentes, informe):
         )
         doc_id, tamano = documento_mas_grande(bd[coleccion])
         nivel_tamano = "OK" if tamano < 16 * 1024 * 1024 else "ERROR"
+        # Los documentos pequeños se muestran en KB para que no salga "0.00 MB"
+        legible = (
+            f"{tamano / 1e6:.2f} MB" if tamano >= 1e6 else f"{tamano / 1e3:.1f} KB"
+        )
         informe.anotar(
             nivel_tamano,
-            f"{coleccion}: documento más grande {doc_id} con {tamano / 1e6:.2f} MB "
+            f"{coleccion}: documento más grande {doc_id} con {legible} "
             "(límite de MongoDB: 16 MB).",
         )
 
