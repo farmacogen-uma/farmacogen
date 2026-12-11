@@ -303,11 +303,13 @@ def anadir_paciente(g, fg, paciente):
             elif sistema == SISTEMA_CIE10 and valor:
                 anadir_literal(g, nodo, fg.codigoCie10, valor, XSD.string)
 
-    # Resultados farmacogenéticos (Observation).
-    for genotipo in paciente.get("genotipos", []):
+    # Resultados farmacogenéticos (Observation). El nodo se numera por posición y
+    # no por gen, porque un mismo gen puede tener varios resultados (en HLA hay uno
+    # por alelo de riesgo) y con el gen en el nombre se fundirían en un solo nodo.
+    for i, genotipo in enumerate(paciente.get("genotipos", []), start=1):
         gen_ref = genotipo.get("gen_ref", "")
         gid = nombre_local(gen_ref)
-        nodo = fg[f"genotipo_{pid}_{gid}"]
+        nodo = fg[f"genotipo_{pid}_{i}"]
         nodo_gen = fg[f"gen_{gid}"]
         resultado = genotipo.get("resultado", {})
 
