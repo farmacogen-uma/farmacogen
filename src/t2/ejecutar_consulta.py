@@ -9,11 +9,14 @@ Uso habitual:
 """
 
 import argparse
+import datetime
 import json
 import os
 from pathlib import Path
 
+from bson import ObjectId
 from dotenv import load_dotenv
+from lxml import etree
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
@@ -101,6 +104,69 @@ def cargar_consulta(txt_path: Path) -> tuple[str, list[dict]]:
 import sys
 
 
+def dict_to_xml(data: list | dict, root_tag: str = "resultados") -> etree._Element:
+    """Convierte listas/diccionarios de Python (procedentes de MongoDB)
+    a un árbol XML de lxml serializando tipos especiales (ObjectId, datetime, listas).
+    """
+    root = etree.Element(root_tag)
+
+    def _build_xml(parent: etree._Element, elem_data):
+        if isinstance(elem_data, dict):
+            for key, val in elem_data.items():
+                # Evitar etiquetas XML inválidas si empiezan por '_'
+                tag_name = (
+                    str(key).lstrip("_") if str(key).startswith("_") else str(key)
+                )
+                sub_elem = etree.SubElement(parent, tag_name)
+                _build_xml(sub_elem, val)
+
+        elif isinstance(elem_data, list):
+            for item in elem_data:
+                sub_elem = etree.SubElement(parent, "item")
+                _build_xml(sub_elem, item)
+
+        else:
+            # Tratamiento de tipos especiales de MongoDB y Python
+            if isinstance(elem_data, ObjectId):
+                parent.text = str(elem_data)
+            elif isinstance(elem_data, (datetime.datetime, datetime.date)):
+                parent.text = elem_data.isoformat()
+            elif elem_data is None:
+                parent.text = ""
+            elif isinstance(elem_data, bool):
+                parent.text = "true" if elem_data else "false"
+            else:
+                parent.text = str(elem_data)
+
+    _build_xml(root, data)
+    return root
+
+
+def aplicar_xslt(xml_doc: etree._Element, xslt_path: Path) -> str:
+    """Carga y aplica una plantilla XSLT sobre el árbol XML en memoria."""
+    if not xslt_path.is_file():
+        raise FileNotFoundError(
+            f"No se encontró la plantilla XSLT: {xslt_path.resolve()}"
+        )
+
+    try:
+        xslt_tree = etree.parse(str(xslt_path))
+        transform = etree.XSLT(xslt_tree)
+        resultado_tree = transform(xml_doc)
+        return str(resultado_tree)
+    except etree.LxmlError as err:
+        raise RuntimeError(
+            f"Error al procesar la plantilla XSLT ({xslt_path}): {err}"
+        ) from err
+
+
+def guardar_html(contenido_html: str, salida_path: Path) -> None:
+    """Guarda el resultado HTML asegurando que la carpeta de destino exista."""
+    salida_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(salida_path, "w", encoding="utf-8") as f:
+        f.write(contenido_html)
+
+
 def main():
     try:
         args = parse_args()
@@ -114,17 +180,22 @@ def main():
 
         print("--> Conectando a MongoDB Atlas...")
         client = conectar_db(args.env)
-        db = client.get_database("farmacogen")  # Nombre de la BD del proyecto
+        db = client.get_database("farmacogen")
 
-        print(f"--> Ejecutando consulta en la colección '{coleccion_nombre}'...")
-        coleccion = db[coleccion_nombre]
-        resultados = list(coleccion.aggregate(pipeline))
+        print(f"--> Ejecutando agregación en '{coleccion_nombre}'...")
+        resultados = list(db[coleccion_nombre].aggregate(pipeline))
+        print(f"Documentos obtenidos: {len(resultados)}")
 
-        print(
-            f"Consulta ejecutada con éxito. Documentos devueltos:"
-            f" {len(resultados)}"
-        )
+        print("--> Convirtiendo resultados JSON/BSON a XML...")
+        xml_doc = dict_to_xml(resultados, root_tag="respuesta")
 
+        print(f"--> Aplicando plantilla XSLT ({args.xslt})...")
+        html_salida = aplicar_xslt(xml_doc, args.xslt)
+
+        print(f"--> Guardando vista HTML en: {args.salida}")
+        guardar_html(html_salida, args.salida)
+
+        print("Proceso completado con éxito")
         client.close()
 
     except Exception as e:
