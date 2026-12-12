@@ -9,6 +9,7 @@ Uso habitual:
     python src/t1/cargar_farmacos.py --reemplazar
     python src/t1/cargar_farmacos.py --sin-cargar --salida-json data/raw/farmacos.json
 """
+
 import argparse
 import json
 import os
@@ -33,6 +34,7 @@ from validar_contrato import convertir_bson_a_json_schema
 
 class ErrorCarga(Exception):
     """Excepción personalizada para errores durante la transformación o carga."""
+
     pass
 
 
@@ -87,11 +89,11 @@ def analizar_argumentos():
         help="Tiempo máximo de espera de conexión en segundos.",
     )
     parser.add_argument(
-            "--informe",
-            type=Path,
-            default=Path("data/raw/farmacos_informe.json"),
-            help="Informe de conteos, exclusiones y procedencia.",
-        )
+        "--informe",
+        type=Path,
+        default=Path("data/raw/farmacos_informe.json"),
+        help="Informe de conteos, exclusiones y procedencia.",
+    )
     parser.add_argument(
         "--aceptar-exclusiones",
         action="store_true",
@@ -103,7 +105,9 @@ def analizar_argumentos():
 def cargar_json(ruta: Path):
     """Lee un archivo JSON devolviendo errores descriptivos en caso de fallo."""
     if not ruta.exists():
-        raise ErrorCarga(f"No se ha encontrado el archivo '{ruta}'. Revisa la descarga de datos.")
+        raise ErrorCarga(
+            f"No se ha encontrado el archivo '{ruta}'. Revisa la descarga de datos."
+        )
     try:
         return json.loads(ruta.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -123,12 +127,159 @@ def leer_tabla(carpeta, nombre):
     return filas
 
 
+def condiciones_cpic(rec, genes, informe):
+    """Conserva conjuntamente los criterios de lookupkey y su tipo real.
+
+    Una puntuación no disponible con fenotipo Indeterminate conserva ese
+    fenotipo explícito: no se convierte en una regla sin restricciones.
+    """
+    clave = rec.get("lookupkey")
+    if not isinstance(clave, dict) or not clave:
+        raise ErrorCarga(f"Recomendación {rec.get('id')}: falta lookupkey.")
+    condiciones = []
+    for simbolo, original in sorted(clave.items()):
+        valor = texto(original)
+        fenotipo = texto((rec.get("phenotypes") or {}).get(simbolo))
+        actividad = texto((rec.get("activityscore") or {}).get(simbolo))
+        alelico = texto((rec.get("allelestatus") or {}).get(simbolo))
+        if valor.lower() in {"", "n/a", "none"}:
+            if fenotipo and fenotipo.lower() not in {"n/a", "none"}:
+                valor, tipo = fenotipo, "fenotipo"
+                informe["avisos"].append(
+                    {
+                        "id_cpic": rec["id"],
+                        "simbolo_gen": simbolo,
+                        "motivo": "Criterio no disponible: se conserva el fenotipo explícito de CPIC.",
+                        "valor_original": original,
+                        "fenotipo": fenotipo,
+                    }
+                )
+            else:
+                # Sin un criterio publicado no se crea un valor de relleno.
+                informe["avisos"].append(
+                    {
+                        "id_cpic": rec["id"],
+                        "simbolo_gen": simbolo,
+                        "motivo": "CPIC no proporciona criterio para este gen; condición omitida.",
+                        "valor_original": original,
+                    }
+                )
+                continue
+        elif valor == fenotipo:
+            tipo = "fenotipo"
+        elif valor == actividad:
+            tipo = "actividad"
+        elif alelico in {valor, simbolo + valor} or (
+            valor == "No Result" and alelico == f"No {simbolo} Result"
+        ):
+            tipo = "estado_alelico"
+        else:
+            raise ErrorCarga(
+                f"Recomendación {rec.get('id')}: criterio de {simbolo} sin tipo reconocido."
+            )
+        hgnc = texto(genes.get(simbolo, {}).get("hgncid"))
+        if not re.fullmatch(r"HGNC:[0-9]+", hgnc):
+            raise ErrorCarga(f"Recomendación {rec.get('id')}: falta HGNC de {simbolo}.")
+        condiciones.append(
+            {
+                "gen_ref": hgnc,
+                "simbolo_gen": simbolo,
+                "tipo_criterio": tipo,
+                "valor": valor,
+            }
+        )
+    return condiciones
+
+
+def normalizar_recomendaciones(recomendaciones, genes, guias, pares_validos, informe):
+    """Separa reglas simples y condicionadas sin dividir las condiciones AND."""
+    simples, condicionadas = defaultdict(list), defaultdict(list)
+    farmacos_nivel_a = {drugid for drugid, _ in pares_validos}
+    for rec in recomendaciones:
+        if rec.get("drugid") not in farmacos_nivel_a:
+            continue
+        guia = guias.get(rec.get("guidelineid"), {})
+        comun = {
+            "poblacion": texto(rec.get("population")),
+            "accion": texto(rec.get("drugrecommendation")),
+            "clasificacion": texto(rec.get("classification")),
+            "guia": {
+                "id_cpic": guia.get("id"),
+                "nombre": texto(guia.get("name")),
+                "url": texto(guia.get("url")),
+            },
+        }
+        if (
+            not comun["poblacion"]
+            or not comun["accion"]
+            or comun["clasificacion"]
+            not in {"Strong", "Moderate", "Optional", "No Recommendation"}
+            or not guia.get("id")
+            or not comun["guia"]["nombre"]
+            or not re.match(r"^https?://", comun["guia"]["url"])
+        ):
+            informe["exclusiones"].append(
+                {
+                    "tipo": "recomendacion",
+                    "id": rec.get("id"),
+                    "motivo": "Faltan campos obligatorios o la clasificación original no está admitida por el contrato.",
+                }
+            )
+            continue
+        condiciones = condiciones_cpic(rec, genes, informe)
+        if not condiciones:
+            informe["exclusiones"].append(
+                {
+                    "tipo": "recomendacion",
+                    "id": rec.get("id"),
+                    "motivo": "No queda ningún criterio explícito; no se genera una recomendación universal.",
+                }
+            )
+            continue
+        implicaciones = rec.get("implications") or {}
+        # Solo se considera simple si la clave original también era de un gen.
+        # Omitir un criterio vacío de una regla conjunta no la convierte en simple.
+        primera = condiciones[0]
+        simbolo = primera["simbolo_gen"]
+        implicacion = (
+            texto(implicaciones.get(simbolo))
+            if isinstance(implicaciones, dict)
+            else texto(implicaciones)
+        )
+        if (
+            len(rec["lookupkey"]) == 1
+            and len(condiciones) == 1
+            and primera["tipo_criterio"] in {"fenotipo", "estado_alelico"}
+            and (rec["drugid"], simbolo) in pares_validos
+            and implicacion
+        ):
+            normalizada = {
+                "fenotipo": primera["valor"],
+                "implicacion": implicacion,
+                **comun,
+            }
+            simples[(rec["drugid"], simbolo)].append((normalizada, rec))
+        else:
+            normalizada = {"id_cpic": rec["id"], **comun, "condiciones": condiciones}
+            if isinstance(implicaciones, dict):
+                consolidada = "; ".join(
+                    f"{gen}: {texto(valor)}"
+                    for gen, valor in sorted(implicaciones.items())
+                    if texto(valor)
+                )
+            else:
+                consolidada = texto(implicaciones)
+            if consolidada:
+                normalizada["implicacion"] = consolidada
+            condicionadas[rec["drugid"]].append((normalizada, rec))
+    return simples, condicionadas
+
+
 def transformar_farmacos(carpeta_entrada: Path, informe=None) -> list[dict]:
     """Cruza tablas reales y conserva solo información representable por el contrato.
 
-    El contrato no expresa condiciones conjuntas de varios genes ni activity scores.
-    Esas recomendaciones se excluyen y se detallan para revisión, sin convertirlas
-    en recomendaciones independientes por gen.
+    Aplica el contrato ampliado en la PR #82: estados explícitos, reglas simples
+    y condiciones conjuntas. No convierte reglas AND en recomendaciones por gen.
     """
     if informe is None:
         informe = {}
@@ -172,72 +323,9 @@ def transformar_farmacos(carpeta_entrada: Path, informe=None) -> list[dict]:
         for pid, filas in por_farmaco.items()
         for par in filas
     }
-    for rec in recomendaciones:
-        clave = rec.get("lookupkey")
-        if not isinstance(clave, dict) or len(clave) != 1:
-            excluir(
-                "recomendacion",
-                rec.get("id"),
-                "Condición conjunta de varios genes o clave de consulta ausente; no representable por el contrato actual.",
-            )
-            continue
-        simbolo = next(iter(clave))
-        if (rec.get("drugid"), simbolo) not in pares_validos:
-            excluir(
-                "recomendacion",
-                rec.get("id"),
-                "No corresponde a un par gen-fármaco de nivel A seleccionado.",
-            )
-            continue
-        fenotipos = rec.get("phenotypes") or {}
-        implicaciones = rec.get("implications") or {}
-        if not isinstance(fenotipos, dict):
-            excluir(
-                "recomendacion",
-                rec.get("id"),
-                "No se dispone de un mapa de fenotipos por gen.",
-            )
-            continue
-        fenotipo = texto(fenotipos.get(simbolo))
-        if not fenotipo or texto(clave[simbolo]) != fenotipo:
-            excluir(
-                "recomendacion",
-                rec.get("id"),
-                "La consulta requiere puntuación de actividad, estado alélico u otra condición distinta del fenotipo del contrato.",
-            )
-            continue
-        guia = guias.get(rec.get("guidelineid"), {})
-        normalizada = {
-            "fenotipo": fenotipo,
-            "poblacion": texto(rec.get("population")),
-            "implicacion": (
-                texto(implicaciones.get(simbolo))
-                if isinstance(implicaciones, dict)
-                else texto(implicaciones)
-            ),
-            "accion": texto(rec.get("drugrecommendation")),
-            "clasificacion": texto(rec.get("classification")),
-            "guia": {
-                "id_cpic": guia.get("id"),
-                "nombre": texto(guia.get("name")),
-                "url": texto(guia.get("url")),
-            },
-        }
-        if (
-            not all(normalizada[k] for k in ("poblacion", "implicacion", "accion"))
-            or normalizada["clasificacion"]
-            not in {"Strong", "Moderate", "Optional", "No Recommendation"}
-            or not guia.get("id")
-            or not normalizada["guia"]["nombre"]
-            or not re.match(r"^https?://", normalizada["guia"]["url"])
-        ):
-            excluir(
-                "recomendacion",
-                rec.get("id"),
-                "Faltan campos obligatorios de CPIC o la clasificación no está admitida por el contrato.",
-            )
-            continue
-        por_gen_farmaco[(rec["drugid"], simbolo)].append((normalizada, rec))
+    por_gen_farmaco, por_farmaco_condicionadas = normalizar_recomendaciones(
+        recomendaciones, genes, guias, pares_validos, informe
+    )
 
     documentos = []
     ids_usados = set()
@@ -266,16 +354,28 @@ def transformar_farmacos(carpeta_entrada: Path, informe=None) -> list[dict]:
             continue
         interacciones = []
         trazabilidad = []
+        condicionadas = []
+        ids_condicionadas = set()
+        for normalizada, rec in por_farmaco_condicionadas[drugid]:
+            if rec["id"] in ids_condicionadas:
+                raise ErrorCarga(f"Recomendación CPIC repetida: {rec['id']}.")
+            ids_condicionadas.add(rec["id"])
+            condicionadas.append(normalizada)
+            trazabilidad.append(
+                {
+                    "farmaco_ref": f"RxNorm:{rxnorm}",
+                    "id_cpic": rec["id"],
+                    "destino": "recomendaciones_condicionadas",
+                    "version": rec.get("version"),
+                    "comentarios": rec.get("comments"),
+                    "lookupkey": rec["lookupkey"],
+                }
+            )
         for simbolo in sorted({par.get("genesymbol") for par in filas}):
             hgnc = texto(genes.get(simbolo, {}).get("hgncid"))
             candidatas = por_gen_farmaco[(drugid, simbolo)]
-            if not re.fullmatch(r"HGNC:[0-9]+", hgnc) or not candidatas:
-                excluir(
-                    "interaccion",
-                    f"{drugid}/{simbolo}",
-                    "Falta HGNC numérico o no hay recomendaciones representables con todos los campos obligatorios.",
-                )
-                continue
+            if not re.fullmatch(r"HGNC:[0-9]+", hgnc):
+                raise ErrorCarga(f"Falta HGNC numérico para {drugid}/{simbolo}.")
             unicas = {}
             for recomendacion, rec in candidatas:
                 firma = json.dumps(recomendacion, sort_keys=True, ensure_ascii=False)
@@ -284,27 +384,49 @@ def transformar_farmacos(carpeta_entrada: Path, informe=None) -> list[dict]:
                     {
                         "farmaco_ref": f"RxNorm:{rxnorm}",
                         "simbolo_gen": simbolo,
+                        "destino": "interacciones_pgx.recomendaciones",
                         "id_cpic": rec["id"],
                         "version": rec.get("version"),
                         "comentarios": rec.get("comments"),
                         "lookupkey": rec["lookupkey"],
                     }
                 )
-            interacciones.append(
-                {
-                    "gen_ref": hgnc,
-                    "simbolo_gen": simbolo,
-                    "nivel_cpic": "A",
-                    "recomendaciones": list(unicas.values()),
-                }
-            )
-        if not interacciones:
-            excluir(
-                "farmaco",
-                drugid,
-                "No conserva ninguna interacción válida para el contrato.",
-            )
-            continue
+            interaccion = {
+                "gen_ref": hgnc,
+                "simbolo_gen": simbolo,
+                "nivel_cpic": "A",
+                "estado_recomendaciones": "disponible",
+                "recomendaciones": list(unicas.values()),
+            }
+            if not unicas:
+                tiene_condicionadas = any(
+                    simbolo in rec["lookupkey"]
+                    for _, rec in por_farmaco_condicionadas[drugid]
+                )
+                if tiene_condicionadas:
+                    interaccion["estado_recomendaciones"] = "solo_condicionadas"
+                    interaccion["motivo_sin_recomendaciones"] = (
+                        "Las reglas de CPIC para este par se conservan en "
+                        "recomendaciones_condicionadas con todos sus criterios."
+                    )
+                else:
+                    filas_originales = [
+                        rec
+                        for rec in recomendaciones
+                        if rec.get("drugid") == drugid
+                        and simbolo in (rec.get("lookupkey") or {})
+                    ]
+                    if filas_originales:
+                        raise ErrorCarga(
+                            f"{drugid}/{simbolo}: todas las reglas fueron excluidas; "
+                            "no se puede declarar sin_tabla_cpic. Revisa las exclusiones."
+                        )
+                    interaccion["estado_recomendaciones"] = "sin_tabla_cpic"
+                    interaccion["motivo_sin_recomendaciones"] = (
+                        "No hay filas para este par en la tabla recommendation "
+                        "de la descarga CPIC indicada en fuente. No implica ausencia de riesgo."
+                    )
+            interacciones.append(interaccion)
         codigo = codigos[0]
         if len(codigos) > 1:
             informe["avisos"].append(
@@ -384,6 +506,7 @@ def transformar_farmacos(carpeta_entrada: Path, informe=None) -> list[dict]:
                 },
                 "identificadores": identificadores,
                 "interacciones_pgx": interacciones,
+                "recomendaciones_condicionadas": condicionadas,
                 "presentaciones_es": [
                     presentaciones[k] for k in sorted(presentaciones)
                 ],
@@ -405,16 +528,62 @@ def transformar_farmacos(carpeta_entrada: Path, informe=None) -> list[dict]:
             for d in documentos
             for i in d["interacciones_pgx"]
         ),
+        "recomendaciones_condicionadas": sum(
+            len(d["recomendaciones_condicionadas"]) for d in documentos
+        ),
+        "estados_interacciones": {
+            estado: sum(
+                i["estado_recomendaciones"] == estado
+                for d in documentos
+                for i in d["interacciones_pgx"]
+            )
+            for estado in ("disponible", "solo_condicionadas", "sin_tabla_cpic")
+        },
         "medicamentos_cima": sum(len(d["presentaciones_es"]) for d in documentos),
         "exclusiones": len(informe["exclusiones"]),
     }
     return documentos
 
-def cargar_en_mongodb(documentos: list[dict], esquema: dict, args) -> tuple[int, list[str]]:
+
+def comprobar_cobertura(documentos, genes, farmacos_prescritos):
+    """Exige referencias y símbolos coherentes antes de modificar MongoDB."""
+    ids_farmacos = {doc["_id"] for doc in documentos}
+    referencias = [
+        (i["gen_ref"], i["simbolo_gen"])
+        for doc in documentos
+        for i in doc["interacciones_pgx"]
+    ] + [
+        (c["gen_ref"], c["simbolo_gen"])
+        for doc in documentos
+        for r in doc["recomendaciones_condicionadas"]
+        for c in r["condiciones"]
+    ]
+    ausentes = sorted({ref for ref, _ in referencias} - genes.keys())
+    if ausentes:
+        raise ErrorCarga("Faltan genes en MongoDB: " + ", ".join(ausentes))
+    discordantes = sorted(
+        {ref for ref, simbolo in referencias if genes[ref] != simbolo}
+    )
+    if discordantes:
+        raise ErrorCarga("Símbolos de genes discordantes: " + ", ".join(discordantes))
+    faltan_farmacos = sorted(set(farmacos_prescritos) - ids_farmacos)
+    if faltan_farmacos:
+        raise ErrorCarga(
+            "Hay fármacos prescritos que faltan en la carga: "
+            + ", ".join(faltan_farmacos)
+        )
+    return len({ref for ref, _ in referencias}), len(set(farmacos_prescritos))
+
+
+def cargar_en_mongodb(
+    documentos: list[dict], esquema: dict, args
+) -> tuple[int, list[str]]:
     """Crea la colección con $jsonSchema estricto, inserta los datos y genera índices."""
     ruta_env = Path(args.env)
     if not ruta_env.exists():
-        raise ErrorCarga(f"No se ha encontrado '{ruta_env}'. Copia .env.example a .env.")
+        raise ErrorCarga(
+            f"No se ha encontrado '{ruta_env}'. Copia .env.example a .env."
+        )
 
     load_dotenv(dotenv_path=ruta_env)
     uri = os.environ.get("MONGODB_URI", "").strip()
@@ -426,7 +595,25 @@ def cargar_en_mongodb(documentos: list[dict], esquema: dict, args) -> tuple[int,
         cliente = MongoClient(uri, serverSelectionTimeoutMS=args.timeout * 1000)
         bd = cliente[args.bd]
 
-        if args.coleccion in bd.list_collection_names():
+        existentes_colecciones = bd.list_collection_names()
+        genes = {
+            gen["_id"]: gen.get("simbolo")
+            for gen in bd["farmacogenes"].find({}, {"_id": 1, "simbolo": 1})
+        }
+        prescritos = (
+            bd["pacientes"].distinct("prescripciones.farmaco_ref")
+            if "pacientes" in existentes_colecciones
+            else []
+        )
+        numero_genes, numero_prescritos = comprobar_cobertura(
+            documentos, genes, prescritos
+        )
+        print(
+            f"   Cobertura previa: {numero_genes} genes enlazados y "
+            f"{numero_prescritos} fármacos prescritos cubiertos."
+        )
+
+        if args.coleccion in existentes_colecciones:
             existentes = bd[args.coleccion].count_documents({})
             if existentes and not args.reemplazar:
                 raise ErrorCarga(
@@ -453,11 +640,17 @@ def cargar_en_mongodb(documentos: list[dict], esquema: dict, args) -> tuple[int,
         coleccion.create_index(
             [("interacciones_pgx.gen_ref", ASCENDING)], name="gen_ref_idx"
         )
+        coleccion.create_index(
+            [("recomendaciones_condicionadas.condiciones.gen_ref", ASCENDING)],
+            name="condiciones_gen_ref_idx",
+        )
 
         return coleccion.count_documents({}), sorted(coleccion.index_information())
 
     except OperationFailure as exc:
-        raise ErrorCarga(f"MongoDB ha rechazado la operación (validador o permisos): {exc.details or exc}")
+        raise ErrorCarga(
+            f"MongoDB ha rechazado la operación (validador o permisos): {exc.details or exc}"
+        )
     except ServerSelectionTimeoutError as exc:
         raise ErrorCarga(f"No se ha podido conectar con MongoDB: {exc}")
     except ConfigurationError as exc:
