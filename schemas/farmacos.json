@@ -8,6 +8,7 @@
     "atc",
     "identificadores",
     "interacciones_pgx",
+    "recomendaciones_condicionadas",
     "presentaciones_es",
     "fuente"
   ],
@@ -91,7 +92,13 @@
       "description": "Nivel 2: interacciones farmacogenéticas del principio activo con uno o más genes.",
       "items": {
         "bsonType": "object",
-        "required": ["gen_ref", "simbolo_gen", "nivel_cpic", "recomendaciones"],
+        "required": [
+          "gen_ref",
+          "simbolo_gen",
+          "nivel_cpic",
+          "estado_recomendaciones",
+          "recomendaciones"
+        ],
         "additionalProperties": false,
         "properties": {
           "gen_ref": {
@@ -109,10 +116,19 @@
             "enum": ["A", "A/B", "B", "C", "D"],
             "description": "Nivel de evidencia clínica de CPIC."
           },
+          "estado_recomendaciones": {
+            "bsonType": "string",
+            "enum": ["disponible", "solo_condicionadas", "sin_tabla_cpic"],
+            "description": "Indica si existen recomendaciones simples por fenotipo para este par o por qué la lista está vacía."
+          },
+          "motivo_sin_recomendaciones": {
+            "bsonType": "string",
+            "minLength": 1,
+            "description": "Motivo trazable cuando recomendaciones está vacía (obligatorio en solo_condicionadas y sin_tabla_cpic)."
+          },
           "recomendaciones": {
             "bsonType": "array",
-            "minItems": 1,
-            "description": "Nivel 3: recomendaciones terapéuticas por fenotipo metabolizador.",
+            "description": "Nivel 3: recomendaciones terapéuticas por fenotipo o estado alélico de un solo gen (vacía solo con estado_recomendaciones y motivo_sin_recomendaciones).",
             "items": {
               "bsonType": "object",
               "required": [
@@ -172,6 +188,125 @@
                     }
                   }
                 }
+              }
+            }
+          }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "estado_recomendaciones": {
+                "enum": ["disponible"]
+              },
+              "recomendaciones": {
+                "minItems": 1
+              }
+            }
+          },
+          {
+            "required": ["motivo_sin_recomendaciones"],
+            "properties": {
+              "estado_recomendaciones": {
+                "enum": ["solo_condicionadas", "sin_tabla_cpic"]
+              },
+              "recomendaciones": {
+                "maxItems": 0
+              }
+            }
+          }
+        ]
+      }
+    },
+    "recomendaciones_condicionadas": {
+      "bsonType": "array",
+      "description": "Nivel 2: recomendaciones CPIC cuya condición usa varios genes, puntuación de actividad o combinaciones con estado alélico. Todas las condiciones de una entrada deben cumplirse conjuntamente.",
+      "items": {
+        "bsonType": "object",
+        "required": [
+          "id_cpic",
+          "poblacion",
+          "accion",
+          "clasificacion",
+          "condiciones",
+          "guia"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id_cpic": {
+            "bsonType": ["int", "string"],
+            "description": "Identificador de la recomendación en la tabla recommendation de CPIC."
+          },
+          "poblacion": {
+            "bsonType": "string",
+            "minLength": 1,
+            "description": "Grupo poblacional aplicable (por ejemplo general o pediatric)."
+          },
+          "implicacion": {
+            "bsonType": "string",
+            "minLength": 1,
+            "description": "Consecuencia farmacológica o clínica según CPIC (opcional si no viene consolidada)."
+          },
+          "accion": {
+            "bsonType": "string",
+            "minLength": 1,
+            "description": "Recomendación terapéutica concreta de CPIC."
+          },
+          "clasificacion": {
+            "bsonType": "string",
+            "enum": ["Strong", "Moderate", "Optional", "No Recommendation"],
+            "description": "Fuerza de la recomendación según CPIC."
+          },
+          "condiciones": {
+            "bsonType": "array",
+            "minItems": 1,
+            "description": "Nivel 3: lista de condiciones conjuntas (AND) que disparan la recomendación.",
+            "items": {
+              "bsonType": "object",
+              "required": ["gen_ref", "simbolo_gen", "tipo_criterio", "valor"],
+              "additionalProperties": false,
+              "properties": {
+                "gen_ref": {
+                  "bsonType": "string",
+                  "pattern": "^HGNC:[0-9]+$",
+                  "description": "Referencia a farmacogenes._id."
+                },
+                "simbolo_gen": {
+                  "bsonType": "string",
+                  "minLength": 1,
+                  "description": "Símbolo oficial HGNC del gen de la condición."
+                },
+                "tipo_criterio": {
+                  "bsonType": "string",
+                  "enum": ["fenotipo", "actividad", "estado_alelico"],
+                  "description": "Tipo de criterio usado por CPIC en esta condición."
+                },
+                "valor": {
+                  "bsonType": "string",
+                  "minLength": 1,
+                  "description": "Valor original de CPIC para el criterio (sin valores de relleno)."
+                }
+              }
+            }
+          },
+          "guia": {
+            "bsonType": "object",
+            "required": ["id_cpic", "nombre", "url"],
+            "additionalProperties": false,
+            "description": "Nivel 3: referencia oficial a la guía clínica CPIC correspondiente.",
+            "properties": {
+              "id_cpic": {
+                "bsonType": ["int", "string"],
+                "description": "Identificador de la guía en la base de datos CPIC."
+              },
+              "nombre": {
+                "bsonType": "string",
+                "minLength": 1,
+                "description": "Título oficial de la guía CPIC."
+              },
+              "url": {
+                "bsonType": "string",
+                "pattern": "^https?://",
+                "description": "Enlace directo a la guía clínica publicada por CPIC."
               }
             }
           }
