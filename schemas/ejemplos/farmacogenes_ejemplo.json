@@ -45,6 +45,7 @@
         ]
       }
     ],
+    "estado_diplotipos": "disponible",
     "diplotipos": [
       {
         "diplotipo": "*1/*1",
@@ -61,6 +62,48 @@
       "nombre": "CPIC y HGNC",
       "url": "https://api.cpicpgx.org/v1/",
       "fecha_descarga": "2026-11-27"
+    }
+  },
+  {
+    "_id": "HGNC:23663",
+    "simbolo": "VKORC1",
+    "nombre": "vitamin K epoxide reductase complex subunit 1",
+    "cromosoma": "16p11.2",
+    "identificadores": {
+      "ensembl": "ENSG00000167397",
+      "uniprot": ["Q9BQB6"]
+    },
+    "alelos": [
+      {
+        "nombre": "rs9923231 variant (T)",
+        "funcion": "Unknown function",
+        "variantes": [
+          {
+            "rsid": "rs9923231",
+            "hgvs": "NC_000016.10:g.31096368C>T",
+            "ubicacion": {
+              "cromosoma": "chr16",
+              "posicion": 31096368,
+              "ensamblado": "GRCh38",
+              "referencia": "C",
+              "alternativo": "T"
+            }
+          }
+        ],
+        "frecuencias": [
+          {
+            "poblacion": "European",
+            "frecuencia": 0.388
+          }
+        ]
+      }
+    ],
+    "estado_diplotipos": "no_publicada_en_cpic",
+    "diplotipos": [],
+    "fuente": {
+      "nombre": "CPIC y HGNC",
+      "url": "https://api.cpicpgx.org/v1/",
+      "fecha_descarga": "2026-12-12"
     }
   }
 ]

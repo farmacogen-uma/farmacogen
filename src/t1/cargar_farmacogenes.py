@@ -313,6 +313,8 @@ def construir_documento(simbolo, tablas, args):
     if hgnc.get("uniprot_ids"):
         identificadores["uniprot"] = list(hgnc["uniprot_ids"])
 
+    diplotipos = construir_diplotipos(simbolo, tablas)
+    estado_diplotipos = "disponible" if diplotipos else "no_publicada_en_cpic"
     fecha = tablas["metadatos"].get("fecha_descarga", "")
     return {
         "_id": hgnc["hgnc_id"],
@@ -321,7 +323,8 @@ def construir_documento(simbolo, tablas, args):
         "cromosoma": hgnc.get("location") or gen["chr"],
         "identificadores": identificadores,
         "alelos": construir_alelos(simbolo, gen, tablas),
-        "diplotipos": construir_diplotipos(simbolo, tablas),
+        "estado_diplotipos": estado_diplotipos,
+        "diplotipos": diplotipos,
         "fuente": {
             "nombre": "CPIC y HGNC",
             "url": URL_CPIC,
@@ -405,15 +408,11 @@ def main():
         )
 
         print("2. Construyendo documentos y consultando HGNC...")
-        documentos, omitidos, sin_rsid = [], [], 0
+        documentos, sin_diplotipos, sin_rsid = [], [], 0
         for simbolo in simbolos:
             doc = construir_documento(simbolo, tablas, args)
-            # El contrato exige al menos un diplotipo. CPIC no publica tabla de
-            # diplotipos para algunos genes (CYP4F2 y VKORC1), así que se omiten.
             if not doc["diplotipos"]:
-                omitidos.append(simbolo)
-                print(f"   {simbolo:8} OMITIDO: CPIC no tiene tabla de diplotipos.")
-                continue
+                sin_diplotipos.append(simbolo)
             errores = sorted(validador.iter_errors(doc), key=str)
             if errores:
                 raise ErrorCarga(
@@ -436,8 +435,11 @@ def main():
         print(
             f"   Documentos válidos: {len(documentos)} (variantes sin rsID: {sin_rsid})"
         )
-        if omitidos:
-            print(f"   Genes omitidos por no tener diplotipos: {', '.join(omitidos)}")
+        if sin_diplotipos:
+            print(
+                "   Genes con estado_diplotipos='no_publicada_en_cpic': "
+                + ", ".join(sin_diplotipos)
+            )
 
         if args.salida_json:
             args.salida_json.parent.mkdir(parents=True, exist_ok=True)

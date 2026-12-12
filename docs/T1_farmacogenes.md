@@ -54,7 +54,8 @@ El diseño implementa 4 niveles reales de anidamiento, por encima del mínimo de
 | 3 | `alelos[].frecuencias[]` | `array` de `object` | Sí | Frecuencia del alelo por grupo biogeográfico de CPIC. |
 | 3 | `alelos[].frecuencias[].poblacion` | `string` | Sí | Grupo de CPIC (ejemplo: `European`). |
 | 3 | `alelos[].frecuencias[].frecuencia` | `double` o `int` | Sí | Valor entre 0 y 1. |
-| 2 | `diplotipos[]` | `array` de `object` | Sí | Mínimo 1 elemento. Tabla de diplotipo a fenotipo de CPIC. |
+| 1 (raíz) | `estado_diplotipos` | `string` | Sí | Enumeración `disponible` o `no_publicada_en_cpic`. Controlado con `oneOf` junto a `diplotipos[]`. |
+| 2 | `diplotipos[]` | `array` de `object` | Sí | Tabla de diplotipo a fenotipo de CPIC. Exige al menos 1 elemento si `estado_diplotipos` es `disponible` y 0 elementos si es `no_publicada_en_cpic`. |
 | 2 | `diplotipos[].diplotipo` | `string` | Sí | Pareja de alelos (ejemplo: `*2/*2`). |
 | 2 | `diplotipos[].fenotipo` | `string` | Sí | Fenotipo de CPIC (ejemplo: `Poor Metabolizer`). |
 | 2 | `diplotipos[].prioridad_ehr` | `string` | Sí | Prioridad en historia clínica electrónica según CPIC. Si CPIC no la da, `None`. |
@@ -92,7 +93,7 @@ La construcción de la colección sigue tres etapas, todas reproducibles con los
 
 ### Decisiones de diseño sobre los datos reales
 
-- **CYP4F2 y VKORC1 quedan fuera.** CPIC no publica tabla de diplotipos para estos dos genes y el contrato exige al menos un diplotipo por gen. Por eso la colección tiene 19 documentos de los 21 genes de nivel A. Las referencias a `HGNC:2645` (CYP4F2) y `HGNC:23663` (VKORC1) desde `farmacos` no encontrarán documento, cosa que comprueba el script de integridad (Tarea 25).
+- **CYP4F2 y VKORC1 incluidos con estado explícito.** CPIC no publica tabla de diplotipos para estos dos genes, pero sí aparecen como pares de nivel A en warfarina (`HGNC:2645` y `HGNC:23663`). Tras la revisión del contrato del 12/12/2026, se cargan en la colección con sus alelos y variantes reales, `estado_diplotipos: "no_publicada_en_cpic"` y `diplotipos: []`, de modo que `farmacogenes` contiene los 21 genes de nivel A completos y todos los enlaces desde `farmacos` se resuelven sin referencias rotas.
 - **Variantes sin rsID.** Algunas variantes de CPIC no tienen identificador de dbSNP (sobre todo en G6PD, RYR1 y MT-RNR1). Como el contrato solo exige `ubicacion`, se cargan sin el campo `rsid` y se identifican por su HGVS y su posición.
 - **Genes HLA.** Los alelos de HLA-A y HLA-B (por ejemplo `*57:01`) se definen por tipado de alelos y no por variantes puntuales, así que su lista `variantes` está vacía.
 - **Valores originales de CPIC.** La función clínica y la prioridad EHR se guardan con los textos de CPIC. La prioridad presenta variantes de escritura según la guía (`Normal/Routine/Low Risk`, `Normal Risk`, `none`...), que se respetan para no alterar el dato de origen; cuando CPIC no da valor se escribe `None`. Los alelos sin función asignada llevan `Unknown function`.
@@ -158,6 +159,7 @@ Extracto real del documento de CYP2C19 generado por `src/t1/cargar_farmacogenes.
       ]
     }
   ],
+  "estado_diplotipos": "disponible",
   "diplotipos": [
     {
       "diplotipo": "*1/*1",
@@ -199,33 +201,33 @@ El alelo `*1` lleva una variante porque CPIC define CYP2C19 sobre una secuencia 
 
 ## 8. Estado de población en MongoDB
 
-Colección cargada en MongoDB Atlas el 03/12/2026 (PR #69) con validador `$jsonSchema` estricto e índice único `simbolo_unico`. Comprobado el 04/12/2026 con `src/t1/comprobar_conexion.py`: 19 documentos.
+Colección recargada en MongoDB Atlas el 12/12/2026 con validador `$jsonSchema` estricto e índice único `simbolo_unico` tras incorporar `CYP4F2` y `VKORC1` con `estado_diplotipos: "no_publicada_en_cpic"`. Comprobado con `src/t1/comprobar_integridad.py`: 21 documentos válidos, 0 errores.
 
-Contenido por gen según la descarga de CPIC del 28/11/2026, reproducible con los dos scripts. La carga en Atlas usó la descarga del 03/12/2026, en la que CPIC había actualizado algunas variantes (218 variantes sin rsID frente a 230 en esta tabla); el resto de cifras coincide en orden de magnitud.
+Contenido por gen según la descarga de CPIC del 12/12/2026 cargada en Atlas, reproducible con `src/t1/descargar_farmacogenes_cpic.py` y `src/t1/cargar_farmacogenes.py --reemplazar`:
 
-| Gen | `_id` | Cromosoma | Alelos | Variantes | Sin rsID | Diplotipos |
-| :--- | :--- | :--- | ---: | ---: | ---: | ---: |
-| ABCG2 | HGNC:74 | chr4 | 2 | 1 | 0 | 3 |
-| CACNA1S | HGNC:1397 | chr1 | 3 | 2 | 0 | 6 |
-| CFTR | HGNC:1884 | chr7 | 104 | 104 | 2 | 5.460 |
-| CYP2B6 | HGNC:2615 | chr19 | 49 | 88 | 1 | 1.176 |
-| CYP2C19 | HGNC:2621 | chr10 | 49 | 89 | 0 | 666 |
-| CYP2C9 | HGNC:2623 | chr10 | 94 | 99 | 10 | 2.850 |
-| CYP2D6 | HGNC:2625 | chr22 | 208 | 596 | 17 | 16.836 |
-| CYP3A5 | HGNC:2638 | chr7 | 8 | 7 | 0 | 21 |
-| DPYD | HGNC:3012 | chr1 | 84 | 84 | 0 | 3.570 |
-| G6PD | HGNC:4057 | chrX | 187 | 207 | 109 | 17.765 |
-| HLA-A | HGNC:4931 | chr6 | 1 | 0 | 0 | 2 |
-| HLA-B | HGNC:4932 | chr6 | 3 | 0 | 0 | 6 |
-| MT-RNR1 | HGNC:7470 | chrM | 25 | 24 | 12 | 24 |
-| NAT2 | HGNC:7646 | chr8 | 59 | 123 | 0 | 1.770 |
-| NUDT15 | HGNC:23063 | chr13 | 23 | 22 | 2 | 276 |
-| RYR1 | HGNC:10483 | chr19 | 347 | 346 | 70 | 60.378 |
-| SLCO1B1 | HGNC:10959 | chr12 | 47 | 83 | 0 | 741 |
-| TPMT | HGNC:12014 | chr6 | 49 | 51 | 7 | 1.225 |
-| UGT1A1 | HGNC:12530 | chr2 | 9 | 10 | 0 | 45 |
-| **Total (19 genes)** | | | **1.351** | **1.936** | **230** | **112.820** |
+| Gen | `_id` | Cromosoma | Alelos | Variantes | Sin rsID | Diplotipos | Estado diplotipos |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | :--- |
+| ABCG2 | HGNC:74 | chr4 | 2 | 1 | 0 | 3 | `disponible` |
+| CACNA1S | HGNC:1397 | chr1 | 3 | 2 | 0 | 6 | `disponible` |
+| CFTR | HGNC:1884 | chr7 | 104 | 104 | 2 | 5.460 | `disponible` |
+| CYP2B6 | HGNC:2615 | chr19 | 49 | 88 | 1 | 1.176 | `disponible` |
+| CYP2C19 | HGNC:2621 | chr10 | 49 | 89 | 0 | 666 | `disponible` |
+| CYP2C9 | HGNC:2623 | chr10 | 94 | 99 | 10 | 2.850 | `disponible` |
+| CYP2D6 | HGNC:2625 | chr22 | 208 | 596 | 17 | 16.836 | `disponible` |
+| CYP3A5 | HGNC:2638 | chr7 | 8 | 7 | 0 | 21 | `disponible` |
+| CYP4F2 | HGNC:2645 | chr19 | 23 | 24 | 0 | 0 | `no_publicada_en_cpic` |
+| DPYD | HGNC:3012 | chr1 | 84 | 84 | 0 | 3.570 | `disponible` |
+| G6PD | HGNC:4057 | chrX | 187 | 207 | 109 | 17.765 | `disponible` |
+| HLA-A | HGNC:4931 | chr6 | 1 | 0 | 0 | 2 | `disponible` |
+| HLA-B | HGNC:4932 | chr6 | 3 | 0 | 0 | 6 | `disponible` |
+| MT-RNR1 | HGNC:7470 | chrM | 25 | 24 | 12 | 24 | `disponible` |
+| NAT2 | HGNC:7646 | chr8 | 60 | 125 | 0 | 1.830 | `disponible` |
+| NUDT15 | HGNC:23063 | chr13 | 23 | 22 | 2 | 276 | `disponible` |
+| RYR1 | HGNC:10483 | chr19 | 347 | 346 | 70 | 60.378 | `disponible` |
+| SLCO1B1 | HGNC:10959 | chr12 | 47 | 83 | 0 | 741 | `disponible` |
+| TPMT | HGNC:12014 | chr6 | 49 | 51 | 7 | 1.225 | `disponible` |
+| UGT1A1 | HGNC:12530 | chr2 | 9 | 10 | 0 | 45 | `disponible` |
+| VKORC1 | HGNC:23663 | chr16 | 2 | 1 | 0 | 0 | `no_publicada_en_cpic` |
+| **Total (21 genes)** | | | **1.377** | **1.963** | **230** | **112.880** | |
 
-Genes de nivel A no cargados por no tener diplotipos en CPIC: CYP4F2 (`HGNC:2645`, 23 alelos) y VKORC1 (`HGNC:23663`, 2 alelos).
-
-Los diplotipos de la colección usan 33 fenotipos distintos de CPIC y las frecuencias cubren 9 grupos biogeográficos: African American/Afro-Caribbean, American, Central/South Asian, East Asian, European, Latino, Near Eastern, Oceanian y Sub-Saharan African.
+Los 21 genes de nivel A de CPIC quedan cargados en MongoDB Atlas (19 con tabla de diplotipos y 2 con `estado_diplotipos: "no_publicada_en_cpic"`). Los diplotipos de la colección usan 33 fenotipos distintos de CPIC y las frecuencias cubren 9 grupos biogeográficos: African American/Afro-Caribbean, American, Central/South Asian, East Asian, European, Latino, Near Eastern, Oceanian y Sub-Saharan African.
