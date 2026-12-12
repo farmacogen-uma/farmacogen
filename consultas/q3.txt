@@ -1,0 +1,628 @@
+{
+  "coleccion": "pacientes",
+  "pipeline": [
+    {
+      "$project": {
+        "genotipos.gen_ref": 1,
+        "genotipos.simbolo_gen": 1,
+        "genotipos.resultado": 1,
+        "condiciones.code": 1,
+        "prescripciones": 1
+      }
+    },
+    {
+      "$lookup": {
+        "from": "farmacos",
+        "let": {
+          "refs_farmacos": "$prescripciones.farmaco_ref"
+        },
+        "pipeline": [
+          {
+            "$match": {
+              "$expr": {
+                "$in": [
+                  "$_id",
+                  "$$refs_farmacos"
+                ]
+              }
+            }
+          },
+          {
+            "$project": {
+              "nombre": 1,
+              "atc_codigo": "$atc.codigo",
+              "interacciones": {
+                "$map": {
+                  "input": "$interacciones_pgx",
+                  "as": "i",
+                  "in": {
+                    "gen_ref": "$$i.gen_ref",
+                    "fenotipos": {
+                      "$map": {
+                        "input": {
+                          "$filter": {
+                            "input": "$$i.recomendaciones",
+                            "as": "r",
+                            "cond": {
+                              "$ne": [
+                                "$$r.clasificacion",
+                                "No Recommendation"
+                              ]
+                            }
+                          }
+                        },
+                        "as": "r",
+                        "in": "$$r.fenotipo"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "as": "catalogo_farmacos"
+      }
+    },
+    {
+      "$project": {
+        "recetas": {
+          "$map": {
+            "input": {
+              "$ifNull": [
+                "$prescripciones",
+                []
+              ]
+            },
+            "as": "p",
+            "in": {
+              "$let": {
+                "vars": {
+                  "farm": {
+                    "$arrayElemAt": [
+                      {
+                        "$filter": {
+                          "input": "$catalogo_farmacos",
+                          "as": "f",
+                          "cond": {
+                            "$eq": [
+                              "$$f._id",
+                              "$$p.farmaco_ref"
+                            ]
+                          }
+                        }
+                      },
+                      0
+                    ]
+                  },
+                  "diag": {
+                    "$arrayElemAt": [
+                      {
+                        "$filter": {
+                          "input": "$condiciones",
+                          "as": "c",
+                          "cond": {
+                            "$in": [
+                              "$$p.condicion_snomed_ref",
+                              "$$c.code.coding.code"
+                            ]
+                          }
+                        }
+                      },
+                      0
+                    ]
+                  }
+                },
+                "in": {
+                  "$let": {
+                    "vars": {
+                      "genes_alerta": {
+                        "$filter": {
+                          "input": "$genotipos",
+                          "as": "g",
+                          "cond": {
+                            "$and": [
+                              {
+                                "$eq": [
+                                  "$$g.resultado.prioridad_ehr",
+                                  "Abnormal/Priority/High Risk"
+                                ]
+                              },
+                              {
+                                "$anyElementTrue": [
+                                  {
+                                    "$map": {
+                                      "input": {
+                                        "$ifNull": [
+                                          "$$farm.interacciones",
+                                          []
+                                        ]
+                                      },
+                                      "as": "i",
+                                      "in": {
+                                        "$and": [
+                                          {
+                                            "$eq": [
+                                              "$$i.gen_ref",
+                                              "$$g.gen_ref"
+                                            ]
+                                          },
+                                          {
+                                            "$in": [
+                                              "$$g.resultado.fenotipo",
+                                              "$$i.fenotipos"
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "in": {
+                      "farmaco_ref": "$$p.farmaco_ref",
+                      "farmaco": {
+                        "$ifNull": [
+                          "$$farm.nombre",
+                          "$$p.nombre_farmaco"
+                        ]
+                      },
+                      "atc": "$$farm.atc_codigo",
+                      "servicio": "$$p.servicio",
+                      "snomed": "$$p.condicion_snomed_ref",
+                      "diagnostico": "$$diag.code.text",
+                      "cie10": {
+                        "$let": {
+                          "vars": {
+                            "cod": {
+                              "$arrayElemAt": [
+                                {
+                                  "$filter": {
+                                    "input": "$$diag.code.coding",
+                                    "as": "k",
+                                    "cond": {
+                                      "$eq": [
+                                        "$$k.system",
+                                        "http://hl7.org/fhir/sid/icd-10"
+                                      ]
+                                    }
+                                  }
+                                },
+                                0
+                              ]
+                            }
+                          },
+                          "in": "$$cod.code"
+                        }
+                      },
+                      "alerta": {
+                        "$gt": [
+                          {
+                            "$size": "$$genes_alerta"
+                          },
+                          0
+                        ]
+                      },
+                      "genes": "$$genes_alerta.simbolo_gen"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$addFields": {
+        "con_alerta": {
+          "$anyElementTrue": [
+            {
+              "$ifNull": [
+                "$recetas.alerta",
+                []
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "$facet": {
+        "resumen": [
+          {
+            "$group": {
+              "_id": null,
+              "pacientes": {
+                "$sum": 1
+              },
+              "pacientes_con_prescripcion": {
+                "$sum": {
+                  "$cond": [
+                    {
+                      "$gt": [
+                        {
+                          "$size": "$recetas"
+                        },
+                        0
+                      ]
+                    },
+                    1,
+                    0
+                  ]
+                }
+              },
+              "pacientes_con_alerta": {
+                "$sum": {
+                  "$cond": [
+                    "$con_alerta",
+                    1,
+                    0
+                  ]
+                }
+              },
+              "prescripciones": {
+                "$sum": {
+                  "$size": "$recetas"
+                }
+              },
+              "prescripciones_con_alerta": {
+                "$sum": {
+                  "$size": {
+                    "$filter": {
+                      "input": "$recetas",
+                      "as": "r",
+                      "cond": "$$r.alerta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "$project": {
+              "_id": 0,
+              "pacientes": 1,
+              "pacientes_con_prescripcion": 1,
+              "pacientes_con_alerta": 1,
+              "porcentaje_pacientes_alerta": {
+                "$round": [
+                  {
+                    "$multiply": [
+                      {
+                        "$divide": [
+                          "$pacientes_con_alerta",
+                          {
+                            "$max": [
+                              "$pacientes_con_prescripcion",
+                              1
+                            ]
+                          }
+                        ]
+                      },
+                      100
+                    ]
+                  },
+                  1
+                ]
+              },
+              "prescripciones": 1,
+              "prescripciones_con_alerta": 1,
+              "porcentaje_prescripciones_alerta": {
+                "$round": [
+                  {
+                    "$multiply": [
+                      {
+                        "$divide": [
+                          "$prescripciones_con_alerta",
+                          {
+                            "$max": [
+                              "$prescripciones",
+                              1
+                            ]
+                          }
+                        ]
+                      },
+                      100
+                    ]
+                  },
+                  1
+                ]
+              }
+            }
+          }
+        ],
+        "por_farmaco": [
+          {
+            "$unwind": "$recetas"
+          },
+          {
+            "$group": {
+              "_id": "$recetas.farmaco_ref",
+              "prescripciones": {
+                "$sum": 1
+              },
+              "prescripciones_con_alerta": {
+                "$sum": {
+                  "$cond": [
+                    "$recetas.alerta",
+                    1,
+                    0
+                  ]
+                }
+              },
+              "pacientes": {
+                "$addToSet": "$_id"
+              },
+              "pacientes_alerta": {
+                "$addToSet": {
+                  "$cond": [
+                    "$recetas.alerta",
+                    "$_id",
+                    "$$REMOVE"
+                  ]
+                }
+              },
+              "farmaco": {
+                "$first": "$recetas.farmaco"
+              },
+              "atc": {
+                "$first": "$recetas.atc"
+              },
+              "genes": {
+                "$addToSet": "$recetas.genes"
+              }
+            }
+          },
+          {
+            "$project": {
+              "_id": 0,
+              "prescripciones": 1,
+              "prescripciones_con_alerta": 1,
+              "pacientes": {
+                "$size": "$pacientes"
+              },
+              "pacientes_con_alerta": {
+                "$size": "$pacientes_alerta"
+              },
+              "porcentaje_pacientes_alerta": {
+                "$round": [
+                  {
+                    "$multiply": [
+                      {
+                        "$divide": [
+                          {
+                            "$size": "$pacientes_alerta"
+                          },
+                          {
+                            "$max": [
+                              {
+                                "$size": "$pacientes"
+                              },
+                              1
+                            ]
+                          }
+                        ]
+                      },
+                      100
+                    ]
+                  },
+                  1
+                ]
+              },
+              "farmaco_ref": "$_id",
+              "farmaco": 1,
+              "atc": 1,
+              "genes_implicados": {
+                "$reduce": {
+                  "input": "$genes",
+                  "initialValue": [],
+                  "in": {
+                    "$setUnion": [
+                      "$$value",
+                      "$$this"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "$sort": {
+              "pacientes_con_alerta": -1,
+              "prescripciones": -1
+            }
+          }
+        ],
+        "por_diagnostico": [
+          {
+            "$unwind": "$recetas"
+          },
+          {
+            "$group": {
+              "_id": "$recetas.snomed",
+              "prescripciones": {
+                "$sum": 1
+              },
+              "prescripciones_con_alerta": {
+                "$sum": {
+                  "$cond": [
+                    "$recetas.alerta",
+                    1,
+                    0
+                  ]
+                }
+              },
+              "pacientes": {
+                "$addToSet": "$_id"
+              },
+              "pacientes_alerta": {
+                "$addToSet": {
+                  "$cond": [
+                    "$recetas.alerta",
+                    "$_id",
+                    "$$REMOVE"
+                  ]
+                }
+              },
+              "diagnostico": {
+                "$first": "$recetas.diagnostico"
+              },
+              "cie10": {
+                "$first": "$recetas.cie10"
+              },
+              "farmacos": {
+                "$addToSet": "$recetas.farmaco"
+              }
+            }
+          },
+          {
+            "$project": {
+              "_id": 0,
+              "prescripciones": 1,
+              "prescripciones_con_alerta": 1,
+              "pacientes": {
+                "$size": "$pacientes"
+              },
+              "pacientes_con_alerta": {
+                "$size": "$pacientes_alerta"
+              },
+              "porcentaje_pacientes_alerta": {
+                "$round": [
+                  {
+                    "$multiply": [
+                      {
+                        "$divide": [
+                          {
+                            "$size": "$pacientes_alerta"
+                          },
+                          {
+                            "$max": [
+                              {
+                                "$size": "$pacientes"
+                              },
+                              1
+                            ]
+                          }
+                        ]
+                      },
+                      100
+                    ]
+                  },
+                  1
+                ]
+              },
+              "snomed": "$_id",
+              "diagnostico": 1,
+              "cie10": 1,
+              "farmacos": 1
+            }
+          },
+          {
+            "$sort": {
+              "pacientes_con_alerta": -1,
+              "prescripciones": -1
+            }
+          }
+        ],
+        "por_servicio": [
+          {
+            "$unwind": "$recetas"
+          },
+          {
+            "$group": {
+              "_id": "$recetas.servicio",
+              "prescripciones": {
+                "$sum": 1
+              },
+              "prescripciones_con_alerta": {
+                "$sum": {
+                  "$cond": [
+                    "$recetas.alerta",
+                    1,
+                    0
+                  ]
+                }
+              },
+              "pacientes": {
+                "$addToSet": "$_id"
+              },
+              "pacientes_alerta": {
+                "$addToSet": {
+                  "$cond": [
+                    "$recetas.alerta",
+                    "$_id",
+                    "$$REMOVE"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "$project": {
+              "_id": 0,
+              "prescripciones": 1,
+              "prescripciones_con_alerta": 1,
+              "pacientes": {
+                "$size": "$pacientes"
+              },
+              "pacientes_con_alerta": {
+                "$size": "$pacientes_alerta"
+              },
+              "porcentaje_pacientes_alerta": {
+                "$round": [
+                  {
+                    "$multiply": [
+                      {
+                        "$divide": [
+                          {
+                            "$size": "$pacientes_alerta"
+                          },
+                          {
+                            "$max": [
+                              {
+                                "$size": "$pacientes"
+                              },
+                              1
+                            ]
+                          }
+                        ]
+                      },
+                      100
+                    ]
+                  },
+                  1
+                ]
+              },
+              "servicio": "$_id"
+            }
+          },
+          {
+            "$sort": {
+              "pacientes_con_alerta": -1,
+              "prescripciones": -1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "$project": {
+        "resumen": {
+          "$arrayElemAt": [
+            "$resumen",
+            0
+          ]
+        },
+        "por_farmaco": 1,
+        "por_diagnostico": 1,
+        "por_servicio": 1
+      }
+    }
+  ]
+}

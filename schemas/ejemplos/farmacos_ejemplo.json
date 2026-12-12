@@ -21,6 +21,7 @@
         "gen_ref": "HGNC:2621",
         "simbolo_gen": "CYP2C19",
         "nivel_cpic": "A",
+        "estado_recomendaciones": "disponible",
         "recomendaciones": [
           {
             "fenotipo": "Poor Metabolizer",
@@ -49,6 +50,7 @@
         ]
       }
     ],
+    "recomendaciones_condicionadas": [],
     "presentaciones_es": [
       {
         "nregistro": "71622",
@@ -62,6 +64,95 @@
       "nombre": "CPIC y CIMA AEMPS",
       "url": "https://api.cpicpgx.org/v1/",
       "fecha_descarga": "2026-11-27"
+    }
+  },
+  {
+    "_id": "RxNorm:194000",
+    "nombre": "capecitabine",
+    "atc": {
+      "codigo": "L01BC06",
+      "jerarquia": {
+        "grupo_anatomico": "L",
+        "subgrupo_terapeutico": "L01",
+        "subgrupo_farmacologico": "L01B",
+        "subgrupo_quimico": "L01BC"
+      }
+    },
+    "identificadores": {
+      "drugbank": "DB01101",
+      "clinpgx": "PA448771"
+    },
+    "interacciones_pgx": [
+      {
+        "gen_ref": "HGNC:3012",
+        "simbolo_gen": "DPYD",
+        "nivel_cpic": "A",
+        "estado_recomendaciones": "solo_condicionadas",
+        "motivo_sin_recomendaciones": "CPIC expresa las recomendaciones de capecitabina y DPYD mediante puntuación de actividad en recomendaciones_condicionadas.",
+        "recomendaciones": []
+      }
+    ],
+    "recomendaciones_condicionadas": [
+      {
+        "id_cpic": 1599464,
+        "poblacion": "general",
+        "implicacion": "Decreased DPD activity (leukocyte DPD activity at 30%-70% that of the normal population) and increased risk for severe or even fatal drug toxicity when treated with fluoropyrimidine drugs.",
+        "accion": "Reduce starting dose by 50% followed by titration of dose based on toxicity or therapeutic drug monitoring (if available).",
+        "clasificacion": "Strong",
+        "condiciones": [
+          {
+            "gen_ref": "HGNC:3012",
+            "simbolo_gen": "DPYD",
+            "tipo_criterio": "actividad",
+            "valor": "1.0"
+          }
+        ],
+        "guia": {
+          "id_cpic": 100409,
+          "nombre": "CPIC Guideline for Fluoropyrimidines and DPYD",
+          "url": "https://cpicpgx.org/guidelines/guideline-for-fluoropyrimidines-and-dpyd/"
+        }
+      }
+    ],
+    "presentaciones_es": [],
+    "fuente": {
+      "nombre": "CPIC y CIMA AEMPS",
+      "url": "https://api.cpicpgx.org/v1/",
+      "fecha_descarga": "2026-12-12"
+    }
+  },
+  {
+    "_id": "RxNorm:11289",
+    "nombre": "warfarin",
+    "atc": {
+      "codigo": "B01AA03",
+      "jerarquia": {
+        "grupo_anatomico": "B",
+        "subgrupo_terapeutico": "B01",
+        "subgrupo_farmacologico": "B01A",
+        "subgrupo_quimico": "B01AA"
+      }
+    },
+    "identificadores": {
+      "drugbank": "DB00682",
+      "clinpgx": "PA451906"
+    },
+    "interacciones_pgx": [
+      {
+        "gen_ref": "HGNC:23663",
+        "simbolo_gen": "VKORC1",
+        "nivel_cpic": "A",
+        "estado_recomendaciones": "sin_tabla_cpic",
+        "motivo_sin_recomendaciones": "CPIC no incluye filas planas en la tabla recommendation para warfarina porque su guía aplica un algoritmo dosimétrico clínico-genético.",
+        "recomendaciones": []
+      }
+    ],
+    "recomendaciones_condicionadas": [],
+    "presentaciones_es": [],
+    "fuente": {
+      "nombre": "CPIC y CIMA AEMPS",
+      "url": "https://api.cpicpgx.org/v1/",
+      "fecha_descarga": "2026-12-12"
     }
   }
 ]

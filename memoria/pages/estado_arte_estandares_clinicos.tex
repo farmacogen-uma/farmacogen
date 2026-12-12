@@ -1,0 +1,141 @@
+% Estado del arte: estándares clínicos de interoperabilidad (HL7 FHIR, SNOMED CT y CIE)
+% Parte de Nico en la Tarea 17. Se incluye en la memoria con \input{estado_arte_estandares_clinicos}
+% Bibliografía: estado_arte_estandares_clinicos.bib
+
+\subsection{Estándares clínicos de interoperabilidad: HL7 FHIR, SNOMED CT y CIE}
+\label{sec:ea-estandares-clinicos}
+
+La interoperabilidad semántica en salud consiste en que dos sistemas no solo
+intercambien información, sino que la interpreten de la misma manera y puedan
+reutilizarla \cite{benson2021}. En la práctica se apoya en tres capas
+complementarias: una capa de \emph{estructura e intercambio}, que define cómo se
+representa y se transmite el dato; una capa de \emph{significado}, que fija qué
+concepto clínico expresa; y una capa de \emph{clasificación}, que agrupa los casos
+en categorías comparables para la estadística y la gestión. En el ámbito
+internacional, estas tres capas las cubren, respectivamente, HL7 FHIR, SNOMED CT y la
+Clasificación Internacional de Enfermedades (CIE). FarmacoGen utiliza los tres en la
+colección \texttt{pacientes}.
+
+\subsubsection{HL7 FHIR}
+
+HL7 International es una organización sin ánimo de lucro, fundada en 1987, que
+desarrolla estándares para el intercambio de información sanitaria mediante grupos
+de trabajo y procesos de consenso. Sus estándares previos, HL7 v2 (mensajería) y
+HL7 v3 con el documento clínico CDA, tuvieron amplia implantación hospitalaria, pero
+resultaban complejos de implementar. Como respuesta, en 2011 se propuso
+\emph{Fast Healthcare Interoperability Resources} (FHIR), un estándar orientado a la
+web \cite{bender2013}. La versión R4, publicada a finales de 2018, fue la primera con
+partes normativas y es la más extendida en la actualidad \cite{hl7fhirR4}.
+
+FHIR organiza la información en \emph{recursos}, bloques de datos con estructura
+definida como \texttt{Patient}, \texttt{Condition}, \texttt{Observation} o
+\texttt{MedicationRequest}. Los recursos se intercambian mediante una API REST y se
+serializan en JSON, XML o RDF. Los \emph{perfiles} restringen y amplían los recursos
+para un caso de uso concreto, y se publican en guías de implementación. Para la
+terminología, FHIR define los recursos \texttt{CodeSystem} (catálogo de códigos),
+\texttt{ValueSet} (códigos permitidos en un campo) y \texttt{ConceptMap}
+(correspondencias entre catálogos), y expresa cada código con el tipo de dato
+\texttt{CodeableConcept}, que admite varias codificaciones del mismo concepto. En el
+campo genómico, la guía \emph{Genomics Reporting} de HL7 describe cómo representar
+resultados genéticos y farmacogenéticos con recursos \texttt{Observation}
+\cite{hl7genomics}. Una revisión sistemática de implementaciones de FHIR destaca su
+facilidad de adopción, pero también la variabilidad de perfiles entre proyectos y la
+necesidad de acuerdos adicionales para que dos servidores FHIR sean realmente
+compatibles \cite{ayaz2021}.
+
+\subsubsection{SNOMED CT}
+
+SNOMED CT (\emph{Systematized Nomenclature of Medicine Clinical Terms}) es la
+terminología clínica más completa disponible. Procede de la nomenclatura SNOMED del
+Colegio Americano de Patólogos, que en 2002 se fusionó con los \emph{Clinical Terms}
+del Servicio Nacional de Salud británico. Desde 2007 la mantiene una organización
+internacional de países miembros, hoy denominada SNOMED International
+\cite{snomedint}. España es país miembro y cuenta con un Centro Nacional de
+Referencia, dependiente del Ministerio de Sanidad, que publica la edición en español
+\cite{snomedes}.
+
+SNOMED CT contiene más de 350.000 conceptos activos. Cada concepto tiene un
+identificador numérico propio, independiente del idioma, y varias descripciones
+(término preferido y sinónimos) que permiten mostrarlo y buscarlo en distintos
+idiomas. Los conceptos se relacionan entre sí mediante una jerarquía
+\texttt{is a} y relaciones de atributo, con una base formal en lógica descriptiva que
+permite razonar sobre ellos. Los \emph{conjuntos de referencia} (\emph{refsets})
+seleccionan subconjuntos de conceptos para un uso concreto. Por ejemplo, el concepto
+\texttt{44054006} identifica la diabetes mellitus tipo 2 aunque el profesional lo
+haya escrito como ``DM2'' o con otro sinónimo \cite{benson2021}. Su principal
+limitación es la amplitud: requiere herramientas de búsqueda, selección de los
+conceptos útiles para cada aplicación y mantenimiento de ediciones y traducciones.
+
+\subsubsection{Clasificación Internacional de Enfermedades (CIE)}
+
+La CIE (\emph{International Classification of Diseases}, ICD) es la clasificación de
+referencia de la Organización Mundial de la Salud (OMS) para codificar diagnósticos
+con fines estadísticos, epidemiológicos y de gestión. Tiene su origen en la lista
+internacional de causas de muerte de 1893 y la OMS la mantiene desde 1948. La CIE-10
+se aprobó en 1990 \cite{who-icd10}, y la CIE-11, aprobada por la Asamblea Mundial de
+la Salud en 2019, está en vigor desde el 1 de enero de 2022 y ofrece una API pública
+para consultarla \cite{who-icd11}. En España, la codificación clínica del Conjunto
+Mínimo Básico de Datos utiliza desde 2016 la CIE-10-ES, adaptación nacional de la
+CIE-10 con mayor detalle \cite{ciees}.
+
+A diferencia de una terminología, una clasificación agrupa los conceptos en
+categorías mutuamente excluyentes. Así, la diabetes tipo 2 sin complicaciones se
+clasifica como \texttt{E11.9} en CIE-10-ES. Esta agrupación facilita comparar casos
+entre centros y países, pero pierde matices clínicos, y su uso depende de normas de
+codificación y versiones nacionales.
+
+\subsubsection{Complementariedad, adopción y barreras}
+
+Los tres estándares no compiten, sino que se complementan: FHIR estructura y
+transmite el dato, SNOMED CT conserva su significado clínico con detalle y la CIE
+permite contarlo en categorías comparables. En un recurso FHIR \texttt{Condition}, el
+campo \texttt{code} puede llevar a la vez la codificación SNOMED CT
+(\texttt{http://snomed.info/sct}) y la CIE (\texttt{http://hl7.org/fhir/sid/icd-10}).
+SNOMED International publica un mapa de SNOMED CT a CIE-10, pero la equivalencia no
+siempre es de uno a uno y en ocasiones depende del contexto clínico
+\cite{benson2021}.
+
+En cuanto a la adopción, en Estados Unidos la regla final de la \emph{21st Century
+Cures Act} exige a los sistemas de historia clínica certificados una API basada en
+FHIR \cite{curesact}. En la Unión Europea, el Reglamento (UE) 2025/327 crea el
+Espacio Europeo de Datos de Salud, que promueve formatos comunes para el intercambio
+de historias clínicas \cite{ehds2025}. En España, la Historia Clínica Digital del
+Sistema Nacional de Salud permite compartir información clínica entre comunidades
+autónomas. Las principales barreras son los sistemas heredados y el coste de
+implantación, la diversidad de versiones y perfiles, la formación y la gobernanza de
+la calidad del dato, y las licencias y actualizaciones de los códigos. Estos
+estándares encajan además con los principios FAIR, que piden datos localizables,
+accesibles, interoperables y reutilizables mediante vocabularios compartidos
+\cite{wilkinson2016}.
+
+\subsubsection{Aplicación en FarmacoGen}
+
+La colección \texttt{pacientes} de FarmacoGen sigue la estructura de HL7 FHIR R4 con
+pacientes sintéticos. La Tabla~\ref{tab:ea-fhir-farmacogen} resume qué estándar
+utiliza cada parte del documento.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{p{3.2cm}p{3.2cm}p{7cm}}
+\hline
+\textbf{Campo} & \textbf{Recurso FHIR R4} & \textbf{Codificación} \\
+\hline
+Documento raíz & \texttt{Patient} & Sexo administrativo con el vocabulario de FHIR. \\
+\texttt{condiciones} & \texttt{Condition} & \texttt{CodeableConcept} con SNOMED CT obligatorio y CIE-10 de la OMS. \\
+\texttt{genotipos} & \texttt{Observation} & Gen con identificador HGNC; diplotipo, fenotipo y prioridad según CPIC. \\
+\texttt{prescripciones} & \texttt{MedicationRequest} & Fármaco con RxNorm y referencia al diagnóstico SNOMED CT que la justifica. \\
+\hline
+\end{tabular}
+\caption{Uso de los estándares clínicos en la colección \texttt{pacientes}.}
+\label{tab:ea-fhir-farmacogen}
+\end{table}
+
+Los 18 diagnósticos del catálogo del proyecto se eligieron por tener fármacos con
+recomendación CPIC de nivel A, y cada código SNOMED CT y CIE-10 se validó con la
+operación \texttt{\$lookup} del servidor de terminología de HL7, \texttt{tx.fhir.org}
+\cite{txfhir}. Se usa la CIE-10 de la OMS, y no la CIE-10-ES, porque es la que
+tiene un identificador de sistema estándar en FHIR. La doble codificación permite que
+un mismo diagnóstico sirva tanto para la decisión clínica, a través de SNOMED CT,
+como para la agregación estadística, a través de la CIE, y prepara los datos para su
+transformación a RDF en el reto con RDFlib.

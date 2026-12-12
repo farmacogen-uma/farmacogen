@@ -9,6 +9,7 @@
     "cromosoma",
     "identificadores",
     "alelos",
+    "estado_diplotipos",
     "diplotipos",
     "fuente"
   ],
@@ -157,10 +158,14 @@
         }
       }
     },
+    "estado_diplotipos": {
+      "bsonType": "string",
+      "enum": ["disponible", "no_publicada_en_cpic"],
+      "description": "Indica si CPIC publica tabla de diplotipos para este gen."
+    },
     "diplotipos": {
       "bsonType": "array",
-      "minItems": 1,
-      "description": "Nivel 2: tabla de traducción de diplotipo a fenotipo metabolizador según CPIC.",
+      "description": "Nivel 2: tabla de traducción de diplotipo a fenotipo metabolizador según CPIC (vacía solo cuando estado_diplotipos es no_publicada_en_cpic).",
       "items": {
         "bsonType": "object",
         "required": ["diplotipo", "fenotipo", "prioridad_ehr"],
@@ -204,5 +209,27 @@
         }
       }
     }
-  }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "estado_diplotipos": {
+          "enum": ["disponible"]
+        },
+        "diplotipos": {
+          "minItems": 1
+        }
+      }
+    },
+    {
+      "properties": {
+        "estado_diplotipos": {
+          "enum": ["no_publicada_en_cpic"]
+        },
+        "diplotipos": {
+          "maxItems": 0
+        }
+      }
+    }
+  ]
 }
