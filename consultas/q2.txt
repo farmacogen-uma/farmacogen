@@ -1,0 +1,407 @@
+{
+  "coleccion": "pacientes",
+  "pipeline": [
+    {
+      "$match": {
+        "_id": "pac-0470"
+      }
+    },
+    {
+      "$lookup": {
+        "from": "farmacogenes",
+        "let": {
+          "refs_genes": "$genotipos.gen_ref"
+        },
+        "pipeline": [
+          {
+            "$match": {
+              "$expr": {
+                "$in": [
+                  "$_id",
+                  "$$refs_genes"
+                ]
+              }
+            }
+          },
+          {
+            "$project": {
+              "_id": 1,
+              "simbolo": 1,
+              "nombre": 1,
+              "cromosoma": 1,
+              "ensembl": "$identificadores.ensembl",
+              "uniprot": "$identificadores.uniprot",
+              "pharmvar": "$identificadores.pharmvar"
+            }
+          }
+        ],
+        "as": "catalogo_genes"
+      }
+    },
+    {
+      "$lookup": {
+        "from": "farmacos",
+        "let": {
+          "refs_farmacos": "$prescripciones.farmaco_ref"
+        },
+        "pipeline": [
+          {
+            "$match": {
+              "$expr": {
+                "$in": [
+                  "$_id",
+                  "$$refs_farmacos"
+                ]
+              }
+            }
+          },
+          {
+            "$project": {
+              "_id": 1,
+              "nombre": 1,
+              "atc_codigo": "$atc.codigo",
+              "atc_grupo_anatomico": "$atc.jerarquia.grupo_anatomico",
+              "drugbank": "$identificadores.drugbank",
+              "clinpgx": "$identificadores.clinpgx",
+              "snomed_vtm": "$identificadores.snomed_vtm",
+              "interacciones_pgx": 1,
+              "presentaciones_es": {
+                "$slice": [
+                  "$presentaciones_es",
+                  3
+                ]
+              }
+            }
+          }
+        ],
+        "as": "catalogo_farmacos"
+      }
+    },
+    {
+      "$project": {
+        "_id": 0,
+        "paciente": {
+          "id": "$_id",
+          "activo": "$active",
+          "sexo": "$gender",
+          "fecha_nacimiento": "$birthDate",
+          "poblacion": "$poblacion"
+        },
+        "condiciones": {
+          "$map": {
+            "input": "$condiciones",
+            "as": "c",
+            "in": {
+              "$let": {
+                "vars": {
+                  "snomed_item": {
+                    "$arrayElemAt": [
+                      {
+                        "$filter": {
+                          "input": "$$c.code.coding",
+                          "as": "cod",
+                          "cond": {
+                            "$eq": [
+                              "$$cod.system",
+                              "http://snomed.info/sct"
+                            ]
+                          }
+                        }
+                      },
+                      0
+                    ]
+                  },
+                  "cie10_item": {
+                    "$arrayElemAt": [
+                      {
+                        "$filter": {
+                          "input": "$$c.code.coding",
+                          "as": "cod",
+                          "cond": {
+                            "$eq": [
+                              "$$cod.system",
+                              "http://hl7.org/fhir/sid/icd-10"
+                            ]
+                          }
+                        }
+                      },
+                      0
+                    ]
+                  }
+                },
+                "in": {
+                  "texto": "$$c.code.text",
+                  "estado": "$$c.clinicalStatus",
+                  "fecha_inicio": "$$c.onsetDateTime",
+                  "snomed_codigo": "$$snomed_item.code",
+                  "snomed_termino": "$$snomed_item.display",
+                  "cie10_codigo": "$$cie10_item.code",
+                  "cie10_termino": "$$cie10_item.display"
+                }
+              }
+            }
+          }
+        },
+        "genotipos": {
+          "$map": {
+            "input": "$genotipos",
+            "as": "g",
+            "in": {
+              "$let": {
+                "vars": {
+                  "gen_doc": {
+                    "$arrayElemAt": [
+                      {
+                        "$filter": {
+                          "input": "$catalogo_genes",
+                          "as": "cg",
+                          "cond": {
+                            "$eq": [
+                              "$$cg._id",
+                              "$$g.gen_ref"
+                            ]
+                          }
+                        }
+                      },
+                      0
+                    ]
+                  }
+                },
+                "in": {
+                  "gen_ref": "$$g.gen_ref",
+                  "simbolo_gen": "$$g.simbolo_gen",
+                  "nombre_gen": "$$gen_doc.nombre",
+                  "cromosoma": "$$gen_doc.cromosoma",
+                  "ensembl": "$$gen_doc.ensembl",
+                  "pharmvar": "$$gen_doc.pharmvar",
+                  "fecha_analisis": "$$g.fecha_analisis",
+                  "estado": "$$g.status",
+                  "diplotipo": "$$g.resultado.diplotipo",
+                  "fenotipo": "$$g.resultado.fenotipo",
+                  "prioridad_ehr": "$$g.resultado.prioridad_ehr"
+                }
+              }
+            }
+          }
+        },
+        "prescripciones": {
+          "$map": {
+            "input": "$prescripciones",
+            "as": "p",
+            "in": {
+              "$let": {
+                "vars": {
+                  "cond_doc": {
+                    "$arrayElemAt": [
+                      {
+                        "$filter": {
+                          "input": "$condiciones",
+                          "as": "c",
+                          "cond": {
+                            "$in": [
+                              "$$p.condicion_snomed_ref",
+                              "$$c.code.coding.code"
+                            ]
+                          }
+                        }
+                      },
+                      0
+                    ]
+                  },
+                  "farm_doc": {
+                    "$arrayElemAt": [
+                      {
+                        "$filter": {
+                          "input": "$catalogo_farmacos",
+                          "as": "cf",
+                          "cond": {
+                            "$eq": [
+                              "$$cf._id",
+                              "$$p.farmaco_ref"
+                            ]
+                          }
+                        }
+                      },
+                      0
+                    ]
+                  }
+                },
+                "in": {
+                  "farmaco_ref": "$$p.farmaco_ref",
+                  "nombre_farmaco": "$$p.nombre_farmaco",
+                  "estado": "$$p.status",
+                  "intencion": "$$p.intent",
+                  "servicio": "$$p.servicio",
+                  "fecha_inicio": "$$p.fecha_inicio",
+                  "dosis": "$$p.dosis",
+                  "diagnostico_asociado": {
+                    "codigo_snomed": "$$p.condicion_snomed_ref",
+                    "texto": "$$cond_doc.code.text"
+                  },
+                  "datos_farmaco": {
+                    "atc_codigo": "$$farm_doc.atc_codigo",
+                    "drugbank": "$$farm_doc.drugbank",
+                    "snomed_vtm": "$$farm_doc.snomed_vtm",
+                    "presentaciones_muestra": {
+                      "$ifNull": [
+                        "$$farm_doc.presentaciones_es",
+                        []
+                      ]
+                    }
+                  },
+                  "alertas_cpic": {
+                    "$reduce": {
+                      "input": {
+                        "$ifNull": [
+                          "$$farm_doc.interacciones_pgx",
+                          []
+                        ]
+                      },
+                      "initialValue": [],
+                      "in": {
+                        "$let": {
+                          "vars": {
+                            "gen_matches": {
+                              "$filter": {
+                                "input": "$genotipos",
+                                "as": "gp",
+                                "cond": {
+                                  "$eq": [
+                                    "$$gp.gen_ref",
+                                    "$$this.gen_ref"
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          "in": {
+                            "$cond": {
+                              "if": {
+                                "$gt": [
+                                  {
+                                    "$size": "$$gen_matches"
+                                  },
+                                  0
+                                ]
+                              },
+                              "then": {
+                                "$let": {
+                                  "vars": {
+                                    "gp": {
+                                      "$arrayElemAt": [
+                                        "$$gen_matches",
+                                        0
+                                      ]
+                                    }
+                                  },
+                                  "in": {
+                                    "$concatArrays": [
+                                      "$$value",
+                                      {
+                                        "$map": {
+                                          "input": {
+                                            "$filter": {
+                                              "input": "$$this.recomendaciones",
+                                              "as": "rec",
+                                              "cond": {
+                                                "$eq": [
+                                                  "$$rec.fenotipo",
+                                                  "$$gp.resultado.fenotipo"
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          "as": "rec",
+                                          "in": {
+                                            "gen_ref": "$$this.gen_ref",
+                                            "simbolo_gen": "$$this.simbolo_gen",
+                                            "nivel_cpic": "$$this.nivel_cpic",
+                                            "diplotipo_paciente": "$$gp.resultado.diplotipo",
+                                            "fenotipo_paciente": "$$gp.resultado.fenotipo",
+                                            "prioridad_ehr": "$$gp.resultado.prioridad_ehr",
+                                            "poblacion": "$$rec.poblacion",
+                                            "clasificacion": "$$rec.clasificacion",
+                                            "implicacion": "$$rec.implicacion",
+                                            "accion": "$$rec.accion",
+                                            "guia_nombre": "$$rec.guia.nombre",
+                                            "guia_url": "$$rec.guia.url"
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              "else": "$$value"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$addFields": {
+        "resumen": {
+          "total_condiciones": {
+            "$size": "$condiciones"
+          },
+          "total_genotipos": {
+            "$size": "$genotipos"
+          },
+          "genotipos_alto_riesgo": {
+            "$size": {
+              "$filter": {
+                "input": "$genotipos",
+                "as": "g",
+                "cond": {
+                  "$eq": [
+                    "$$g.prioridad_ehr",
+                    "Abnormal/Priority/High Risk"
+                  ]
+                }
+              }
+            }
+          },
+          "total_prescripciones": {
+            "$size": "$prescripciones"
+          },
+          "prescripciones_activas": {
+            "$size": {
+              "$filter": {
+                "input": "$prescripciones",
+                "as": "p",
+                "cond": {
+                  "$eq": [
+                    "$$p.estado",
+                    "active"
+                  ]
+                }
+              }
+            }
+          },
+          "total_alertas_cpic": {
+            "$reduce": {
+              "input": "$prescripciones",
+              "initialValue": 0,
+              "in": {
+                "$add": [
+                  "$$value",
+                  {
+                    "$size": "$$this.alertas_cpic"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
