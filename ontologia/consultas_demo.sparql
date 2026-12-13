@@ -1,0 +1,46 @@
+# Consultas SPARQL de demostración sobre ontologia/ontologia.owl (v1)
+# Todas usan SELECT DISTINCT para evitar filas duplicadas en Protégé 5.6.
+
+# ======================================================================
+# Demo 1: Pacientes con prescripción activa cuyo fármaco tiene una
+# recomendación de tipo RecEvitar aplicable al fenotipo del paciente.
+# ======================================================================
+PREFIX fg: <http://farmacogen.uma.es/ontologia#>
+
+SELECT DISTINCT ?paciente ?prescripcion ?farmaco ?rxnorm ?fenotipo ?snomed
+WHERE {
+  ?paciente a fg:Paciente ;
+            fg:tieneFenotipo ?fenotipo ;
+            fg:tienePrescripcion ?prescripcion .
+  ?fenotipo a fg:FenotipoRiesgo .
+  ?prescripcion a fg:Prescripcion ;
+                fg:estadoPrescripcion "active" ;
+                fg:prescribeFarmaco ?farmaco ;
+                fg:justificadaPor ?diagnostico .
+  ?diagnostico fg:codigoSNOMED ?snomed .
+  ?farmaco fg:codigoRxNorm ?rxnorm ;
+           fg:tieneRecomendacion ?rec .
+  ?rec a fg:RecEvitar ;
+       fg:aplicaAFenotipo ?fenotipo .
+}
+ORDER BY ?paciente
+
+# ======================================================================
+# Demo 2: Genes, códigos HGNC, alelos y fenotipos de prioridad EHR alta
+# asociados a una recomendación CPIC de evitar.
+# ======================================================================
+PREFIX fg: <http://farmacogen.uma.es/ontologia#>
+
+SELECT DISTINCT ?gen ?hgnc ?alelo ?fenotipo ?prioridad ?farmaco
+WHERE {
+  ?gen a fg:Gen ;
+       fg:codigoHGNC ?hgnc ;
+       fg:tieneAlelo ?alelo .
+  ?alelo fg:determinaFenotipo ?fenotipo .
+  ?fenotipo fg:prioridadEHR ?prioridad .
+  FILTER(?prioridad = "Abnormal/Priority/High Risk")
+  ?rec a fg:RecEvitar ;
+       fg:aplicaAFenotipo ?fenotipo .
+  ?farmaco fg:tieneRecomendacion ?rec .
+}
+ORDER BY ?gen ?alelo ?fenotipo
