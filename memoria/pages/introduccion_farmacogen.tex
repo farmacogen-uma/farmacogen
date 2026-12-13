@@ -1,0 +1,34 @@
+\label{chap:introduccion}
+
+\section{Contexto y motivación}
+
+La respuesta a un medicamento puede variar entre pacientes. Parte de esta variabilidad está relacionada con diferencias genéticas que afectan al metabolismo o a la acción de determinados fármacos. La farmacogenómica estudia estas relaciones y permite incorporar la información genética a la interpretación de la respuesta al tratamiento. Para facilitar su aplicación, el \textit{Clinical Pharmacogenetics Implementation Consortium} (CPIC) elabora guías que relacionan los resultados genéticos con recomendaciones de prescripción basadas en la evidencia \cite{relling2011cpic}.
+
+Un ejemplo es la relación entre el gen \textit{CYP2C19} y el clopidogrel. Este antiagregante requiere una transformación metabólica para producir su efecto, en la que participa la enzima codificada por dicho gen. Determinadas variantes reducen esta activación y pueden disminuir la respuesta al tratamiento. La guía de CPIC contempla recomendaciones según el fenotipo del paciente y la indicación clínica, lo que muestra la necesidad de interpretar conjuntamente la información genética y el contexto de la prescripción \cite{lee2022clopidogrel}.
+
+Desde la perspectiva de la integración de datos, el problema consiste en relacionar tres tipos de información: los resultados genéticos del paciente, los medicamentos prescritos y el conocimiento recogido en las guías farmacogenéticas. Estos datos pueden proceder de fuentes distintas y utilizar estructuras, identificadores y terminologías diferentes. Disponer de ellos por separado no garantiza que puedan relacionarse de forma correcta. Por ello, el proyecto plantea una representación común que permita identificar las entidades, conservar la procedencia de la información y consultar sus relaciones.
+
+En este contexto surge \textbf{FarmacoGen}, un prototipo académico orientado a la revisión de prescripciones por parte de un servicio de farmacia hospitalaria. Su propósito es reunir información clínica sintética y conocimiento farmacogenético de fuentes públicas para facilitar la consulta de recomendaciones asociadas al perfil genético de un paciente. El caso de uso permite aplicar los contenidos de la asignatura de Estándares de Datos Abiertos e Integración de Datos a un problema del ámbito sanitario.
+
+\section{Objetivos}
+
+\subsection{Objetivo general}
+
+Diseñar y desarrollar un prototipo de integración de datos farmacogenéticos que relacione pacientes, farmacogenes y fármacos mediante identificadores y estructuras normalizadas, y permita consultar recomendaciones relevantes para la revisión de prescripciones.
+
+\subsection{Objetivos específicos}
+
+\begin{enumerate}
+    \item Diseñar una base de datos documental con tres colecciones relacionadas, \texttt{pacientes}, \texttt{farmacogenes} y \texttt{farmacos}, definiendo sus campos, sus niveles de anidamiento y sus reglas de validación.
+    \item Integrar información farmacogenética de CPIC y datos de medicamentos de CIMA con pacientes sintéticos, manteniendo las referencias entre las entidades y la trazabilidad de las fuentes.
+    \item Aplicar estándares e identificadores del ámbito sanitario y genómico, tomando como referencia HL7 FHIR para la estructura clínica y terminologías como SNOMED CT, HGNC, RxNorm y ATC para representar las entidades del proyecto.
+    \item Desarrollar consultas que combinen las colecciones y presentar sus resultados en vistas HTML mediante transformaciones XML y XSLT, incluyendo un panel de alertas, una ficha farmacogenética del paciente y una vista de estadísticas del servicio.
+    \item Representar el dominio mediante una ontología y consultas SPARQL que permitan explorar las relaciones entre pacientes, genes, fármacos y recomendaciones.
+    \item Comprobar la coherencia de los datos y documentar el proceso para facilitar su revisión y reproducción.
+\end{enumerate}
+
+\section{Alcance del proyecto}
+
+FarmacoGen se plantea como una demostración de integración y consulta de datos. El diseño combina información de referencia procedente de fuentes públicas con registros de pacientes sintéticos, de modo que el caso de uso pueda estudiarse sin incorporar información personal de pacientes reales.
+
+El alcance comprende el modelado documental, la consulta y visualización de los datos y su representación semántica. Las alertas previstas se basan en las recomendaciones recogidas en las fuentes seleccionadas; el trabajo no incluye una validación clínica de su uso ni una evaluación de resultados terapéuticos. La evaluación del prototipo se centra en la estructura de los datos, la coherencia de sus relaciones y el funcionamiento de las consultas.
