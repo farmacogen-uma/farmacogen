@@ -1,0 +1,1289 @@
+{
+  "coleccion": "pacientes",
+  "pipeline": [
+    {
+      "$match": {
+        "active": true,
+        "prescripciones.status": "active"
+      }
+    },
+    {
+      "$unwind": {
+        "path": "$prescripciones",
+        "includeArrayIndex": "indice_prescripcion"
+      }
+    },
+    {
+      "$match": {
+        "prescripciones.status": "active"
+      }
+    },
+    {
+      "$lookup": {
+        "from": "farmacos",
+        "localField": "prescripciones.farmaco_ref",
+        "foreignField": "_id",
+        "pipeline": [
+          {
+            "$project": {
+              "nombre": 1,
+              "atc.codigo": 1,
+              "interacciones_pgx": 1,
+              "recomendaciones_condicionadas": 1
+            }
+          }
+        ],
+        "as": "_farmacos"
+      }
+    },
+    {
+      "$addFields": {
+        "farmaco": {
+          "$ifNull": [
+            {
+              "$arrayElemAt": [
+                "$_farmacos",
+                0
+              ]
+            },
+            {}
+          ]
+        },
+        "_nacimiento": {
+          "$convert": {
+            "input": "$birthDate",
+            "to": "date",
+            "onError": null,
+            "onNull": null
+          }
+        }
+      }
+    },
+    {
+      "$addFields": {
+        "_reglas": {
+          "$concatArrays": [
+            {
+              "$reduce": {
+                "input": {
+                  "$ifNull": [
+                    "$farmaco.interacciones_pgx",
+                    []
+                  ]
+                },
+                "initialValue": [],
+                "in": {
+                  "$concatArrays": [
+                    "$$value",
+                    {
+                      "$map": {
+                        "input": "$$this.recomendaciones",
+                        "as": "r",
+                        "in": {
+                          "$mergeObjects": [
+                            "$$r",
+                            {
+                              "tipo": "simple",
+                              "condiciones": [
+                                {
+                                  "gen_ref": "$$this.gen_ref",
+                                  "simbolo_gen": "$$this.simbolo_gen",
+                                  "tipo_criterio": "fenotipo",
+                                  "valor": "$$r.fenotipo"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "$map": {
+                "input": {
+                  "$ifNull": [
+                    "$farmaco.recomendaciones_condicionadas",
+                    []
+                  ]
+                },
+                "as": "r",
+                "in": {
+                  "$mergeObjects": [
+                    "$$r",
+                    {
+                      "tipo": "condicionada"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "edad": {
+          "$cond": [
+            {
+              "$and": [
+                {
+                  "$ne": [
+                    "$_nacimiento",
+                    null
+                  ]
+                },
+                {
+                  "$lte": [
+                    "$_nacimiento",
+                    "$$NOW"
+                  ]
+                }
+              ]
+            },
+            {
+              "$subtract": [
+                {
+                  "$subtract": [
+                    {
+                      "$year": "$$NOW"
+                    },
+                    {
+                      "$year": "$_nacimiento"
+                    }
+                  ]
+                },
+                {
+                  "$cond": [
+                    {
+                      "$lt": [
+                        {
+                          "$dateToString": {
+                            "date": "$$NOW",
+                            "format": "%m%d"
+                          }
+                        },
+                        {
+                          "$dateToString": {
+                            "date": "$_nacimiento",
+                            "format": "%m%d"
+                          }
+                        }
+                      ]
+                    },
+                    1,
+                    0
+                  ]
+                }
+              ]
+            },
+            null
+          ]
+        }
+      }
+    },
+    {
+      "$addFields": {
+        "_refs_relevantes": {
+          "$setUnion": [
+            {
+              "$ifNull": [
+                "$farmaco.interacciones_pgx.gen_ref",
+                []
+              ]
+            },
+            {
+              "$reduce": {
+                "input": "$_reglas",
+                "initialValue": [],
+                "in": {
+                  "$setUnion": [
+                    "$$value",
+                    "$$this.condiciones.gen_ref"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "$lookup": {
+        "from": "farmacogenes",
+        "localField": "_refs_relevantes",
+        "foreignField": "_id",
+        "pipeline": [
+          {
+            "$project": {
+              "simbolo": 1,
+              "nombre": 1
+            }
+          }
+        ],
+        "as": "catalogo_genes"
+      }
+    },
+    {
+      "$addFields": {
+        "_evaluadas": {
+          "$map": {
+            "input": "$_reglas",
+            "as": "r",
+            "in": {
+              "$let": {
+                "vars": {
+                  "criterios": {
+                    "$map": {
+                      "input": "$$r.condiciones",
+                      "as": "c",
+                      "in": {
+                        "$let": {
+                          "vars": {
+                            "obs": {
+                              "$filter": {
+                                "input": {
+                                  "$ifNull": [
+                                    "$genotipos",
+                                    []
+                                  ]
+                                },
+                                "as": "g",
+                                "cond": {
+                                  "$and": [
+                                    {
+                                      "$eq": [
+                                        "$$g.gen_ref",
+                                        "$$c.gen_ref"
+                                      ]
+                                    },
+                                    {
+                                      "$in": [
+                                        "$$g.status",
+                                        [
+                                          "final",
+                                          "amended"
+                                        ]
+                                      ]
+                                    },
+                                    {
+                                      "$cond": [
+                                        {
+                                          "$regexMatch": {
+                                            "input": "$$c.valor",
+                                            "regex": "^\\*[^ ]+ (positive|negative)$"
+                                          }
+                                        },
+                                        {
+                                          "$eq": [
+                                            {
+                                              "$arrayElemAt": [
+                                                {
+                                                  "$split": [
+                                                    "$$g.resultado.fenotipo",
+                                                    " "
+                                                  ]
+                                                },
+                                                0
+                                              ]
+                                            },
+                                            {
+                                              "$arrayElemAt": [
+                                                {
+                                                  "$split": [
+                                                    "$$c.valor",
+                                                    " "
+                                                  ]
+                                                },
+                                                0
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        true
+                                      ]
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          "in": {
+                            "$let": {
+                              "vars": {
+                                "valores": {
+                                  "$setUnion": [
+                                    {
+                                      "$map": {
+                                        "input": "$$obs",
+                                        "as": "o",
+                                        "in": "$$o.resultado.fenotipo"
+                                      }
+                                    },
+                                    []
+                                  ]
+                                }
+                              },
+                              "in": {
+                                "$let": {
+                                  "vars": {
+                                    "motivo": {
+                                      "$switch": {
+                                        "branches": [
+                                          {
+                                            "case": {
+                                              "$ne": [
+                                                {
+                                                  "$size": {
+                                                    "$filter": {
+                                                      "input": "$catalogo_genes",
+                                                      "as": "cg",
+                                                      "cond": {
+                                                        "$eq": [
+                                                          "$$cg._id",
+                                                          "$$c.gen_ref"
+                                                        ]
+                                                      }
+                                                    }
+                                                  }
+                                                },
+                                                1
+                                              ]
+                                            },
+                                            "then": "Gen no encontrado en farmacogenes"
+                                          },
+                                          {
+                                            "case": {
+                                              "$eq": [
+                                                "$$c.tipo_criterio",
+                                                "actividad"
+                                              ]
+                                            },
+                                            "then": "Puntuacion de actividad no almacenada en el contrato"
+                                          },
+                                          {
+                                            "case": {
+                                              "$eq": [
+                                                {
+                                                  "$in": [
+                                                    "$$c.tipo_criterio",
+                                                    [
+                                                      "fenotipo",
+                                                      "estado_alelico"
+                                                    ]
+                                                  ]
+                                                },
+                                                false
+                                              ]
+                                            },
+                                            "then": "Tipo de criterio no evaluable"
+                                          },
+                                          {
+                                            "case": {
+                                              "$eq": [
+                                                {
+                                                  "$size": "$$obs"
+                                                },
+                                                0
+                                              ]
+                                            },
+                                            "then": "Falta resultado final para el gen o alelo requerido"
+                                          },
+                                          {
+                                            "case": {
+                                              "$and": [
+                                                {
+                                                  "$gt": [
+                                                    {
+                                                      "$size": "$$valores"
+                                                    },
+                                                    1
+                                                  ]
+                                                },
+                                                {
+                                                  "$eq": [
+                                                    {
+                                                      "$in": [
+                                                        "$$c.valor",
+                                                        [
+                                                          "No Result",
+                                                          "Indeterminate"
+                                                        ]
+                                                      ]
+                                                    },
+                                                    false
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            "then": "Resultados geneticos discordantes para el mismo criterio"
+                                          },
+                                          {
+                                            "case": {
+                                              "$anyElementTrue": [
+                                                {
+                                                  "$map": {
+                                                    "input": "$$valores",
+                                                    "as": "v",
+                                                    "in": {
+                                                      "$in": [
+                                                        "$$v",
+                                                        [
+                                                          "No Result",
+                                                          "Indeterminate",
+                                                          "n/a",
+                                                          "none",
+                                                          ""
+                                                        ]
+                                                      ]
+                                                    }
+                                                  }
+                                                }
+                                              ]
+                                            },
+                                            "then": "Resultado genetico indeterminado"
+                                          }
+                                        ],
+                                        "default": ""
+                                      }
+                                    }
+                                  },
+                                  "in": {
+                                    "gen_ref": "$$c.gen_ref",
+                                    "gen": "$$c.simbolo_gen",
+                                    "tipo": "$$c.tipo_criterio",
+                                    "valor": "$$c.valor",
+                                    "estado": {
+                                      "$cond": [
+                                        {
+                                          "$ne": [
+                                            "$$motivo",
+                                            ""
+                                          ]
+                                        },
+                                        "no_evaluado",
+                                        {
+                                          "$cond": [
+                                            {
+                                              "$in": [
+                                                "$$c.valor",
+                                                "$$valores"
+                                              ]
+                                            },
+                                            "coincide",
+                                            "no_coincide"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    "motivo": "$$motivo",
+                                    "prioridad_alta": {
+                                      "$anyElementTrue": [
+                                        {
+                                          "$map": {
+                                            "input": "$$obs",
+                                            "as": "o",
+                                            "in": {
+                                              "$and": [
+                                                {
+                                                  "$eq": [
+                                                    "$$o.resultado.fenotipo",
+                                                    "$$c.valor"
+                                                  ]
+                                                },
+                                                {
+                                                  "$eq": [
+                                                    "$$o.resultado.prioridad_ehr",
+                                                    "Abnormal/Priority/High Risk"
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "poblacion": {
+                    "$let": {
+                      "vars": {
+                        "p": {
+                          "$toLower": {
+                            "$trim": {
+                              "input": "$$r.poblacion"
+                            }
+                          }
+                        }
+                      },
+                      "in": {
+                        "$switch": {
+                          "branches": [
+                            {
+                              "case": {
+                                "$eq": [
+                                  "$$p",
+                                  "general"
+                                ]
+                              },
+                              "then": "coincide"
+                            },
+                            {
+                              "case": {
+                                "$in": [
+                                  "$$p",
+                                  [
+                                    "adults",
+                                    "adult"
+                                  ]
+                                ]
+                              },
+                              "then": {
+                                "$cond": [
+                                  {
+                                    "$and": [
+                                      {
+                                        "$ne": [
+                                          "$edad",
+                                          null
+                                        ]
+                                      },
+                                      {
+                                        "$gte": [
+                                          "$edad",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "$cond": [
+                                      {
+                                        "$gte": [
+                                          "$edad",
+                                          18
+                                        ]
+                                      },
+                                      "coincide",
+                                      "no_coincide"
+                                    ]
+                                  },
+                                  "no_evaluado"
+                                ]
+                              }
+                            },
+                            {
+                              "case": {
+                                "$in": [
+                                  "$$p",
+                                  [
+                                    "pediatrics",
+                                    "pediatric"
+                                  ]
+                                ]
+                              },
+                              "then": {
+                                "$cond": [
+                                  {
+                                    "$and": [
+                                      {
+                                        "$ne": [
+                                          "$edad",
+                                          null
+                                        ]
+                                      },
+                                      {
+                                        "$gte": [
+                                          "$edad",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "$cond": [
+                                      {
+                                        "$lt": [
+                                          "$edad",
+                                          18
+                                        ]
+                                      },
+                                      "coincide",
+                                      "no_coincide"
+                                    ]
+                                  },
+                                  "no_evaluado"
+                                ]
+                              }
+                            },
+                            {
+                              "case": {
+                                "$and": [
+                                  {
+                                    "$eq": [
+                                      "$$p",
+                                      "child >40kg_adult"
+                                    ]
+                                  },
+                                  {
+                                    "$and": [
+                                      {
+                                        "$ne": [
+                                          "$edad",
+                                          null
+                                        ]
+                                      },
+                                      {
+                                        "$gte": [
+                                          "$edad",
+                                          0
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "$gte": [
+                                      "$edad",
+                                      18
+                                    ]
+                                  }
+                                ]
+                              },
+                              "then": "coincide"
+                            }
+                          ],
+                          "default": "no_evaluado"
+                        }
+                      }
+                    }
+                  }
+                },
+                "in": {
+                  "id_cpic": {
+                    "$ifNull": [
+                      "$$r.id_cpic",
+                      ""
+                    ]
+                  },
+                  "tipo": "$$r.tipo",
+                  "poblacion": "$$r.poblacion",
+                  "estado_poblacion": "$$poblacion",
+                  "estado": {
+                    "$switch": {
+                      "branches": [
+                        {
+                          "case": {
+                            "$or": [
+                              {
+                                "$in": [
+                                  "no_coincide",
+                                  "$$criterios.estado"
+                                ]
+                              },
+                              {
+                                "$eq": [
+                                  "$$poblacion",
+                                  "no_coincide"
+                                ]
+                              }
+                            ]
+                          },
+                          "then": "no_coincide"
+                        },
+                        {
+                          "case": {
+                            "$or": [
+                              {
+                                "$eq": [
+                                  {
+                                    "$size": "$$criterios"
+                                  },
+                                  0
+                                ]
+                              },
+                              {
+                                "$in": [
+                                  "no_evaluado",
+                                  "$$criterios.estado"
+                                ]
+                              },
+                              {
+                                "$eq": [
+                                  "$$poblacion",
+                                  "no_evaluado"
+                                ]
+                              }
+                            ]
+                          },
+                          "then": "no_evaluado"
+                        },
+                        {
+                          "case": {
+                            "$eq": [
+                              "$$r.clasificacion",
+                              "No Recommendation"
+                            ]
+                          },
+                          "then": "sin_recomendacion"
+                        }
+                      ],
+                      "default": "coincide"
+                    }
+                  },
+                  "criterios": "$$criterios",
+                  "prioridad_alta": {
+                    "$anyElementTrue": [
+                      {
+                        "$map": {
+                          "input": "$$criterios",
+                          "as": "c",
+                          "in": "$$c.prioridad_alta"
+                        }
+                      }
+                    ]
+                  },
+                  "genetica_coincide": {
+                    "$and": [
+                      {
+                        "$gt": [
+                          {
+                            "$size": "$$criterios"
+                          },
+                          0
+                        ]
+                      },
+                      {
+                        "$allElementsTrue": [
+                          {
+                            "$map": {
+                              "input": "$$criterios",
+                              "as": "c",
+                              "in": {
+                                "$eq": [
+                                  "$$c.estado",
+                                  "coincide"
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "implicacion": {
+                    "$ifNull": [
+                      "$$r.implicacion",
+                      "No informada en la fuente"
+                    ]
+                  },
+                  "accion": "$$r.accion",
+                  "clasificacion": "$$r.clasificacion",
+                  "guia": "$$r.guia"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "$addFields": {
+        "_coinciden": {
+          "$filter": {
+            "input": "$_evaluadas",
+            "as": "r",
+            "cond": {
+              "$eq": [
+                "$$r.estado",
+                "coincide"
+              ]
+            }
+          }
+        },
+        "_pendientes": {
+          "$filter": {
+            "input": "$_evaluadas",
+            "as": "r",
+            "cond": {
+              "$eq": [
+                "$$r.estado",
+                "no_evaluado"
+              ]
+            }
+          }
+        },
+        "_sin_recomendacion": {
+          "$filter": {
+            "input": "$_evaluadas",
+            "as": "r",
+            "cond": {
+              "$eq": [
+                "$$r.estado",
+                "sin_recomendacion"
+              ]
+            }
+          }
+        },
+        "_sin_tabla": {
+          "$filter": {
+            "input": {
+              "$ifNull": [
+                "$farmaco.interacciones_pgx",
+                []
+              ]
+            },
+            "as": "i",
+            "cond": {
+              "$eq": [
+                "$$i.estado_recomendaciones",
+                "sin_tabla_cpic"
+              ]
+            }
+          }
+        },
+        "_diagnosticos": {
+          "$filter": {
+            "input": {
+              "$ifNull": [
+                "$condiciones",
+                []
+              ]
+            },
+            "as": "c",
+            "cond": {
+              "$anyElementTrue": [
+                {
+                  "$map": {
+                    "input": "$$c.code.coding",
+                    "as": "cod",
+                    "in": {
+                      "$and": [
+                        {
+                          "$eq": [
+                            "$$cod.system",
+                            "http://snomed.info/sct"
+                          ]
+                        },
+                        {
+                          "$eq": [
+                            "$$cod.code",
+                            "$prescripciones.condicion_snomed_ref"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "$addFields": {
+        "alerta": {
+          "$anyElementTrue": [
+            {
+              "$map": {
+                "input": "$_coinciden",
+                "as": "r",
+                "in": "$$r.prioridad_alta"
+              }
+            }
+          ]
+        },
+        "evaluacion_incompleta": {
+          "$or": [
+            {
+              "$ne": [
+                {
+                  "$size": "$_farmacos"
+                },
+                1
+              ]
+            },
+            {
+              "$gt": [
+                {
+                  "$size": "$_pendientes"
+                },
+                0
+              ]
+            },
+            {
+              "$gt": [
+                {
+                  "$size": "$_sin_tabla"
+                },
+                0
+              ]
+            },
+            {
+              "$gt": [
+                {
+                  "$size": "$_sin_recomendacion"
+                },
+                0
+              ]
+            },
+            {
+              "$eq": [
+                {
+                  "$size": "$_coinciden"
+                },
+                0
+              ]
+            }
+          ]
+        },
+        "motivos": {
+          "$setUnion": [
+            {
+              "$cond": [
+                {
+                  "$ne": [
+                    {
+                      "$size": "$_farmacos"
+                    },
+                    1
+                  ]
+                },
+                [
+                  "Farmaco no encontrado en el catalogo"
+                ],
+                []
+              ]
+            },
+            {
+              "$map": {
+                "input": "$_sin_tabla",
+                "as": "i",
+                "in": {
+                  "$concat": [
+                    "$$i.simbolo_gen",
+                    ": ",
+                    "$$i.motivo_sin_recomendaciones"
+                  ]
+                }
+              }
+            },
+            {
+              "$reduce": {
+                "input": "$_pendientes",
+                "initialValue": [],
+                "in": {
+                  "$setUnion": [
+                    "$$value",
+                    {
+                      "$setUnion": [
+                        {
+                          "$map": {
+                            "input": {
+                              "$filter": {
+                                "input": "$$this.criterios",
+                                "as": "c",
+                                "cond": {
+                                  "$eq": [
+                                    "$$c.estado",
+                                    "no_evaluado"
+                                  ]
+                                }
+                              }
+                            },
+                            "as": "c",
+                            "in": {
+                              "$concat": [
+                                "$$c.gen",
+                                ": ",
+                                "$$c.motivo"
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "$cond": [
+                            {
+                              "$eq": [
+                                "$$this.estado_poblacion",
+                                "no_evaluado"
+                              ]
+                            },
+                            [
+                              {
+                                "$concat": [
+                                  "Contexto clinico o poblacion sin verificar: ",
+                                  "$$this.poblacion"
+                                ]
+                              }
+                            ],
+                            []
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "$cond": [
+                {
+                  "$gt": [
+                    {
+                      "$size": "$_sin_recomendacion"
+                    },
+                    0
+                  ]
+                },
+                [
+                  "CPIC indica No Recommendation para alguna coincidencia"
+                ],
+                []
+              ]
+            },
+            {
+              "$cond": [
+                {
+                  "$and": [
+                    {
+                      "$eq": [
+                        {
+                          "$size": "$_coinciden"
+                        },
+                        0
+                      ]
+                    },
+                    {
+                      "$eq": [
+                        {
+                          "$size": "$_pendientes"
+                        },
+                        0
+                      ]
+                    },
+                    {
+                      "$eq": [
+                        {
+                          "$size": "$_sin_tabla"
+                        },
+                        0
+                      ]
+                    },
+                    {
+                      "$eq": [
+                        {
+                          "$size": "$_sin_recomendacion"
+                        },
+                        0
+                      ]
+                    }
+                  ]
+                },
+                [
+                  "No hay regla coincidente evaluable con los datos disponibles"
+                ],
+                []
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "$addFields": {
+        "estado": {
+          "$switch": {
+            "branches": [
+              {
+                "case": {
+                  "$eq": [
+                    "$alerta",
+                    true
+                  ]
+                },
+                "then": "alerta"
+              },
+              {
+                "case": {
+                  "$eq": [
+                    "$evaluacion_incompleta",
+                    true
+                  ]
+                },
+                "then": "no_evaluado"
+              }
+            ],
+            "default": "con_recomendacion"
+          }
+        }
+      }
+    },
+    {
+      "$project": {
+        "_id": 0,
+        "paciente_id": "$_id",
+        "indice_prescripcion": 1,
+        "edad": 1,
+        "fecha_evaluacion": {
+          "$dateToString": {
+            "date": "$$NOW",
+            "format": "%Y-%m-%d",
+            "timezone": "Europe/Madrid"
+          }
+        },
+        "farmaco_ref": "$prescripciones.farmaco_ref",
+        "nombre_farmaco": {
+          "$ifNull": [
+            "$farmaco.nombre",
+            "$prescripciones.nombre_farmaco"
+          ]
+        },
+        "atc": {
+          "$ifNull": [
+            "$farmaco.atc.codigo",
+            ""
+          ]
+        },
+        "servicio": "$prescripciones.servicio",
+        "diagnostico_snomed": "$prescripciones.condicion_snomed_ref",
+        "diagnostico": {
+          "$ifNull": [
+            {
+              "$arrayElemAt": [
+                "$_diagnosticos.code.text",
+                0
+              ]
+            },
+            "Diagnostico no encontrado"
+          ]
+        },
+        "dosis": "$prescripciones.dosis",
+        "fecha_inicio": "$prescripciones.fecha_inicio",
+        "estado": 1,
+        "alerta": 1,
+        "evaluacion_incompleta": 1,
+        "motivos": 1,
+        "genes_en_catalogo": "$catalogo_genes.simbolo",
+        "genotipos": {
+          "$map": {
+            "input": {
+              "$filter": {
+                "input": {
+                  "$ifNull": [
+                    "$genotipos",
+                    []
+                  ]
+                },
+                "as": "g",
+                "cond": {
+                  "$in": [
+                    "$$g.gen_ref",
+                    "$_refs_relevantes"
+                  ]
+                }
+              }
+            },
+            "as": "g",
+            "in": {
+              "gen": "$$g.simbolo_gen",
+              "gen_ref": "$$g.gen_ref",
+              "estado": "$$g.status",
+              "diplotipo": "$$g.resultado.diplotipo",
+              "fenotipo": "$$g.resultado.fenotipo",
+              "prioridad_ehr": "$$g.resultado.prioridad_ehr"
+            }
+          }
+        },
+        "recomendaciones": {
+          "$map": {
+            "input": "$_coinciden",
+            "as": "r",
+            "in": {
+              "id_cpic": "$$r.id_cpic",
+              "tipo": "$$r.tipo",
+              "poblacion": "$$r.poblacion",
+              "implicacion": "$$r.implicacion",
+              "accion": "$$r.accion",
+              "clasificacion": "$$r.clasificacion",
+              "guia": "$$r.guia",
+              "prioridad_alta": "$$r.prioridad_alta",
+              "condiciones": {
+                "$map": {
+                  "input": "$$r.criterios",
+                  "as": "c",
+                  "in": {
+                    "gen": "$$c.gen",
+                    "tipo": "$$c.tipo",
+                    "valor": "$$c.valor"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "candidatas_contexto": {
+          "$map": {
+            "input": {
+              "$filter": {
+                "input": "$_pendientes",
+                "as": "r",
+                "cond": {
+                  "$and": [
+                    {
+                      "$eq": [
+                        "$$r.genetica_coincide",
+                        true
+                      ]
+                    },
+                    {
+                      "$eq": [
+                        "$$r.estado_poblacion",
+                        "no_evaluado"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "as": "r",
+            "in": {
+              "id_cpic": "$$r.id_cpic",
+              "tipo": "$$r.tipo",
+              "poblacion": "$$r.poblacion",
+              "implicacion": "$$r.implicacion",
+              "accion": "$$r.accion",
+              "clasificacion": "$$r.clasificacion",
+              "guia": "$$r.guia",
+              "prioridad_alta": "$$r.prioridad_alta",
+              "condiciones": {
+                "$map": {
+                  "input": "$$r.criterios",
+                  "as": "c",
+                  "in": {
+                    "gen": "$$c.gen",
+                    "tipo": "$$c.tipo",
+                    "valor": "$$c.valor"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "total_reglas_no_evaluadas": {
+          "$size": "$_pendientes"
+        },
+        "total_sin_recomendacion_cpic": {
+          "$size": "$_sin_recomendacion"
+        },
+        "genes_sin_tabla": "$_sin_tabla.simbolo_gen"
+      }
+    }
+  ]
+}
