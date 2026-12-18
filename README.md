@@ -1,64 +1,54 @@
 # FarmacoGen
 
-Prototipo de integración de datos para alertas farmacogenéticas en la prescripción hospitalaria, desarrollado para la asignatura **Estándares de Datos Abiertos e Integración de Datos** del Grado en Ingeniería de la Salud (Universidad de Málaga, curso 2026-2027).
+Prototipo de alertas farmacogenéticas para el servicio de farmacia de un hospital, desarrollado en grupo para la asignatura **Estándares de Datos Abiertos e Integración de Datos** del Grado en Ingeniería de la Salud (Universidad de Málaga, curso 2026-2027).
 
 ## 1. Descripción del proyecto
 
-La respuesta de cada paciente a un mismo medicamento depende en gran medida de su perfil genético. En la práctica clínica, esta información suele estar fragmentada en tres fuentes independientes: los resultados genéticos en el laboratorio, las prescripciones en la historia clínica electrónica y las recomendaciones clínicas en guías farmacogenómicas externas.
+En la práctica clínica, la información necesaria para ajustar un tratamiento según la genética del paciente suele estar repartida en tres sitios distintos: los resultados genéticos en el laboratorio, las prescripciones en la historia clínica y las recomendaciones en guías farmacogenómicas externas.
 
-FarmacoGen plantea un prototipo de integración orientado al servicio de farmacia de un hospital. El sistema une datos reales de farmacogenes y fármacos con pacientes sintéticos estructurados según estándares clínicos internacionales, con el fin de detectar prescripciones que requieren ajuste de dosis o cambio de principio activo según el fenotipo metabolizador del paciente (por ejemplo, CYP2C19 con clopidogrel o DPYD con fluoropirimidinas).
+FarmacoGen reúne esas tres fuentes en MongoDB. Cruza genes reales, medicamentos afectados y pacientes sintéticos con formato clínico estándar para detectar recetas que conviene revisar según el fenotipo del paciente (por ejemplo, clopidogrel con `CYP2C19` o fluoropirimidinas con `DPYD`).
 
-## 2. Arquitectura, colecciones y estándares
+## 2. Base de datos y colecciones (T1)
 
-La base de datos se implementa en **MongoDB** (nombre de base de datos: `farmacogen`) con tres colecciones interconectadas mediante identificadores estándar, validadas con `$jsonSchema` y con al menos tres niveles de anidamiento en cada colección:
+La base de datos `farmacogen` se aloja en MongoDB (clúster compartido en Atlas) y tiene tres colecciones enlazadas entre sí, cada una con cuatro niveles de anidamiento y esquema de validación `$jsonSchema`:
 
-- `farmacogenes` (datos reales): genes con evidencia farmacogenética de nivel A (alelos estrella, función clínica, variantes definitorias, frecuencias alélicas por población y tabla de conversión de diplotipo a fenotipo). Fuentes: API de CPIC, nomenclatura PharmVar y API REST de HGNC. Clave primaria `_id` basada en HGNC (por ejemplo `HGNC:2621`).
-- `farmacos` (datos reales): principios activos afectados, clasificación ATC jerárquica, identificadores cruzados (RxNorm, DrugBank, ClinPGx y código VTM de SNOMED CT), recomendaciones clínicas por fenotipo y presentaciones comercializadas en España. Fuentes: API de CPIC y API CIMA de la AEMPS. Clave primaria `_id` basada en RxNorm (por ejemplo `RxNorm:32968`).
-- `pacientes` (datos sintéticos): registros estructurados siguiendo recursos de HL7 FHIR R4 (`Patient`, `Condition`, `Observation` y `MedicationRequest`) con diagnósticos codificados en SNOMED CT. Los genotipos se muestrean mediante script de Python respetando las frecuencias alélicas reales publicadas por CPIC, y los códigos SNOMED CT se validan contra el servidor de terminologías `tx.fhir.org`.
+- `farmacogenes` (21 documentos de genes con nivel A en CPIC): recoge los 1.377 alelos estrella, su función clínica, 1.963 variantes sobre GRCh38, 2.949 frecuencias alélicas por población y 112.880 entradas de diplotipo a fenotipo. Datos tomados de CPIC y HGNC. La clave `_id` usa el código HGNC (por ejemplo, `HGNC:2621`).
+- `farmacos` (72 principios activos de nivel A): incluye 90 interacciones gen-fármaco, 208 recomendaciones simples, 851 recomendaciones condicionadas y 1.517 presentaciones comercializadas en España. Datos de CPIC y CIMA (AEMPS), con códigos ATC, RxNorm, DrugBank, ClinPGx y VTM de SNOMED CT. La clave `_id` usa el código RxNorm (por ejemplo, `RxNorm:32968`).
+- `pacientes` (2.000 pacientes sintéticos): sigue la estructura de recursos HL7 FHIR R4 (`Patient`, `Condition`, `Observation` y `MedicationRequest`). Contiene 3.462 diagnósticos con doble código SNOMED CT y CIE-10 OMS comprobados en `tx.fhir.org`, 4.777 genotipos sorteados a partir de las frecuencias reales de CPIC y 3.462 prescripciones con dosis y servicio hospitalario.
 
-Los enlaces entre colecciones (`pacientes.genotipos.gen_ref` y `farmacos.interacciones_pgx.gen_ref` hacia `farmacogenes._id`, y `pacientes.prescripciones.farmaco_ref` hacia `farmacos._id`) se resuelven mediante agregaciones `$lookup` y cuentan con índices dedicados.
+Los enlaces entre colecciones (`pacientes.genotipos.gen_ref` y `farmacos.interacciones_pgx.gen_ref` hacia `farmacogenes._id`, y `pacientes.prescripciones.farmaco_ref` hacia `farmacos._id`) cuentan con índices en MongoDB y se consultan mediante `$lookup`.
 
-## 3. Entregas y componentes del sistema
-
-El proyecto se organiza en cuatro bloques principales:
-
-1. **T1 (Base de datos MongoDB):** diseño del contrato de datos en JSON Schema, scripts de descarga y enriquecimiento de datos reales, generador de pacientes sintéticos, carga con validación y comprobación de integridad.
-2. **T2 (Consultas, XML y vistas HTML con XSLT):** script genérico en Python que recibe credenciales, un archivo `.txt` con la consulta a MongoDB y una hoja XSLT, transforma el resultado JSON a XML y genera las vistas HTML:
-   - Panel de alertas del farmacéutico (`q1`).
-   - Ficha farmacogenética de un paciente (`q2`).
-   - Estadística del servicio por fármaco y diagnóstico SNOMED CT (`q3`).
-3. **T3 (Ontología OWL y consultas SPARQL):** ontología en Protégé 5.6 razonada con HermiT (incluyendo la clase definida `PrescripcionDeRiesgo`), 6 consultas SPARQL con `SELECT DISTINCT` y script en Python con RDFlib para poblar el grafo desde MongoDB y ejecutar las consultas.
-4. **Memoria final y presentación:** memoria técnica en formato TFG de la Universidad de Málaga (plantilla en Overleaf) y presentación intermedia del prototipo.
-
-## 4. Estructura del repositorio
+## 3. Estructura del repositorio
 
 ```text
 farmacogen/
-- schemas/        Contratos de datos en JSON Schema de las tres colecciones
+- schemas/             Contratos $jsonSchema de las tres colecciones y ejemplos en schemas/ejemplos/
 - src/
-  - t1/           Scripts de descarga, generación sintética, carga y validación en MongoDB
-  - t2/           Script genérico en Python de consulta a MongoDB, conversión a XML y XSLT
-  - t3/           Script del reto en Python con RDFlib
-- consultas/      Especificaciones de consultas a MongoDB en formato .txt (q1, q2, q3)
-- xslt/           Hojas de transformación XSLT 1.0 para generar las vistas HTML
-- ontologia/      Ontología OWL, versión inferida con HermiT y fichero consultas.txt (SPARQL)
-- docs/           Documentos de diseño por colección (T1_<coleccion>.md) y diagramas
-- docker-compose.yml  Respaldo local opcional de MongoDB 7 con Docker
-- .env.example    Plantilla de variables de entorno (sin credenciales reales)
-- .gitignore      Exclusiones de Git (incluye .env, .venv y data/raw/)
-- pyproject.toml  Configuración de formato con Black e isort
-- README.md       Documentación principal del repositorio
+  - t1/                Scripts de descarga, validación, generación de pacientes, carga e integridad
+  - t2/                Script genérico en Python para consultas MongoDB, XML y HTML con XSLT
+  - t3/                Script en RDFlib para exportar pacientes desde MongoDB a RDF
+- consultas/           Archivos .txt con las consultas de agregación (q1.txt, q2.txt, q3.txt)
+- xslt/                Hojas XSLT 1.0 para generar las vistas HTML (q1.xsl, q2.xsl, q3.xsl)
+- ontologia/           Ontología OWL v1 (ontologia.owl), muestra Turtle y consultas SPARQL de prueba
+- docs/                Fichas de diseño por colección, resultados de integridad y modelo de ontología
+- tests/               Pruebas unitarias y de regresión
+- memoria/             Plantilla de memoria en formato TFG de la UMA y capítulos en LaTeX
+- docker-compose.yml   Respaldo local opcional de MongoDB 7 con Docker
+- .env.example         Plantilla de variables de entorno (sin credenciales)
+- .gitignore           Exclusiones de Git (.env, .venv, data/raw/, data/rdf/ y dist/)
+- pyproject.toml       Configuración de Black e isort
+- requirements.txt     Dependencias de Python
 ```
 
-Los datos crudos descargados de las APIs se almacenan localmente en `data/raw/` y las credenciales en `.env`. Ninguno de los dos debe subirse nunca al repositorio; cualquier persona del equipo puede regenerar los datos ejecutando los scripts de `src/t1/`.
+Los datos crudos descargados de las APIs se guardan en local dentro de `data/raw/` y las credenciales en `.env`. Ninguno de los dos se sube al repositorio.
 
-## 5. Instalación y configuración del entorno
+## 4. Instalación y configuración
 
-### Requisitos previos
+### Requisitos
 
 - Python 3.11 o superior.
 - Git.
-- Acceso a la instancia compartida de MongoDB (o una instancia local para pruebas).
+- Acceso a la base de datos compartida en MongoDB Atlas (o Docker para una copia local).
 - Protégé 5.6 con el razonador HermiT (para el bloque T3).
 
 ### Puesta en marcha en local
@@ -69,7 +59,7 @@ Los datos crudos descargados de las APIs se almacenan localmente en `data/raw/` 
    cd farmacogen
    ```
 
-2. Crear y activar el entorno virtual de Python:
+2. Crear y activar el entorno virtual:
    - En Windows (PowerShell):
      ```powershell
      python -m venv .venv
@@ -81,12 +71,12 @@ Los datos crudos descargados de las APIs se almacenan localmente en `data/raw/` 
      source .venv/bin/activate
      ```
 
-3. Instalar las dependencias del proyecto:
+3. Instalar las dependencias:
    ```bash
    pip install -r requirements.txt
    ```
 
-4. Configurar las variables de entorno copiando la plantilla:
+4. Configurar `.env` a partir de la plantilla:
    - En Windows (PowerShell):
      ```powershell
      Copy-Item .env.example .env
@@ -95,56 +85,110 @@ Los datos crudos descargados de las APIs se almacenan localmente en `data/raw/` 
      ```bash
      cp .env.example .env
      ```
-   Abrir `.env` y rellenar `MONGODB_URI` con la cadena de conexión compartida del grupo (MongoDB Atlas, plan gratuito M0).
+   Abrir `.env` y escribir la cadena de conexión real en `MONGODB_URI`.
 
-5. Verificar que la conexión con MongoDB funciona correctamente:
+5. Comprobar la conexión con MongoDB:
    ```bash
    python src/t1/comprobar_conexion.py
    ```
 
-### Respaldo local opcional con Docker
+### Opción local con Docker
 
-La base de datos principal compartida por los seis integrantes es **MongoDB Atlas (M0)**, lo que permite trabajar sobre los mismos datos sin resincronizar copias locales. De forma opcional, para pruebas sin conexión o reproducibilidad a largo plazo, se incluye `docker-compose.yml`:
+Para trabajar en local sin Atlas, el repositorio incluye `docker-compose.yml` con MongoDB 7:
 
 ```bash
 docker compose up -d
 ```
 
-Si se usa esta instancia local, basta con indicar `MONGODB_URI=mongodb://localhost:27017/farmacogen` en `.env` y ejecutar de nuevo `python src/t1/comprobar_conexion.py`.
+En ese caso basta poner `MONGODB_URI=mongodb://localhost:27017/farmacogen` en `.env`.
 
-## 6. Normas de contribución y flujo de trabajo en GitHub
+## 5. Consultas a MongoDB, XML y vistas HTML (T2)
 
-Para mantener el repositorio limpio y trazable durante todo el proyecto, todos los miembros siguen estas reglas:
+El script [src/t2/ejecutar_consulta.py](src/t2/ejecutar_consulta.py) conecta a MongoDB, lee una consulta desde un archivo `.txt`, convierte los documentos devueltos a XML y aplica una hoja XSLT para guardar una página HTML. No lleva consultas ni credenciales dentro del código, así que funciona con cualquier base de datos, consulta y plantilla XSLT que coincidan entre sí.
 
-1. **Rama `main` protegida:** nunca se hacen commits directos en `main`.
-2. **Una rama por tarea:** crear siempre una rama desde `main` actualizada con un nombre descriptivo (por ejemplo `t1-farmacos-descarga`, `t1-pacientes-fhir`, `t2-vista-alertas` o `docs-diseno-farmacogenes`).
-3. **Issues y Pull Requests:** cada tarea del calendario tiene su issue asignado. Al abrir un Pull Request, incluir en la descripción `Closes #N` (donde `N` es el número de issue) para enlazarlo automáticamente.
-4. **Revisión por pares:** otro miembro del grupo revisa el Pull Request antes de integrarlo en `main`.
-5. **Formato de código:** todo el código Python debe llevar comentarios y docstrings en español, parámetros por línea de comandos con `argparse` (sin credenciales ni consultas fijas dentro del código) y formatearse antes del commit:
+### Argumentos del script
+
+- `-c`, `--consulta` (obligatorio): ruta al fichero `.txt` con la consulta.
+- `-x`, `--xslt` (obligatorio): ruta a la plantilla XSLT 1.0.
+- `-o`, `--salida` (obligatorio): ruta donde se guarda el HTML generado.
+- `--xml` (opcional): ruta para guardar en disco el XML intermedio.
+- `--bd` (opcional): nombre de la base de datos. Si no se indica, usa la base de datos de `MONGODB_URI` o `farmacogen`.
+- `--env` (opcional): ruta al fichero `.env` con `MONGODB_URI` (por defecto `.env`).
+
+### Formato del fichero `.txt` y del XML intermedio
+
+El fichero `.txt` contiene un objeto JSON con dos claves: `"coleccion"` (nombre de la colección sobre la que se lanza la agregación) y `"pipeline"` (lista de etapas del pipeline de MongoDB).
+
+```json
+{
+  "coleccion": "pacientes",
+  "pipeline": [
+    { "$match": { "_id": "pac-0470" } }
+  ]
+}
+```
+
+La conversión a XML genera siempre un nodo raíz `<respuesta>`. Los elementos de las listas pasan a etiquetas `<item>`, los tipos `ObjectId` y fechas se pasan a texto, los valores nulos quedan vacíos y las claves que empiezan por `_`, dígitos o `xml` se adaptan a nombres XML válidos (por ejemplo, `_id` pasa a `<id>`).
+
+### Las tres vistas del proyecto
+
+1. **Panel de alertas del farmacéutico (`q1`):** cruza `pacientes`, `farmacos` y `farmacogenes` sobre las prescripciones activas (2.885 filas en la base actual) y clasifica cada receta según su estado farmacogenético.
    ```bash
-   isort .
-   black .
+   python src/t2/ejecutar_consulta.py -c consultas/q1.txt -x xslt/q1.xsl -o dist/q1.html --xml dist/q1.xml
    ```
-6. **Contrato de datos:** cualquier modificación en los esquemas de `schemas/` afecta a las tres parejas, por lo que debe proponerse mediante Pull Request y ser revisada por el coordinador antes de fusionarse.
-7. **Datos sensibles y ficheros pesados:** nunca subir `.env` ni la carpeta `data/raw/`.
 
-## 7. Equipo y reparto
+2. **Ficha farmacogenética del paciente (`q2`):** reúne en una ficha los datos FHIR del paciente `pac-0470`, sus diagnósticos SNOMED CT y CIE-10, sus genotipos con enlace a HGNC/PharmVar y las alertas de sus prescripciones.
+   ```bash
+   python src/t2/ejecutar_consulta.py -c consultas/q2.txt -x xslt/q2.xsl -o dist/q2.html --xml dist/q2.xml
+   ```
 
-| Miembro | Colección asignada (T1) | Rol transversal | Vista HTML (T2) |
-| :--- | :--- | :--- | :--- |
-| Antonio Sánchez Doña | `pacientes` (junto a Ana María) | Coordinación, contrato de datos, issues y README | Ficha farmacogenética del paciente |
-| Ana María Pahontu | `pacientes` (junto a Antonio) | Ontología en Protégé (T3) | Ficha farmacogenética del paciente |
-| Benjamín Cortés Fernández | `farmacogenes` (junto a Nicolás) | Calidad de datos y coordinación de presentación | Estadística del servicio |
-| Nicolás Sánchez Alonso | `farmacogenes` (junto a Benjamín) | Reto RDFlib (T3) | Estadística del servicio |
-| Aixa Hamed Segura | `farmacos` (junto a Javier) | Coordinación y maquetación de la memoria | Panel de alertas del farmacéutico |
-| Javier González Ortega | `farmacos` (junto a Aixa) | Script genérico de T2 y repositorio GitHub | Panel de alertas del farmacéutico |
+3. **Estadística del servicio (`q3`):** calcula el porcentaje de pacientes y prescripciones con alerta por fármaco, diagnóstico SNOMED CT y servicio hospitalario.
+   ```bash
+   python src/t2/ejecutar_consulta.py -c consultas/q3.txt -x xslt/q3.xsl -o dist/q3.html --xml dist/q3.xml
+   ```
 
-## 8. Fuentes de datos y estándares de referencia
+## 6. Comprobaciones, pruebas y formato
 
-- **CPIC (Clinical Pharmacogenetics Implementation Consortium):** https://cpicpgx.org y API pública https://api.cpicpgx.org/v1/
-- **HGNC (HUGO Gene Nomenclature Committee):** https://www.genenames.org y API REST https://rest.genenames.org
-- **PharmVar (Pharmacogene Variation Consortium):** https://www.pharmvar.org
-- **CIMA (Centro de Información de Medicamentos de la AEMPS):** https://cima.aemps.es/cima/rest/
+Comandos útiles para verificar el contrato de T1, la integridad de MongoDB, el avance de T3, las pruebas unitarias y el estilo del código:
+
+```bash
+python src/t1/validar_contrato.py
+python src/t1/comprobar_integridad.py
+python src/t3/pacientes_a_turtle.py --entrada schemas/ejemplos/pacientes_ejemplo.json --salida data/rdf/ejemplo.ttl
+python -m unittest discover -s tests -v
+isort src/t2 tests
+black src tests
+```
+
+En Windows, si `isort` se lanza sobre `src/t1` en una consola sin UTF-8 por defecto, conviene anteponer `$env:PYTHONUTF8=1`.
+
+## 7. Equipo y contribuciones
+
+Cada integrante trabajó en su colección dentro de una pareja y asumió además una parte transversal del proyecto:
+
+| Autor/a | Colección (T1) | Aportación principal hasta T2 y avance de T3 |
+| :--- | :--- | :--- |
+| Antonio Sánchez Doña (`antoniodoa9`) | `pacientes` (con Ana) | Coordinación del grupo, contrato de datos `$jsonSchema`, validación SNOMED CT y CIE-10, carga de `pacientes`, consulta y vista `q2`, mantenimiento y pruebas de `ejecutar_consulta.py`, gestión de issues, entrega T1 y `README.md`. |
+| Ana María Pahontu (`annapahontu`) | `pacientes` (con Antonio) | Generador sintético de los 2.000 pacientes con frecuencias CPIC, enriquecimiento HGNC y carga de `farmacogenes`, consulta `q2` y ontología OWL v1 en Protégé (`ontologia/ontologia.owl`). |
+| Benjamín Cortés Fernández (`Benjitox`) | `farmacogenes` (con Nicolás) | Script y auditoría de integridad en Atlas, consulta y vista estadística `q3`, diapositivas de la exposición intermedia y sección de diseño de `farmacogenes` para la memoria. |
+| Nicolás Sánchez Alonso (`NicoSA03`) | `farmacogenes` (con Benjamín) | Descarga de `farmacogenes` desde CPIC, consulta y vista `q3`, prototipo RDFlib de pacientes a Turtle (`src/t3/pacientes_a_turtle.py`) y estado del arte sobre estándares clínicos en la memoria. |
+| Aixa Hamed Segura (`aixa-04`) | `farmacos` (con Javier) | Descarga, transformación, carga y documentación de `farmacos` desde CPIC y CIMA, consulta y vista del panel de alertas `q1`, plantilla de la memoria en LaTeX e introducción. |
+| Javier González Ortega (`JaviGonzOrt`) | `farmacos` (con Aixa) | Organización y repositorio inicial en GitHub, base de descarga y carga de `farmacos`, script genérico de T2 (`src/t2/ejecutar_consulta.py`) y panel de alertas `q1`. |
+
+## 8. Flujo de trabajo en GitHub
+
+1. No se hacen commits directos en `main`. Cada tarea sale en una rama propia desde `main` (por ejemplo `t2-pulir-script` o `docs-readme-t2`).
+2. Cada Pull Request enlaza su issue (`Closes #N` o `Refs #N`) y lo revisa otro miembro del grupo antes de fusionarse.
+3. El código Python lleva comentarios y docstrings en español, argumentos por consola con `argparse` y formato con `isort` y `black`.
+4. Cualquier cambio en `schemas/` se propone por Pull Request para mantener alineadas a las tres parejas.
+5. Nunca se suben `.env`, `data/raw/`, `data/rdf/` ni `dist/`.
+
+## 9. Fuentes de datos y estándares
+
+- **CPIC:** https://cpicpgx.org y API https://api.cpicpgx.org/v1/
+- **HGNC:** https://www.genenames.org y API REST https://rest.genenames.org
+- **PharmVar:** https://www.pharmvar.org
+- **CIMA (AEMPS):** https://cima.aemps.es/cima/rest/
 - **HL7 FHIR R4:** https://hl7.org/fhir/R4/
-- **SNOMED CT (validación terminológica):** https://tx.fhir.org/r4/ y navegador del SNS https://snomedsns.es/search
+- **SNOMED CT:** https://tx.fhir.org/r4/ y navegador del SNS https://snomedsns.es/search
 - **Clasificación ATC de la OMS:** https://atcddd.fhi.no/atc_ddd_index/
