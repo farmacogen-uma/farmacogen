@@ -29,8 +29,8 @@ def parse_args():
     """Define y analiza los argumentos de línea de comandos."""
     parser = argparse.ArgumentParser(
         description=(
-            "Ejecuta consultas en MongoDB desde un archivo TXT y las "
-            "transforma con XSLT."
+            "Ejecuta consultas en MongoDB desde un archivo TXT (JSON con "
+            "'coleccion' y 'pipeline') y las transforma a HTML con XSLT."
         )
     )
     parser.add_argument(
@@ -38,7 +38,10 @@ def parse_args():
         "--consulta",
         required=True,
         type=Path,
-        help="Ruta al archivo .txt con la consulta (ej. consultas/q1.txt)",
+        help=(
+            "Ruta al archivo .txt con la consulta JSON "
+            "({'coleccion': ..., 'pipeline': [...]})"
+        ),
     )
     parser.add_argument(
         "-x",
@@ -80,7 +83,8 @@ def parse_args():
 def conectar_db(env_path: Path) -> MongoClient:
     """Carga MONGODB_URI desde .env o el entorno y verifica la conexión."""
     if env_path.exists():
-        load_dotenv(dotenv_path=env_path)
+        # Prioriza el archivo indicado por --env sobre variables previas del shell
+        load_dotenv(dotenv_path=env_path, override=True)
 
     uri = os.getenv("MONGODB_URI", "").strip()
     if not uri:
@@ -167,6 +171,16 @@ def sanear_etiqueta_xml(clave: object) -> str:
     return etiqueta
 
 
+def limpiar_texto_xml(texto: str) -> str:
+    """Elimina caracteres de control no admitidos por el estándar XML 1.0."""
+    caracteres_validos = []
+    for caracter in texto:
+        codigo = ord(caracter)
+        if codigo >= 32 or caracter in ("\t", "\n", "\r"):
+            caracteres_validos.append(caracter)
+    return "".join(caracteres_validos)
+
+
 def dict_to_xml(data: list | dict, root_tag: str = "respuesta") -> etree._Element:
     """Convierte listas y diccionarios de Python procedentes de MongoDB en XML.
 
@@ -198,7 +212,7 @@ def dict_to_xml(data: list | dict, root_tag: str = "respuesta") -> etree._Elemen
             elif isinstance(elem_data, bool):
                 parent.text = "true" if elem_data else "false"
             else:
-                parent.text = str(elem_data)
+                parent.text = limpiar_texto_xml(str(elem_data))
 
     _build_xml(root, data)
     return root
