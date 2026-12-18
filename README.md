@@ -8,6 +8,8 @@ En la práctica clínica, la información necesaria para ajustar un tratamiento 
 
 FarmacoGen reúne esas tres fuentes en MongoDB. Cruza genes reales, medicamentos afectados y pacientes sintéticos con formato clínico estándar para detectar recetas que conviene revisar según el fenotipo del paciente (por ejemplo, clopidogrel con `CYP2C19` o fluoropirimidinas con `DPYD`).
 
+![Arquitectura general de FarmacoGen](docs/img/sf2_arquitectura_farmacogen.png)
+
 ## 2. Base de datos y colecciones (T1)
 
 La base de datos `farmacogen` se aloja en MongoDB (clúster compartido en Atlas) y tiene tres colecciones enlazadas entre sí, cada una con cuatro niveles de anidamiento y esquema de validación `$jsonSchema`:
@@ -17,6 +19,8 @@ La base de datos `farmacogen` se aloja en MongoDB (clúster compartido en Atlas)
 - `pacientes` (2.000 pacientes sintéticos): sigue la estructura de recursos HL7 FHIR R4 (`Patient`, `Condition`, `Observation` y `MedicationRequest`). Contiene 3.462 diagnósticos con doble código SNOMED CT y CIE-10 OMS comprobados en `tx.fhir.org`, 4.777 genotipos sorteados a partir de las frecuencias reales de CPIC y 3.462 prescripciones con dosis y servicio hospitalario.
 
 Los enlaces entre colecciones (`pacientes.genotipos.gen_ref` y `farmacos.interacciones_pgx.gen_ref` hacia `farmacogenes._id`, y `pacientes.prescripciones.farmaco_ref` hacia `farmacos._id`) cuentan con índices en MongoDB y se consultan mediante `$lookup`.
+
+![Modelo de datos entre las tres colecciones](docs/diagrama_modelo_datos.svg)
 
 ## 3. Estructura del repositorio
 
@@ -30,7 +34,7 @@ farmacogen/
 - consultas/           Archivos .txt con las consultas de agregación (q1.txt, q2.txt, q3.txt)
 - xslt/                Hojas XSLT 1.0 para generar las vistas HTML (q1.xsl, q2.xsl, q3.xsl)
 - ontologia/           Ontología OWL v1 (ontologia.owl), muestra Turtle y consultas SPARQL de prueba
-- docs/                Fichas de diseño por colección, resultados de integridad y modelo de ontología
+- docs/                Fichas de diseño por colección, resultados de integridad, diagramas y capturas en docs/img/
 - tests/               Pruebas unitarias y de regresión
 - memoria/             Plantilla de memoria en formato TFG de la UMA y capítulos en LaTeX
 - docker-compose.yml   Respaldo local opcional de MongoDB 7 con Docker
@@ -137,15 +141,21 @@ La conversión a XML genera siempre un nodo raíz `<respuesta>`. Los elementos d
    python src/t2/ejecutar_consulta.py -c consultas/q1.txt -x xslt/q1.xsl -o dist/q1.html --xml dist/q1.xml
    ```
 
+   ![Panel de alertas del farmacéutico (q1)](docs/img/cap_q1.png)
+
 2. **Ficha farmacogenética del paciente (`q2`):** reúne en una ficha los datos FHIR del paciente `pac-0470`, sus diagnósticos SNOMED CT y CIE-10, sus genotipos con enlace a HGNC/PharmVar y las alertas de sus prescripciones.
    ```bash
    python src/t2/ejecutar_consulta.py -c consultas/q2.txt -x xslt/q2.xsl -o dist/q2.html --xml dist/q2.xml
    ```
 
+   ![Ficha farmacogenética del paciente pac-0470 (q2)](docs/img/cap_q2.png)
+
 3. **Estadística del servicio (`q3`):** calcula el porcentaje de pacientes y prescripciones con alerta por fármaco, diagnóstico SNOMED CT y servicio hospitalario.
    ```bash
    python src/t2/ejecutar_consulta.py -c consultas/q3.txt -x xslt/q3.xsl -o dist/q3.html --xml dist/q3.xml
    ```
+
+   ![Estadística del servicio de farmacia (q3)](docs/img/cap_q3.png)
 
 ## 6. Comprobaciones, pruebas y formato
 
