@@ -1,19 +1,27 @@
-"""Convierte la colección pacientes de MongoDB en un grafo RDF y lo guarda en Turtle.
+"""Convierte la colección pacientes de MongoDB en individuos RDF de la ontología v1.
 
-Prototipo del reto de T3 (Tarea 37). Cada paciente FHIR de la colección pacientes
-se transforma en individuos RDF: el paciente, sus diagnósticos (Condition), sus
-resultados farmacogenéticos (Observation) y sus prescripciones (MedicationRequest).
-Los genes y los fármacos se enlazan por sus identificadores estándar (HGNC y RxNorm),
-que son los mismos _id de las colecciones farmacogenes y farmacos, y cada diagnóstico
-apunta a su concepto de SNOMED CT con la IRI oficial http://snomed.info/id/<código>.
+Reto RDFlib de T3 (Tareas 37 y 51). Cada paciente FHIR de la colección pacientes se
+transforma en individuos de las clases de ontologia/ontologia.owl (v1):
 
-Las clases y propiedades usan una IRI base provisional que se puede cambiar con
---base para que coincida con la ontología de Protégé.
+- Paciente, enlazado a sus diagnósticos (tieneDiagnostico), a sus prescripciones
+  (tienePrescripcion y su inversa paraPaciente) y a sus fenotipos (tieneFenotipo).
+- Diagnostico, uno por código SNOMED CT (codigoSNOMED), compartido por todos los
+  pacientes con ese diagnóstico.
+- Prescripcion, con su estado FHIR (estadoPrescripcion), el fármaco recetado
+  (prescribeFarmaco) y el diagnóstico que la justifica (justificadaPor).
+- Gen (codigoHGNC), Fenotipo (prioridadEHR) y Farmaco (codigoRxNorm). Un fenotipo con
+  prioridad EHR alta se declara además como FenotipoRiesgo.
+
+Los nombres de los individuos siguen el estilo de la ontología: pac_0001,
+presc_pac0001_clopidogrel, CYP2C19, CYP2C19_Poor_Metabolizer y clopidogrel. Los
+diagnósticos que ya existen en la ontología conservan su nombre (diag_IAM_22298006) y
+los demás se llaman diag_<código SNOMED CT>. Antes de guardar se comprueba que todas las clases y propiedades usadas existen en la
+ontología indicada con --ontologia.
 
 Uso habitual:
     python src/t3/pacientes_a_turtle.py --entrada schemas/ejemplos/pacientes_ejemplo.json
     python src/t3/pacientes_a_turtle.py --salida data/rdf/pacientes.ttl
-    python src/t3/pacientes_a_turtle.py --limite 50 --formato nt --salida data/rdf/pacientes.nt
+    python src/t3/pacientes_a_turtle.py --limite 10 --salida ontologia/pacientes_muestra.ttl
 """
 
 import argparse
@@ -31,65 +39,38 @@ from pymongo.errors import (
     PyMongoError,
     ServerSelectionTimeoutError,
 )
-from rdflib import OWL, RDF, RDFS, XSD, Graph, Literal, Namespace, URIRef
+from rdflib import OWL, RDF, RDFS, Graph, Literal, Namespace
 
-SNOMED = Namespace("http://snomed.info/id/")
-
-CLASES = {
-    "Paciente": "Paciente del hospital (recurso Patient de HL7 FHIR R4).",
-    "Diagnostico": "Diagnóstico de un paciente (recurso Condition de HL7 FHIR R4).",
-    "Genotipo": "Resultado farmacogenético (recurso Observation de HL7 FHIR R4).",
-    "Prescripcion": "Orden médica (recurso MedicationRequest de HL7 FHIR R4).",
-    "Gen": "Farmacogén identificado por su código HGNC.",
-    "Fenotipo": "Fenotipo farmacogenético de CPIC para un gen.",
-    "Farmaco": "Principio activo identificado por su código RxNorm.",
-}
-
-# Propiedades de objeto: nombre, dominio y rango.
-PROPIEDADES_OBJETO = [
-    ("tieneDiagnostico", "Paciente", "Diagnostico"),
-    ("tieneGenotipo", "Paciente", "Genotipo"),
-    ("tienePrescripcion", "Paciente", "Prescripcion"),
-    ("analizaGen", "Genotipo", "Gen"),
-    ("tieneFenotipo", "Genotipo", "Fenotipo"),
-    ("fenotipoDeGen", "Fenotipo", "Gen"),
-    ("prescribeFarmaco", "Prescripcion", "Farmaco"),
-    ("justificadaPor", "Prescripcion", "Diagnostico"),
-]
-
-# Propiedades de datos: nombre, dominio y tipo XSD del literal.
-PROPIEDADES_DATOS = [
-    ("identificador", None, XSD.string),
-    ("activo", "Paciente", XSD.boolean),
-    ("sexo", "Paciente", XSD.string),
-    ("fechaNacimiento", "Paciente", XSD.date),
-    ("poblacion", "Paciente", XSD.string),
-    ("nombreDiagnostico", "Diagnostico", XSD.string),
-    ("estadoClinico", "Diagnostico", XSD.string),
-    ("codigoSnomed", "Diagnostico", XSD.string),
-    ("codigoCie10", "Diagnostico", XSD.string),
-    ("fechaInicio", None, XSD.date),
-    ("estado", None, XSD.string),
-    ("fechaAnalisis", "Genotipo", XSD.date),
-    ("diplotipo", "Genotipo", XSD.string),
-    ("prioridadEhr", "Genotipo", XSD.string),
-    ("simboloGen", "Gen", XSD.string),
-    ("nombreFenotipo", "Fenotipo", XSD.string),
-    ("nombreFarmaco", "Farmaco", XSD.string),
-    ("intencion", "Prescripcion", XSD.string),
-    ("servicio", "Prescripcion", XSD.string),
-    ("dosisValor", "Prescripcion", XSD.decimal),
-    ("dosisUnidad", "Prescripcion", XSD.string),
-    ("dosisFrecuencia", "Prescripcion", XSD.string),
-    ("dosisVia", "Prescripcion", XSD.string),
-]
+FG = Namespace("http://farmacogen.uma.es/ontologia#")
 
 SISTEMA_SNOMED = "http://snomed.info/sct"
-SISTEMA_CIE10 = "http://hl7.org/fhir/sid/icd-10"
+PRIORIDAD_ALTA = "Abnormal/Priority/High Risk"
+
+# Vocabulario de la ontología v1 que usa este script: (término, tipo OWL esperado).
+VOCABULARIO = [
+    ("Paciente", OWL.Class),
+    ("Diagnostico", OWL.Class),
+    ("Prescripcion", OWL.Class),
+    ("Gen", OWL.Class),
+    ("Fenotipo", OWL.Class),
+    ("FenotipoRiesgo", OWL.Class),
+    ("Farmaco", OWL.Class),
+    ("tieneDiagnostico", OWL.ObjectProperty),
+    ("tienePrescripcion", OWL.ObjectProperty),
+    ("paraPaciente", OWL.ObjectProperty),
+    ("justificadaPor", OWL.ObjectProperty),
+    ("tieneFenotipo", OWL.ObjectProperty),
+    ("prescribeFarmaco", OWL.ObjectProperty),
+    ("codigoHGNC", OWL.DatatypeProperty),
+    ("codigoRxNorm", OWL.DatatypeProperty),
+    ("codigoSNOMED", OWL.DatatypeProperty),
+    ("prioridadEHR", OWL.DatatypeProperty),
+    ("estadoPrescripcion", OWL.DatatypeProperty),
+]
 
 
 class ErrorConversion(Exception):
-    """Error controlado al leer los pacientes o al escribir el grafo."""
+    """Error controlado al leer los pacientes, la ontología o al escribir el grafo."""
 
 
 def analizar_argumentos():
@@ -140,12 +121,13 @@ def analizar_argumentos():
         help="Formato de serialización: turtle o nt (por defecto: turtle).",
     )
     parser.add_argument(
-        "--base",
-        default="http://farmacogen.uma.es/ontologia#",
+        "--ontologia",
+        type=Path,
+        default=Path("ontologia/ontologia.owl"),
         help=(
-            "IRI base de las clases, propiedades e individuos. Debe coincidir con "
-            "la de la ontología de Protégé (por defecto: "
-            "http://farmacogen.uma.es/ontologia#)."
+            "Ontología OWL de referencia. Antes de guardar se comprueba que todas "
+            "las clases y propiedades usadas están declaradas en ella (por "
+            "defecto: ontologia/ontologia.owl)."
         ),
     )
     parser.add_argument(
@@ -235,170 +217,162 @@ def nombre_local(texto):
     return re.sub(r"[^A-Za-z0-9_-]+", "_", str(texto)).strip("_")
 
 
-def declarar_vocabulario(g, fg):
-    """Declara clases y propiedades como OWL para que Protégé las reconozca."""
-    for clase, comentario in CLASES.items():
-        g.add((fg[clase], RDF.type, OWL.Class))
-        g.add((fg[clase], RDFS.comment, Literal(comentario, lang="es")))
-    for nombre, dominio, rango in PROPIEDADES_OBJETO:
-        g.add((fg[nombre], RDF.type, OWL.ObjectProperty))
-        g.add((fg[nombre], RDFS.domain, fg[dominio]))
-        g.add((fg[nombre], RDFS.range, fg[rango]))
-    for nombre, dominio, tipo in PROPIEDADES_DATOS:
-        g.add((fg[nombre], RDF.type, OWL.DatatypeProperty))
-        if dominio:
-            g.add((fg[nombre], RDFS.domain, fg[dominio]))
-        g.add((fg[nombre], RDFS.range, tipo))
+def leer_ontologia(ruta):
+    """Lee la ontología y comprueba que las clases y propiedades usadas existen.
+
+    Devuelve un diccionario de código SNOMED CT a la IRI del diagnóstico que ya
+    exista en la ontología (por ejemplo diag_IAM_22298006), para reutilizar ese
+    mismo individuo en lugar de crear otro con un nombre distinto.
+    """
+    if not ruta.exists():
+        raise ErrorConversion(f"no se ha encontrado la ontología '{ruta}'.")
+    ontologia = Graph()
+    try:
+        ontologia.parse(str(ruta))
+    except Exception as exc:
+        raise ErrorConversion(f"no se ha podido leer la ontología '{ruta}': {exc}")
+    faltan = [
+        termino
+        for termino, tipo in VOCABULARIO
+        if (FG[termino], RDF.type, tipo) not in ontologia
+    ]
+    if faltan:
+        raise ErrorConversion(
+            "estos términos no están declarados en la ontología "
+            f"'{ruta}': {', '.join(faltan)}."
+        )
+    return {
+        str(codigo): diagnostico
+        for diagnostico in ontologia.subjects(RDF.type, FG.Diagnostico)
+        for codigo in ontologia.objects(diagnostico, FG.codigoSNOMED)
+    }
 
 
-def anadir_literal(g, sujeto, propiedad, valor, tipo):
-    """Añade un literal con su tipo XSD solo si el valor existe."""
+def anadir_texto(g, sujeto, propiedad, valor):
+    """Añade un literal de texto sin tipo, igual que en la ontología, si existe."""
     if valor is None or valor == "":
         return
-    g.add((sujeto, propiedad, Literal(valor, datatype=tipo)))
+    g.add((sujeto, propiedad, Literal(str(valor))))
 
 
-def anadir_paciente(g, fg, paciente):
-    """Añade al grafo un paciente con sus diagnósticos, genotipos y prescripciones."""
+def anadir_gen(g, simbolo, gen_ref):
+    """Añade el individuo Gen nombrado por su símbolo HGNC (CYP2C19)."""
+    nodo = FG[nombre_local(simbolo)]
+    g.add((nodo, RDF.type, OWL.NamedIndividual))
+    g.add((nodo, RDF.type, FG.Gen))
+    anadir_texto(g, nodo, FG.codigoHGNC, gen_ref)
+    return nodo
+
+
+def anadir_fenotipo(g, simbolo, fenotipo, prioridad):
+    """Añade el fenotipo de un gen (CYP2C19_Poor_Metabolizer) con su prioridad EHR."""
+    nodo = FG[f"{nombre_local(simbolo)}_{nombre_local(fenotipo)}"]
+    g.add((nodo, RDF.type, OWL.NamedIndividual))
+    g.add((nodo, RDF.type, FG.Fenotipo))
+    g.add((nodo, RDFS.label, Literal(f"{simbolo} {fenotipo}")))
+    anadir_texto(g, nodo, FG.prioridadEHR, prioridad)
+    if prioridad == PRIORIDAD_ALTA:
+        g.add((nodo, RDF.type, FG.FenotipoRiesgo))
+    return nodo
+
+
+def anadir_farmaco(g, nombre, farmaco_ref):
+    """Añade el individuo Farmaco nombrado por su principio activo (clopidogrel)."""
+    nodo = FG[nombre_local(nombre)]
+    g.add((nodo, RDF.type, OWL.NamedIndividual))
+    g.add((nodo, RDF.type, FG.Farmaco))
+    anadir_texto(g, nodo, FG.codigoRxNorm, farmaco_ref)
+    return nodo
+
+
+def anadir_paciente(g, paciente, diagnosticos_ontologia):
+    """Añade un paciente con sus diagnósticos, fenotipos y prescripciones."""
     id_paciente = paciente.get("_id")
     if not id_paciente:
         raise ErrorConversion("hay un paciente sin _id.")
-    pid = nombre_local(id_paciente)
-    nodo_paciente = fg[f"paciente_{pid}"]
-
-    g.add((nodo_paciente, RDF.type, fg.Paciente))
+    pid = nombre_local(id_paciente).replace("-", "_")
+    nodo_paciente = FG[pid]
+    g.add((nodo_paciente, RDF.type, OWL.NamedIndividual))
+    g.add((nodo_paciente, RDF.type, FG.Paciente))
     g.add((nodo_paciente, RDFS.label, Literal(id_paciente)))
-    anadir_literal(g, nodo_paciente, fg.identificador, id_paciente, XSD.string)
-    anadir_literal(g, nodo_paciente, fg.activo, paciente.get("active"), XSD.boolean)
-    anadir_literal(g, nodo_paciente, fg.sexo, paciente.get("gender"), XSD.string)
-    anadir_literal(
-        g, nodo_paciente, fg.fechaNacimiento, paciente.get("birthDate"), XSD.date
-    )
-    anadir_literal(
-        g, nodo_paciente, fg.poblacion, paciente.get("poblacion"), XSD.string
-    )
 
-    # Diagnósticos (Condition). Se guarda el nodo de cada código SNOMED CT para
-    # enlazar después cada prescripción con el diagnóstico que la justifica.
-    diagnosticos_por_snomed = {}
-    for i, condicion in enumerate(paciente.get("condiciones", []), start=1):
-        nodo = fg[f"diagnostico_{pid}_{i}"]
-        g.add((nodo, RDF.type, fg.Diagnostico))
-        g.add((nodo_paciente, fg.tieneDiagnostico, nodo))
+    # Diagnósticos (Condition): un individuo por código SNOMED CT, compartido entre
+    # pacientes. Si la ontología ya tiene ese diagnóstico (diag_IAM_22298006) se usa
+    # el mismo individuo; si no, se crea diag_<código>.
+    diagnosticos = {}
+    for condicion in paciente.get("condiciones", []):
         codigo = condicion.get("code", {})
-        anadir_literal(g, nodo, fg.nombreDiagnostico, codigo.get("text"), XSD.string)
-        anadir_literal(
-            g, nodo, fg.estadoClinico, condicion.get("clinicalStatus"), XSD.string
-        )
-        anadir_literal(
-            g, nodo, fg.fechaInicio, condicion.get("onsetDateTime"), XSD.date
-        )
         for coding in codigo.get("coding", []):
-            sistema = coding.get("system")
             valor = coding.get("code")
-            if sistema == SISTEMA_SNOMED and valor:
-                anadir_literal(g, nodo, fg.codigoSnomed, valor, XSD.string)
-                g.add((nodo, RDFS.seeAlso, SNOMED[valor]))
-                diagnosticos_por_snomed[valor] = nodo
-            elif sistema == SISTEMA_CIE10 and valor:
-                anadir_literal(g, nodo, fg.codigoCie10, valor, XSD.string)
+            if coding.get("system") == SISTEMA_SNOMED and valor:
+                nodo = (
+                    diagnosticos_ontologia.get(valor)
+                    or FG[f"diag_{nombre_local(valor)}"]
+                )
+                g.add((nodo, RDF.type, OWL.NamedIndividual))
+                g.add((nodo, RDF.type, FG.Diagnostico))
+                anadir_texto(g, nodo, FG.codigoSNOMED, valor)
+                anadir_texto(g, nodo, RDFS.label, codigo.get("text"))
+                g.add((nodo_paciente, FG.tieneDiagnostico, nodo))
+                diagnosticos[valor] = nodo
 
-    # Resultados farmacogenéticos (Observation). El nodo se numera por posición y
-    # no por gen, porque un mismo gen puede tener varios resultados (en HLA hay uno
-    # por alelo de riesgo) y con el gen en el nombre se fundirían en un solo nodo.
-    for i, genotipo in enumerate(paciente.get("genotipos", []), start=1):
-        gen_ref = genotipo.get("gen_ref", "")
-        gid = nombre_local(gen_ref)
-        nodo = fg[f"genotipo_{pid}_{i}"]
-        nodo_gen = fg[f"gen_{gid}"]
+    # Resultados farmacogenéticos (Observation): en la ontología v1 el paciente se
+    # enlaza directamente con el fenotipo de cada gen.
+    for genotipo in paciente.get("genotipos", []):
+        simbolo = genotipo.get("simbolo_gen")
         resultado = genotipo.get("resultado", {})
-
-        g.add((nodo, RDF.type, fg.Genotipo))
-        g.add((nodo_paciente, fg.tieneGenotipo, nodo))
-        g.add((nodo, fg.analizaGen, nodo_gen))
-        anadir_literal(g, nodo, fg.estado, genotipo.get("status"), XSD.string)
-        anadir_literal(
-            g, nodo, fg.fechaAnalisis, genotipo.get("fecha_analisis"), XSD.date
+        if not simbolo or not resultado.get("fenotipo"):
+            continue
+        anadir_gen(g, simbolo, genotipo.get("gen_ref"))
+        nodo_fenotipo = anadir_fenotipo(
+            g, simbolo, resultado["fenotipo"], resultado.get("prioridad_ehr")
         )
-        anadir_literal(g, nodo, fg.diplotipo, resultado.get("diplotipo"), XSD.string)
-        anadir_literal(
-            g, nodo, fg.prioridadEhr, resultado.get("prioridad_ehr"), XSD.string
-        )
+        g.add((nodo_paciente, FG.tieneFenotipo, nodo_fenotipo))
 
-        g.add((nodo_gen, RDF.type, fg.Gen))
-        anadir_literal(g, nodo_gen, fg.identificador, gen_ref, XSD.string)
-        anadir_literal(
-            g, nodo_gen, fg.simboloGen, genotipo.get("simbolo_gen"), XSD.string
-        )
+    # Prescripciones (MedicationRequest): presc_pac0001_clopidogrel. Si el paciente
+    # tiene el mismo fármaco más de una vez, se añade un número al final.
+    usados = set()
+    for prescripcion in paciente.get("prescripciones", []):
+        nombre = prescripcion.get("nombre_farmaco") or prescripcion.get("farmaco_ref")
+        base = f"presc_{pid.replace('_', '')}_{nombre_local(nombre)}"
+        local, n = base, 2
+        while local in usados:
+            local, n = f"{base}_{n}", n + 1
+        usados.add(local)
 
-        fenotipo = resultado.get("fenotipo")
-        if fenotipo:
-            simbolo = nombre_local(genotipo.get("simbolo_gen", gid))
-            nodo_fenotipo = fg[f"fenotipo_{simbolo}_{nombre_local(fenotipo)}"]
-            g.add((nodo_fenotipo, RDF.type, fg.Fenotipo))
-            g.add((nodo, fg.tieneFenotipo, nodo_fenotipo))
-            g.add((nodo_fenotipo, fg.fenotipoDeGen, nodo_gen))
-            anadir_literal(g, nodo_fenotipo, fg.nombreFenotipo, fenotipo, XSD.string)
-
-    # Prescripciones (MedicationRequest).
-    for i, prescripcion in enumerate(paciente.get("prescripciones", []), start=1):
-        nodo = fg[f"prescripcion_{pid}_{i}"]
-        farmaco_ref = prescripcion.get("farmaco_ref", "")
-        nodo_farmaco = fg[f"farmaco_{nombre_local(farmaco_ref)}"]
-        dosis = prescripcion.get("dosis", {})
-
-        g.add((nodo, RDF.type, fg.Prescripcion))
-        g.add((nodo_paciente, fg.tienePrescripcion, nodo))
-        g.add((nodo, fg.prescribeFarmaco, nodo_farmaco))
-        anadir_literal(g, nodo, fg.estado, prescripcion.get("status"), XSD.string)
-        anadir_literal(g, nodo, fg.intencion, prescripcion.get("intent"), XSD.string)
-        anadir_literal(g, nodo, fg.servicio, prescripcion.get("servicio"), XSD.string)
-        anadir_literal(
-            g, nodo, fg.fechaInicio, prescripcion.get("fecha_inicio"), XSD.date
-        )
-        anadir_literal(g, nodo, fg.dosisValor, dosis.get("valor"), XSD.decimal)
-        anadir_literal(g, nodo, fg.dosisUnidad, dosis.get("unidad"), XSD.string)
-        anadir_literal(g, nodo, fg.dosisFrecuencia, dosis.get("frecuencia"), XSD.string)
-        anadir_literal(g, nodo, fg.dosisVia, dosis.get("via"), XSD.string)
-
-        diagnostico = diagnosticos_por_snomed.get(
-            prescripcion.get("condicion_snomed_ref")
-        )
+        nodo = FG[local]
+        nodo_farmaco = anadir_farmaco(g, nombre, prescripcion.get("farmaco_ref"))
+        g.add((nodo, RDF.type, OWL.NamedIndividual))
+        g.add((nodo, RDF.type, FG.Prescripcion))
+        g.add((nodo_paciente, FG.tienePrescripcion, nodo))
+        g.add((nodo, FG.paraPaciente, nodo_paciente))
+        g.add((nodo, FG.prescribeFarmaco, nodo_farmaco))
+        anadir_texto(g, nodo, FG.estadoPrescripcion, prescripcion.get("status"))
+        diagnostico = diagnosticos.get(prescripcion.get("condicion_snomed_ref"))
         if diagnostico is not None:
-            g.add((nodo, fg.justificadaPor, diagnostico))
-
-        g.add((nodo_farmaco, RDF.type, fg.Farmaco))
-        anadir_literal(g, nodo_farmaco, fg.identificador, farmaco_ref, XSD.string)
-        anadir_literal(
-            g,
-            nodo_farmaco,
-            fg.nombreFarmaco,
-            prescripcion.get("nombre_farmaco"),
-            XSD.string,
-        )
+            g.add((nodo, FG.justificadaPor, diagnostico))
 
 
-def construir_grafo(pacientes, base):
-    """Crea el grafo RDF con el vocabulario y todos los pacientes."""
-    fg = Namespace(base)
+def construir_grafo(pacientes, diagnosticos_ontologia):
+    """Crea el grafo RDF con los individuos de todos los pacientes."""
     g = Graph()
-    g.bind("fg", fg)
-    g.bind("snomed", SNOMED)
+    g.bind("fg", FG)
     g.bind("owl", OWL)
-    g.bind("xsd", XSD)
-
-    ontologia = URIRef(base.rstrip("#/"))
-    g.add((ontologia, RDF.type, OWL.Ontology))
-    declarar_vocabulario(g, fg)
     for paciente in pacientes:
-        anadir_paciente(g, fg, paciente)
+        anadir_paciente(g, paciente, diagnosticos_ontologia)
     return g
+
+
+def contar(g, clase):
+    """Cuenta los individuos de una clase en el grafo."""
+    return len(set(g.subjects(RDF.type, FG[clase])))
 
 
 def main():
     """Lee los pacientes, construye el grafo y lo guarda en el fichero de salida."""
     args = analizar_argumentos()
     try:
+        diagnosticos_ontologia = leer_ontologia(args.ontologia)
         if args.entrada is not None:
             pacientes = leer_pacientes_fichero(args.entrada, args.limite)
             origen = str(args.entrada)
@@ -408,7 +382,7 @@ def main():
         if not pacientes:
             raise ErrorConversion("no hay pacientes que convertir.")
 
-        grafo = construir_grafo(pacientes, args.base)
+        grafo = construir_grafo(pacientes, diagnosticos_ontologia)
         args.salida.parent.mkdir(parents=True, exist_ok=True)
         grafo.serialize(destination=str(args.salida), format=args.formato)
     except ErrorConversion as exc:
@@ -419,7 +393,20 @@ def main():
         return 1
 
     print(f"Origen: {origen}")
+    print(f"Ontología comprobada: {args.ontologia}")
     print(f"Pacientes convertidos: {len(pacientes)}")
+    resumen = ", ".join(
+        f"{clase} {contar(grafo, clase)}"
+        for clase in (
+            "Diagnostico",
+            "Prescripcion",
+            "Gen",
+            "Fenotipo",
+            "FenotipoRiesgo",
+            "Farmaco",
+        )
+    )
+    print(f"Individuos: {resumen}")
     print(f"Tripletas generadas: {len(grafo)}")
     print(f"Grafo guardado en: {args.salida} ({args.formato})")
     return 0
