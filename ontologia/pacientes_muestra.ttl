@@ -1,870 +1,370 @@
 @prefix fg: <http://farmacogen.uma.es/ontologia#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix snomed: <http://snomed.info/id/> .
-@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-<http://farmacogen.uma.es/ontologia> a owl:Ontology .
+fg:CYP2C19 a fg:Gen,
+        owl:NamedIndividual ;
+    fg:codigoHGNC "HGNC:2621" .
 
-fg:activo a owl:DatatypeProperty ;
-    rdfs:domain fg:Paciente ;
-    rdfs:range xsd:boolean .
+fg:CYP2C9 a fg:Gen,
+        owl:NamedIndividual ;
+    fg:codigoHGNC "HGNC:2623" .
 
-fg:analizaGen a owl:ObjectProperty ;
-    rdfs:domain fg:Genotipo ;
-    rdfs:range fg:Gen .
+fg:CYP2D6 a fg:Gen,
+        owl:NamedIndividual ;
+    fg:codigoHGNC "HGNC:2625" .
 
-fg:codigoCie10 a owl:DatatypeProperty ;
-    rdfs:domain fg:Diagnostico ;
-    rdfs:range xsd:string .
+fg:HLA-A a fg:Gen,
+        owl:NamedIndividual ;
+    fg:codigoHGNC "HGNC:4931" .
 
-fg:codigoSnomed a owl:DatatypeProperty ;
-    rdfs:domain fg:Diagnostico ;
-    rdfs:range xsd:string .
+fg:HLA-B a fg:Gen,
+        owl:NamedIndividual ;
+    fg:codigoHGNC "HGNC:4932" .
 
-fg:diplotipo a owl:DatatypeProperty ;
-    rdfs:domain fg:Genotipo ;
-    rdfs:range xsd:string .
+fg:SLCO1B1 a fg:Gen,
+        owl:NamedIndividual ;
+    fg:codigoHGNC "HGNC:10959" .
 
-fg:dosisFrecuencia a owl:DatatypeProperty ;
-    rdfs:domain fg:Prescripcion ;
-    rdfs:range xsd:string .
+fg:CYP2C19_Ultrarapid_Metabolizer a fg:Fenotipo,
+        fg:FenotipoRiesgo,
+        owl:NamedIndividual ;
+    rdfs:label "CYP2C19 Ultrarapid Metabolizer" ;
+    fg:prioridadEHR "Abnormal/Priority/High Risk" .
 
-fg:dosisUnidad a owl:DatatypeProperty ;
-    rdfs:domain fg:Prescripcion ;
-    rdfs:range xsd:string .
+fg:CYP2D6_Normal_Metabolizer a fg:Fenotipo,
+        owl:NamedIndividual ;
+    rdfs:label "CYP2D6 Normal Metabolizer" ;
+    fg:prioridadEHR "Normal/Routine/Low Risk" .
 
-fg:dosisValor a owl:DatatypeProperty ;
-    rdfs:domain fg:Prescripcion ;
-    rdfs:range xsd:decimal .
+fg:HLA-A_31_01_negative a fg:Fenotipo,
+        owl:NamedIndividual ;
+    rdfs:label "HLA-A *31:01 negative" ;
+    fg:prioridadEHR "Normal/Routine/Low Risk" .
 
-fg:dosisVia a owl:DatatypeProperty ;
-    rdfs:domain fg:Prescripcion ;
-    rdfs:range xsd:string .
+fg:HLA-B_15_02_negative a fg:Fenotipo,
+        owl:NamedIndividual ;
+    rdfs:label "HLA-B *15:02 negative" ;
+    fg:prioridadEHR "Normal/Routine/Low Risk" .
 
-fg:estado a owl:DatatypeProperty ;
-    rdfs:range xsd:string .
+fg:HLA-B_57_01_negative a fg:Fenotipo,
+        owl:NamedIndividual ;
+    rdfs:label "HLA-B *57:01 negative" ;
+    fg:prioridadEHR "Normal/Routine/Low Risk" .
 
-fg:estadoClinico a owl:DatatypeProperty ;
-    rdfs:domain fg:Diagnostico ;
-    rdfs:range xsd:string .
+fg:HLA-B_58_01_negative a fg:Fenotipo,
+        owl:NamedIndividual ;
+    rdfs:label "HLA-B *58:01 negative" ;
+    fg:prioridadEHR "Normal/Routine/Low Risk" .
 
-fg:fechaAnalisis a owl:DatatypeProperty ;
-    rdfs:domain fg:Genotipo ;
-    rdfs:range xsd:date .
+fg:SLCO1B1_Normal_Function a fg:Fenotipo,
+        owl:NamedIndividual ;
+    rdfs:label "SLCO1B1 Normal Function" ;
+    fg:prioridadEHR "Normal/Routine/Low Risk" .
 
-fg:fechaInicio a owl:DatatypeProperty ;
-    rdfs:range xsd:date .
+fg:carbamazepine a fg:Farmaco,
+        owl:NamedIndividual ;
+    fg:codigoRxNorm "RxNorm:2002" .
 
-fg:fechaNacimiento a owl:DatatypeProperty ;
-    rdfs:domain fg:Paciente ;
-    rdfs:range xsd:date .
+fg:celecoxib a fg:Farmaco,
+        owl:NamedIndividual ;
+    fg:codigoRxNorm "RxNorm:140587" .
 
-fg:fenotipoDeGen a owl:ObjectProperty ;
-    rdfs:domain fg:Fenotipo ;
-    rdfs:range fg:Gen .
+fg:citalopram a fg:Farmaco,
+        owl:NamedIndividual ;
+    fg:codigoRxNorm "RxNorm:2556" .
 
-fg:identificador a owl:DatatypeProperty ;
-    rdfs:range xsd:string .
+fg:escitalopram a fg:Farmaco,
+        owl:NamedIndividual ;
+    fg:codigoRxNorm "RxNorm:321988" .
 
-fg:intencion a owl:DatatypeProperty ;
-    rdfs:domain fg:Prescripcion ;
-    rdfs:range xsd:string .
+fg:meloxicam a fg:Farmaco,
+        owl:NamedIndividual ;
+    fg:codigoRxNorm "RxNorm:41493" .
 
-fg:justificadaPor a owl:ObjectProperty ;
-    rdfs:domain fg:Prescripcion ;
-    rdfs:range fg:Diagnostico .
-
-fg:nombreDiagnostico a owl:DatatypeProperty ;
-    rdfs:domain fg:Diagnostico ;
-    rdfs:range xsd:string .
-
-fg:nombreFarmaco a owl:DatatypeProperty ;
-    rdfs:domain fg:Farmaco ;
-    rdfs:range xsd:string .
-
-fg:nombreFenotipo a owl:DatatypeProperty ;
-    rdfs:domain fg:Fenotipo ;
-    rdfs:range xsd:string .
-
-fg:paciente_pac-0001 a fg:Paciente ;
+fg:pac_0001 a fg:Paciente,
+        owl:NamedIndividual ;
     rdfs:label "pac-0001" ;
-    fg:activo true ;
-    fg:fechaNacimiento "1934-01-09"^^xsd:date ;
-    fg:identificador "pac-0001"^^xsd:string ;
-    fg:poblacion "Latino"^^xsd:string ;
-    fg:sexo "male"^^xsd:string ;
-    fg:tieneDiagnostico fg:diagnostico_pac-0001_1 ;
-    fg:tieneGenotipo fg:genotipo_pac-0001_1,
-        fg:genotipo_pac-0001_2 ;
-    fg:tienePrescripcion fg:prescripcion_pac-0001_1 .
+    fg:tieneDiagnostico fg:diag_49436004 ;
+    fg:tieneFenotipo fg:CYP2C19_Ultrarapid_Metabolizer,
+        fg:CYP2C9_Normal_Metabolizer ;
+    fg:tienePrescripcion fg:presc_pac0001_warfarin .
 
-fg:paciente_pac-0002 a fg:Paciente ;
+fg:pac_0002 a fg:Paciente,
+        owl:NamedIndividual ;
     rdfs:label "pac-0002" ;
-    fg:activo true ;
-    fg:fechaNacimiento "2001-10-11"^^xsd:date ;
-    fg:identificador "pac-0002"^^xsd:string ;
-    fg:poblacion "European"^^xsd:string ;
-    fg:sexo "male"^^xsd:string ;
-    fg:tieneDiagnostico fg:diagnostico_pac-0002_1 ;
-    fg:tieneGenotipo fg:genotipo_pac-0002_1 ;
-    fg:tienePrescripcion fg:prescripcion_pac-0002_1 .
+    fg:tieneDiagnostico fg:diag_235595009 ;
+    fg:tieneFenotipo fg:CYP2C19_Intermediate_Metabolizer ;
+    fg:tienePrescripcion fg:presc_pac0002_lansoprazole .
 
-fg:paciente_pac-0003 a fg:Paciente ;
-    rdfs:label "pac-0003" ;
-    fg:activo true ;
-    fg:fechaNacimiento "1968-03-19"^^xsd:date ;
-    fg:identificador "pac-0003"^^xsd:string ;
-    fg:poblacion "European"^^xsd:string ;
-    fg:sexo "male"^^xsd:string ;
-    fg:tieneDiagnostico fg:diagnostico_pac-0003_1,
-        fg:diagnostico_pac-0003_2 ;
-    fg:tieneGenotipo fg:genotipo_pac-0003_1,
-        fg:genotipo_pac-0003_2,
-        fg:genotipo_pac-0003_3,
-        fg:genotipo_pac-0003_4,
-        fg:genotipo_pac-0003_5 ;
-    fg:tienePrescripcion fg:prescripcion_pac-0003_1,
-        fg:prescripcion_pac-0003_2 .
-
-fg:paciente_pac-0004 a fg:Paciente ;
-    rdfs:label "pac-0004" ;
-    fg:activo true ;
-    fg:fechaNacimiento "1950-02-02"^^xsd:date ;
-    fg:identificador "pac-0004"^^xsd:string ;
-    fg:poblacion "Latino"^^xsd:string ;
-    fg:sexo "male"^^xsd:string ;
-    fg:tieneDiagnostico fg:diagnostico_pac-0004_1,
-        fg:diagnostico_pac-0004_2 ;
-    fg:tieneGenotipo fg:genotipo_pac-0004_1 ;
-    fg:tienePrescripcion fg:prescripcion_pac-0004_1,
-        fg:prescripcion_pac-0004_2 .
-
-fg:paciente_pac-0005 a fg:Paciente ;
-    rdfs:label "pac-0005" ;
-    fg:activo true ;
-    fg:fechaNacimiento "1939-04-04"^^xsd:date ;
-    fg:identificador "pac-0005"^^xsd:string ;
-    fg:poblacion "Latino"^^xsd:string ;
-    fg:sexo "male"^^xsd:string ;
-    fg:tieneDiagnostico fg:diagnostico_pac-0005_1,
-        fg:diagnostico_pac-0005_2 ;
-    fg:tieneGenotipo fg:genotipo_pac-0005_1,
-        fg:genotipo_pac-0005_2 ;
-    fg:tienePrescripcion fg:prescripcion_pac-0005_1,
-        fg:prescripcion_pac-0005_2 .
-
-fg:paciente_pac-0006 a fg:Paciente ;
+fg:pac_0006 a fg:Paciente,
+        owl:NamedIndividual ;
     rdfs:label "pac-0006" ;
-    fg:activo true ;
-    fg:fechaNacimiento "1989-07-22"^^xsd:date ;
-    fg:identificador "pac-0006"^^xsd:string ;
-    fg:poblacion "European"^^xsd:string ;
-    fg:sexo "female"^^xsd:string ;
-    fg:tieneDiagnostico fg:diagnostico_pac-0006_1 ;
-    fg:tieneGenotipo fg:genotipo_pac-0006_1 ;
-    fg:tienePrescripcion fg:prescripcion_pac-0006_1 .
+    fg:tieneDiagnostico fg:diag_235595009 ;
+    fg:tieneFenotipo fg:CYP2C19_Rapid_Metabolizer ;
+    fg:tienePrescripcion fg:presc_pac0006_lansoprazole .
 
-fg:paciente_pac-0007 a fg:Paciente ;
+fg:pac_0007 a fg:Paciente,
+        owl:NamedIndividual ;
     rdfs:label "pac-0007" ;
-    fg:activo true ;
-    fg:fechaNacimiento "1981-11-19"^^xsd:date ;
-    fg:identificador "pac-0007"^^xsd:string ;
-    fg:poblacion "European"^^xsd:string ;
-    fg:sexo "female"^^xsd:string ;
-    fg:tieneDiagnostico fg:diagnostico_pac-0007_1 ;
-    fg:tieneGenotipo fg:genotipo_pac-0007_1 ;
-    fg:tienePrescripcion fg:prescripcion_pac-0007_1 .
+    fg:tieneDiagnostico fg:diag_370143000 ;
+    fg:tieneFenotipo fg:CYP2C19_Intermediate_Metabolizer ;
+    fg:tienePrescripcion fg:presc_pac0007_citalopram .
 
-fg:paciente_pac-0008 a fg:Paciente ;
-    rdfs:label "pac-0008" ;
-    fg:activo true ;
-    fg:fechaNacimiento "1955-11-04"^^xsd:date ;
-    fg:identificador "pac-0008"^^xsd:string ;
-    fg:poblacion "European"^^xsd:string ;
-    fg:sexo "female"^^xsd:string ;
-    fg:tieneDiagnostico fg:diagnostico_pac-0008_1,
-        fg:diagnostico_pac-0008_2,
-        fg:diagnostico_pac-0008_3 ;
-    fg:tieneGenotipo fg:genotipo_pac-0008_1,
-        fg:genotipo_pac-0008_2,
-        fg:genotipo_pac-0008_3 ;
-    fg:tienePrescripcion fg:prescripcion_pac-0008_1,
-        fg:prescripcion_pac-0008_2,
-        fg:prescripcion_pac-0008_3 .
-
-fg:paciente_pac-0009 a fg:Paciente ;
-    rdfs:label "pac-0009" ;
-    fg:activo true ;
-    fg:fechaNacimiento "1946-09-28"^^xsd:date ;
-    fg:identificador "pac-0009"^^xsd:string ;
-    fg:poblacion "European"^^xsd:string ;
-    fg:sexo "male"^^xsd:string ;
-    fg:tieneDiagnostico fg:diagnostico_pac-0009_1,
-        fg:diagnostico_pac-0009_2 ;
-    fg:tieneGenotipo fg:genotipo_pac-0009_1,
-        fg:genotipo_pac-0009_2 ;
-    fg:tienePrescripcion fg:prescripcion_pac-0009_1,
-        fg:prescripcion_pac-0009_2 .
-
-fg:paciente_pac-0010 a fg:Paciente ;
+fg:pac_0010 a fg:Paciente,
+        owl:NamedIndividual ;
     rdfs:label "pac-0010" ;
-    fg:activo true ;
-    fg:fechaNacimiento "1996-05-21"^^xsd:date ;
-    fg:identificador "pac-0010"^^xsd:string ;
-    fg:poblacion "Latino"^^xsd:string ;
-    fg:sexo "male"^^xsd:string ;
-    fg:tieneDiagnostico fg:diagnostico_pac-0010_1 ;
-    fg:tieneGenotipo fg:genotipo_pac-0010_1,
-        fg:genotipo_pac-0010_2 ;
-    fg:tienePrescripcion fg:prescripcion_pac-0010_1 .
-
-fg:poblacion a owl:DatatypeProperty ;
-    rdfs:domain fg:Paciente ;
-    rdfs:range xsd:string .
-
-fg:prescribeFarmaco a owl:ObjectProperty ;
-    rdfs:domain fg:Prescripcion ;
-    rdfs:range fg:Farmaco .
-
-fg:prioridadEhr a owl:DatatypeProperty ;
-    rdfs:domain fg:Genotipo ;
-    rdfs:range xsd:string .
-
-fg:servicio a owl:DatatypeProperty ;
-    rdfs:domain fg:Prescripcion ;
-    rdfs:range xsd:string .
-
-fg:sexo a owl:DatatypeProperty ;
-    rdfs:domain fg:Paciente ;
-    rdfs:range xsd:string .
-
-fg:simboloGen a owl:DatatypeProperty ;
-    rdfs:domain fg:Gen ;
-    rdfs:range xsd:string .
-
-fg:tieneDiagnostico a owl:ObjectProperty ;
-    rdfs:domain fg:Paciente ;
-    rdfs:range fg:Diagnostico .
-
-fg:tieneFenotipo a owl:ObjectProperty ;
-    rdfs:domain fg:Genotipo ;
-    rdfs:range fg:Fenotipo .
-
-fg:tieneGenotipo a owl:ObjectProperty ;
-    rdfs:domain fg:Paciente ;
-    rdfs:range fg:Genotipo .
-
-fg:tienePrescripcion a owl:ObjectProperty ;
-    rdfs:domain fg:Paciente ;
-    rdfs:range fg:Prescripcion .
-
-fg:farmaco_RxNorm_10689 a fg:Farmaco ;
-    fg:identificador "RxNorm:10689"^^xsd:string ;
-    fg:nombreFarmaco "tramadol"^^xsd:string .
-
-fg:farmaco_RxNorm_140587 a fg:Farmaco ;
-    fg:identificador "RxNorm:140587"^^xsd:string ;
-    fg:nombreFarmaco "celecoxib"^^xsd:string .
-
-fg:farmaco_RxNorm_2002 a fg:Farmaco ;
-    fg:identificador "RxNorm:2002"^^xsd:string ;
-    fg:nombreFarmaco "carbamazepine"^^xsd:string .
-
-fg:farmaco_RxNorm_2556 a fg:Farmaco ;
-    fg:identificador "RxNorm:2556"^^xsd:string ;
-    fg:nombreFarmaco "citalopram"^^xsd:string .
-
-fg:farmaco_RxNorm_321988 a fg:Farmaco ;
-    fg:identificador "RxNorm:321988"^^xsd:string ;
-    fg:nombreFarmaco "escitalopram"^^xsd:string .
-
-fg:farmaco_RxNorm_41493 a fg:Farmaco ;
-    fg:identificador "RxNorm:41493"^^xsd:string ;
-    fg:nombreFarmaco "meloxicam"^^xsd:string .
-
-fg:fenotipo_CYP2C19_Ultrarapid_Metabolizer a fg:Fenotipo ;
-    fg:fenotipoDeGen fg:gen_HGNC_2621 ;
-    fg:nombreFenotipo "Ultrarapid Metabolizer"^^xsd:string .
-
-fg:fenotipo_CYP2D6_Normal_Metabolizer a fg:Fenotipo ;
-    fg:fenotipoDeGen fg:gen_HGNC_2625 ;
-    fg:nombreFenotipo "Normal Metabolizer"^^xsd:string .
-
-fg:fenotipo_HLA-A_31_01_negative a fg:Fenotipo ;
-    fg:fenotipoDeGen fg:gen_HGNC_4931 ;
-    fg:nombreFenotipo "*31:01 negative"^^xsd:string .
-
-fg:fenotipo_HLA-B_15_02_negative a fg:Fenotipo ;
-    fg:fenotipoDeGen fg:gen_HGNC_4932 ;
-    fg:nombreFenotipo "*15:02 negative"^^xsd:string .
-
-fg:fenotipo_HLA-B_57_01_negative a fg:Fenotipo ;
-    fg:fenotipoDeGen fg:gen_HGNC_4932 ;
-    fg:nombreFenotipo "*57:01 negative"^^xsd:string .
-
-fg:fenotipo_HLA-B_58_01_negative a fg:Fenotipo ;
-    fg:fenotipoDeGen fg:gen_HGNC_4932 ;
-    fg:nombreFenotipo "*58:01 negative"^^xsd:string .
-
-fg:fenotipo_SLCO1B1_Normal_Function a fg:Fenotipo ;
-    fg:fenotipoDeGen fg:gen_HGNC_10959 ;
-    fg:nombreFenotipo "Normal Function"^^xsd:string .
-
-fg:genotipo_pac-0001_1 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_2621 ;
-    fg:diplotipo "*17/*17"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2021-07-03"^^xsd:date ;
-    fg:prioridadEhr "Abnormal/Priority/High Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_CYP2C19_Ultrarapid_Metabolizer .
-
-fg:genotipo_pac-0001_2 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_2623 ;
-    fg:diplotipo "*1/*1"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2021-07-03"^^xsd:date ;
-    fg:prioridadEhr "Normal/Routine/Low Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_CYP2C9_Normal_Metabolizer .
-
-fg:genotipo_pac-0002_1 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_2621 ;
-    fg:diplotipo "*1/*2"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2018-08-23"^^xsd:date ;
-    fg:prioridadEhr "Abnormal/Priority/High Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_CYP2C19_Intermediate_Metabolizer .
-
-fg:genotipo_pac-0003_1 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_2621 ;
-    fg:diplotipo "*1/*1"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2013-12-11"^^xsd:date ;
-    fg:prioridadEhr "Normal/Routine/Low Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_CYP2C19_Normal_Metabolizer .
-
-fg:genotipo_pac-0003_2 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_4931 ;
-    fg:diplotipo "*31:01 negative"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2013-12-11"^^xsd:date ;
-    fg:prioridadEhr "Normal/Routine/Low Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_HLA-A_31_01_negative .
-
-fg:genotipo_pac-0003_3 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_4932 ;
-    fg:diplotipo "*15:02 negative"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2013-12-11"^^xsd:date ;
-    fg:prioridadEhr "Normal/Routine/Low Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_HLA-B_15_02_negative .
-
-fg:genotipo_pac-0003_4 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_4932 ;
-    fg:diplotipo "*57:01 negative"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2013-12-11"^^xsd:date ;
-    fg:prioridadEhr "Normal/Routine/Low Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_HLA-B_57_01_negative .
-
-fg:genotipo_pac-0003_5 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_4932 ;
-    fg:diplotipo "*58:01 negative"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2013-12-11"^^xsd:date ;
-    fg:prioridadEhr "Normal/Routine/Low Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_HLA-B_58_01_negative .
-
-fg:genotipo_pac-0004_1 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_2621 ;
-    fg:diplotipo "*1/*17"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2023-09-28"^^xsd:date ;
-    fg:prioridadEhr "Abnormal/Priority/High Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_CYP2C19_Rapid_Metabolizer .
-
-fg:genotipo_pac-0005_1 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_2621 ;
-    fg:diplotipo "*1/*1"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2020-05-04"^^xsd:date ;
-    fg:prioridadEhr "Normal/Routine/Low Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_CYP2C19_Normal_Metabolizer .
-
-fg:genotipo_pac-0005_2 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_2623 ;
-    fg:diplotipo "*1/*1"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2020-05-04"^^xsd:date ;
-    fg:prioridadEhr "Normal/Routine/Low Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_CYP2C9_Normal_Metabolizer .
-
-fg:genotipo_pac-0006_1 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_2621 ;
-    fg:diplotipo "*1/*17"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2024-06-26"^^xsd:date ;
-    fg:prioridadEhr "Abnormal/Priority/High Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_CYP2C19_Rapid_Metabolizer .
-
-fg:genotipo_pac-0007_1 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_2621 ;
-    fg:diplotipo "*1/*2"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2022-02-06"^^xsd:date ;
-    fg:prioridadEhr "Abnormal/Priority/High Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_CYP2C19_Intermediate_Metabolizer .
-
-fg:genotipo_pac-0008_1 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_2621 ;
-    fg:diplotipo "*2/*17"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2016-03-02"^^xsd:date ;
-    fg:prioridadEhr "Abnormal/Priority/High Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_CYP2C19_Intermediate_Metabolizer .
-
-fg:genotipo_pac-0008_2 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_2623 ;
-    fg:diplotipo "*1/*1"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2016-03-02"^^xsd:date ;
-    fg:prioridadEhr "Normal/Routine/Low Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_CYP2C9_Normal_Metabolizer .
-
-fg:genotipo_pac-0008_3 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_10959 ;
-    fg:diplotipo "*1/*37"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2016-03-02"^^xsd:date ;
-    fg:prioridadEhr "Normal/Routine/Low Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_SLCO1B1_Normal_Function .
-
-fg:genotipo_pac-0009_1 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_2621 ;
-    fg:diplotipo "*1/*1"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2023-09-14"^^xsd:date ;
-    fg:prioridadEhr "Normal/Routine/Low Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_CYP2C19_Normal_Metabolizer .
-
-fg:genotipo_pac-0009_2 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_2625 ;
-    fg:diplotipo "*1/*9"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2023-09-14"^^xsd:date ;
-    fg:prioridadEhr "Normal/Routine/Low Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_CYP2D6_Normal_Metabolizer .
-
-fg:genotipo_pac-0010_1 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_2621 ;
-    fg:diplotipo "*1/*1"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2026-01-30"^^xsd:date ;
-    fg:prioridadEhr "Normal/Routine/Low Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_CYP2C19_Normal_Metabolizer .
-
-fg:genotipo_pac-0010_2 a fg:Genotipo ;
-    fg:analizaGen fg:gen_HGNC_2623 ;
-    fg:diplotipo "*1/*1"^^xsd:string ;
-    fg:estado "final"^^xsd:string ;
-    fg:fechaAnalisis "2026-01-30"^^xsd:date ;
-    fg:prioridadEhr "Normal/Routine/Low Risk"^^xsd:string ;
-    fg:tieneFenotipo fg:fenotipo_CYP2C9_Normal_Metabolizer .
-
-fg:prescripcion_pac-0001_1 a fg:Prescripcion ;
-    fg:dosisFrecuencia "cada 24 horas, ajustada según INR"^^xsd:string ;
-    fg:dosisUnidad "mg"^^xsd:string ;
-    fg:dosisValor 5.0 ;
-    fg:dosisVia "oral"^^xsd:string ;
-    fg:estado "active"^^xsd:string ;
-    fg:fechaInicio "2021-06-16"^^xsd:date ;
-    fg:intencion "order"^^xsd:string ;
-    fg:justificadaPor fg:diagnostico_pac-0001_1 ;
-    fg:prescribeFarmaco fg:farmaco_RxNorm_11289 ;
-    fg:servicio "Cardiología"^^xsd:string .
-
-fg:prescripcion_pac-0002_1 a fg:Prescripcion ;
-    fg:dosisFrecuencia "cada 24 horas"^^xsd:string ;
-    fg:dosisUnidad "mg"^^xsd:string ;
-    fg:dosisValor 30.0 ;
-    fg:dosisVia "oral"^^xsd:string ;
-    fg:estado "active"^^xsd:string ;
-    fg:fechaInicio "2019-02-01"^^xsd:date ;
-    fg:intencion "order"^^xsd:string ;
-    fg:justificadaPor fg:diagnostico_pac-0002_1 ;
-    fg:prescribeFarmaco fg:farmaco_RxNorm_17128 ;
-    fg:servicio "Aparato Digestivo"^^xsd:string .
-
-fg:prescripcion_pac-0003_1 a fg:Prescripcion ;
-    fg:dosisFrecuencia "cada 12 horas"^^xsd:string ;
-    fg:dosisUnidad "mg"^^xsd:string ;
-    fg:dosisValor 200.0 ;
-    fg:dosisVia "oral"^^xsd:string ;
-    fg:estado "active"^^xsd:string ;
-    fg:fechaInicio "2013-12-13"^^xsd:date ;
-    fg:intencion "order"^^xsd:string ;
-    fg:justificadaPor fg:diagnostico_pac-0003_1 ;
-    fg:prescribeFarmaco fg:farmaco_RxNorm_2002 ;
-    fg:servicio "Neurología"^^xsd:string .
-
-fg:prescripcion_pac-0003_2 a fg:Prescripcion ;
-    fg:dosisFrecuencia "cada 24 horas"^^xsd:string ;
-    fg:dosisUnidad "mg"^^xsd:string ;
-    fg:dosisValor 10.0 ;
-    fg:dosisVia "oral"^^xsd:string ;
-    fg:estado "active"^^xsd:string ;
-    fg:fechaInicio "2022-07-17"^^xsd:date ;
-    fg:intencion "order"^^xsd:string ;
-    fg:justificadaPor fg:diagnostico_pac-0003_2 ;
-    fg:prescribeFarmaco fg:farmaco_RxNorm_321988 ;
-    fg:servicio "Psiquiatría"^^xsd:string .
-
-fg:prescripcion_pac-0004_1 a fg:Prescripcion ;
-    fg:dosisFrecuencia "cada 24 horas"^^xsd:string ;
-    fg:dosisUnidad "mg"^^xsd:string ;
-    fg:dosisValor 40.0 ;
-    fg:dosisVia "oral"^^xsd:string ;
-    fg:estado "active"^^xsd:string ;
-    fg:fechaInicio "2023-08-29"^^xsd:date ;
-    fg:intencion "order"^^xsd:string ;
-    fg:justificadaPor fg:diagnostico_pac-0004_1 ;
-    fg:prescribeFarmaco fg:farmaco_RxNorm_40790 ;
-    fg:servicio "Aparato Digestivo"^^xsd:string .
-
-fg:prescripcion_pac-0004_2 a fg:Prescripcion ;
-    fg:dosisFrecuencia "cada 24 horas"^^xsd:string ;
-    fg:dosisUnidad "mg"^^xsd:string ;
-    fg:dosisValor 40.0 ;
-    fg:dosisVia "oral"^^xsd:string ;
-    fg:estado "active"^^xsd:string ;
-    fg:fechaInicio "2025-12-19"^^xsd:date ;
-    fg:intencion "order"^^xsd:string ;
-    fg:justificadaPor fg:diagnostico_pac-0004_2 ;
-    fg:prescribeFarmaco fg:farmaco_RxNorm_36567 ;
-    fg:servicio "Medicina Interna"^^xsd:string .
-
-fg:prescripcion_pac-0005_1 a fg:Prescripcion ;
-    fg:dosisFrecuencia "cada 24 horas, ajustada según INR"^^xsd:string ;
-    fg:dosisUnidad "mg"^^xsd:string ;
-    fg:dosisValor 5.0 ;
-    fg:dosisVia "oral"^^xsd:string ;
-    fg:estado "active"^^xsd:string ;
-    fg:fechaInicio "2020-04-25"^^xsd:date ;
-    fg:intencion "order"^^xsd:string ;
-    fg:justificadaPor fg:diagnostico_pac-0005_1 ;
-    fg:prescribeFarmaco fg:farmaco_RxNorm_11289 ;
-    fg:servicio "Cardiología"^^xsd:string .
-
-fg:prescripcion_pac-0005_2 a fg:Prescripcion ;
-    fg:dosisFrecuencia "cada 24 horas"^^xsd:string ;
-    fg:dosisUnidad "mg"^^xsd:string ;
-    fg:dosisValor 15.0 ;
-    fg:dosisVia "oral"^^xsd:string ;
-    fg:estado "active"^^xsd:string ;
-    fg:fechaInicio "2024-12-18"^^xsd:date ;
-    fg:intencion "order"^^xsd:string ;
-    fg:justificadaPor fg:diagnostico_pac-0005_2 ;
-    fg:prescribeFarmaco fg:farmaco_RxNorm_41493 ;
-    fg:servicio "Reumatología"^^xsd:string .
-
-fg:prescripcion_pac-0006_1 a fg:Prescripcion ;
-    fg:dosisFrecuencia "cada 24 horas"^^xsd:string ;
-    fg:dosisUnidad "mg"^^xsd:string ;
-    fg:dosisValor 30.0 ;
-    fg:dosisVia "oral"^^xsd:string ;
-    fg:estado "on-hold"^^xsd:string ;
-    fg:fechaInicio "2024-10-21"^^xsd:date ;
-    fg:intencion "order"^^xsd:string ;
-    fg:justificadaPor fg:diagnostico_pac-0006_1 ;
-    fg:prescribeFarmaco fg:farmaco_RxNorm_17128 ;
-    fg:servicio "Aparato Digestivo"^^xsd:string .
-
-fg:prescripcion_pac-0007_1 a fg:Prescripcion ;
-    fg:dosisFrecuencia "cada 24 horas"^^xsd:string ;
-    fg:dosisUnidad "mg"^^xsd:string ;
-    fg:dosisValor 20.0 ;
-    fg:dosisVia "oral"^^xsd:string ;
-    fg:estado "active"^^xsd:string ;
-    fg:fechaInicio "2022-01-23"^^xsd:date ;
-    fg:intencion "order"^^xsd:string ;
-    fg:justificadaPor fg:diagnostico_pac-0007_1 ;
-    fg:prescribeFarmaco fg:farmaco_RxNorm_2556 ;
-    fg:servicio "Psiquiatría"^^xsd:string .
-
-fg:prescripcion_pac-0008_1 a fg:Prescripcion ;
-    fg:dosisFrecuencia "cada 24 horas"^^xsd:string ;
-    fg:dosisUnidad "mg"^^xsd:string ;
-    fg:dosisValor 40.0 ;
-    fg:dosisVia "oral"^^xsd:string ;
-    fg:estado "active"^^xsd:string ;
-    fg:fechaInicio "2021-02-16"^^xsd:date ;
-    fg:intencion "order"^^xsd:string ;
-    fg:justificadaPor fg:diagnostico_pac-0008_1 ;
-    fg:prescribeFarmaco fg:farmaco_RxNorm_40790 ;
-    fg:servicio "Aparato Digestivo"^^xsd:string .
-
-fg:prescripcion_pac-0008_2 a fg:Prescripcion ;
-    fg:dosisFrecuencia "cada 24 horas"^^xsd:string ;
-    fg:dosisUnidad "mg"^^xsd:string ;
-    fg:dosisValor 200.0 ;
-    fg:dosisVia "oral"^^xsd:string ;
-    fg:estado "active"^^xsd:string ;
-    fg:fechaInicio "2017-02-08"^^xsd:date ;
-    fg:intencion "order"^^xsd:string ;
-    fg:justificadaPor fg:diagnostico_pac-0008_2 ;
-    fg:prescribeFarmaco fg:farmaco_RxNorm_140587 ;
-    fg:servicio "Reumatología"^^xsd:string .
-
-fg:prescripcion_pac-0008_3 a fg:Prescripcion ;
-    fg:dosisFrecuencia "cada 24 horas"^^xsd:string ;
-    fg:dosisUnidad "mg"^^xsd:string ;
-    fg:dosisValor 40.0 ;
-    fg:dosisVia "oral"^^xsd:string ;
-    fg:estado "active"^^xsd:string ;
-    fg:fechaInicio "2026-05-05"^^xsd:date ;
-    fg:intencion "order"^^xsd:string ;
-    fg:justificadaPor fg:diagnostico_pac-0008_3 ;
-    fg:prescribeFarmaco fg:farmaco_RxNorm_36567 ;
-    fg:servicio "Medicina Interna"^^xsd:string .
-
-fg:prescripcion_pac-0009_1 a fg:Prescripcion ;
-    fg:dosisFrecuencia "cada 8 horas"^^xsd:string ;
-    fg:dosisUnidad "mg"^^xsd:string ;
-    fg:dosisValor 50.0 ;
-    fg:dosisVia "oral"^^xsd:string ;
-    fg:estado "active"^^xsd:string ;
-    fg:fechaInicio "2026-10-16"^^xsd:date ;
-    fg:intencion "order"^^xsd:string ;
-    fg:justificadaPor fg:diagnostico_pac-0009_1 ;
-    fg:prescribeFarmaco fg:farmaco_RxNorm_10689 ;
-    fg:servicio "Cirugía General"^^xsd:string .
-
-fg:prescripcion_pac-0009_2 a fg:Prescripcion ;
-    fg:dosisFrecuencia "cada 24 horas"^^xsd:string ;
-    fg:dosisUnidad "mg"^^xsd:string ;
-    fg:dosisValor 40.0 ;
-    fg:dosisVia "oral"^^xsd:string ;
-    fg:estado "active"^^xsd:string ;
-    fg:fechaInicio "2023-08-27"^^xsd:date ;
-    fg:intencion "order"^^xsd:string ;
-    fg:justificadaPor fg:diagnostico_pac-0009_2 ;
-    fg:prescribeFarmaco fg:farmaco_RxNorm_40790 ;
-    fg:servicio "Aparato Digestivo"^^xsd:string .
-
-fg:prescripcion_pac-0010_1 a fg:Prescripcion ;
-    fg:dosisFrecuencia "cada 24 horas, ajustada según INR"^^xsd:string ;
-    fg:dosisUnidad "mg"^^xsd:string ;
-    fg:dosisValor 5.0 ;
-    fg:dosisVia "oral"^^xsd:string ;
-    fg:estado "completed"^^xsd:string ;
-    fg:fechaInicio "2026-06-01"^^xsd:date ;
-    fg:intencion "order"^^xsd:string ;
-    fg:justificadaPor fg:diagnostico_pac-0010_1 ;
-    fg:prescribeFarmaco fg:farmaco_RxNorm_11289 ;
-    fg:servicio "Medicina Interna"^^xsd:string .
-
-fg:diagnostico_pac-0001_1 a fg:Diagnostico ;
-    fg:codigoCie10 "I48"^^xsd:string ;
-    fg:codigoSnomed "49436004"^^xsd:string ;
-    fg:estadoClinico "active"^^xsd:string ;
-    fg:fechaInicio "2021-06-07"^^xsd:date ;
-    fg:nombreDiagnostico "Fibrilación auricular"^^xsd:string ;
-    rdfs:seeAlso snomed:49436004 .
-
-fg:diagnostico_pac-0002_1 a fg:Diagnostico ;
-    fg:codigoCie10 "K21"^^xsd:string ;
-    fg:codigoSnomed "235595009"^^xsd:string ;
-    fg:estadoClinico "active"^^xsd:string ;
-    fg:fechaInicio "2019-01-22"^^xsd:date ;
-    fg:nombreDiagnostico "Enfermedad por reflujo gastroesofágico"^^xsd:string ;
-    rdfs:seeAlso snomed:235595009 .
-
-fg:diagnostico_pac-0003_1 a fg:Diagnostico ;
-    fg:codigoCie10 "G40"^^xsd:string ;
-    fg:codigoSnomed "84757009"^^xsd:string ;
-    fg:estadoClinico "active"^^xsd:string ;
-    fg:fechaInicio "2013-12-09"^^xsd:date ;
-    fg:nombreDiagnostico "Epilepsia"^^xsd:string ;
-    rdfs:seeAlso snomed:84757009 .
-
-fg:diagnostico_pac-0003_2 a fg:Diagnostico ;
-    fg:codigoCie10 "F32"^^xsd:string ;
-    fg:codigoSnomed "370143000"^^xsd:string ;
-    fg:estadoClinico "active"^^xsd:string ;
-    fg:fechaInicio "2022-07-06"^^xsd:date ;
-    fg:nombreDiagnostico "Trastorno depresivo mayor"^^xsd:string ;
-    rdfs:seeAlso snomed:370143000 .
-
-fg:diagnostico_pac-0004_1 a fg:Diagnostico ;
-    fg:codigoCie10 "K21"^^xsd:string ;
-    fg:codigoSnomed "235595009"^^xsd:string ;
-    fg:estadoClinico "active"^^xsd:string ;
-    fg:fechaInicio "2023-08-22"^^xsd:date ;
-    fg:nombreDiagnostico "Enfermedad por reflujo gastroesofágico"^^xsd:string ;
-    rdfs:seeAlso snomed:235595009 .
-
-fg:diagnostico_pac-0004_2 a fg:Diagnostico ;
-    fg:codigoCie10 "E78.0"^^xsd:string ;
-    fg:codigoSnomed "13644009"^^xsd:string ;
-    fg:estadoClinico "active"^^xsd:string ;
-    fg:fechaInicio "2025-12-16"^^xsd:date ;
-    fg:nombreDiagnostico "Hipercolesterolemia"^^xsd:string ;
-    rdfs:seeAlso snomed:13644009 .
-
-fg:diagnostico_pac-0005_1 a fg:Diagnostico ;
-    fg:codigoCie10 "I48"^^xsd:string ;
-    fg:codigoSnomed "49436004"^^xsd:string ;
-    fg:estadoClinico "active"^^xsd:string ;
-    fg:fechaInicio "2020-04-18"^^xsd:date ;
-    fg:nombreDiagnostico "Fibrilación auricular"^^xsd:string ;
-    rdfs:seeAlso snomed:49436004 .
-
-fg:diagnostico_pac-0005_2 a fg:Diagnostico ;
-    fg:codigoCie10 "M19.9"^^xsd:string ;
-    fg:codigoSnomed "396275006"^^xsd:string ;
-    fg:estadoClinico "active"^^xsd:string ;
-    fg:fechaInicio "2024-12-10"^^xsd:date ;
-    fg:nombreDiagnostico "Artrosis (osteoartritis)"^^xsd:string ;
-    rdfs:seeAlso snomed:396275006 .
-
-fg:diagnostico_pac-0006_1 a fg:Diagnostico ;
-    fg:codigoCie10 "K21"^^xsd:string ;
-    fg:codigoSnomed "235595009"^^xsd:string ;
-    fg:estadoClinico "active"^^xsd:string ;
-    fg:fechaInicio "2024-10-16"^^xsd:date ;
-    fg:nombreDiagnostico "Enfermedad por reflujo gastroesofágico"^^xsd:string ;
-    rdfs:seeAlso snomed:235595009 .
-
-fg:diagnostico_pac-0007_1 a fg:Diagnostico ;
-    fg:codigoCie10 "F32"^^xsd:string ;
-    fg:codigoSnomed "370143000"^^xsd:string ;
-    fg:estadoClinico "active"^^xsd:string ;
-    fg:fechaInicio "2022-01-12"^^xsd:date ;
-    fg:nombreDiagnostico "Trastorno depresivo mayor"^^xsd:string ;
-    rdfs:seeAlso snomed:370143000 .
-
-fg:diagnostico_pac-0008_1 a fg:Diagnostico ;
-    fg:codigoCie10 "K21"^^xsd:string ;
-    fg:codigoSnomed "235595009"^^xsd:string ;
-    fg:estadoClinico "active"^^xsd:string ;
-    fg:fechaInicio "2021-02-10"^^xsd:date ;
-    fg:nombreDiagnostico "Enfermedad por reflujo gastroesofágico"^^xsd:string ;
-    rdfs:seeAlso snomed:235595009 .
-
-fg:diagnostico_pac-0008_2 a fg:Diagnostico ;
-    fg:codigoCie10 "M19.9"^^xsd:string ;
-    fg:codigoSnomed "396275006"^^xsd:string ;
-    fg:estadoClinico "active"^^xsd:string ;
-    fg:fechaInicio "2017-02-01"^^xsd:date ;
-    fg:nombreDiagnostico "Artrosis (osteoartritis)"^^xsd:string ;
-    rdfs:seeAlso snomed:396275006 .
-
-fg:diagnostico_pac-0008_3 a fg:Diagnostico ;
-    fg:codigoCie10 "E78.0"^^xsd:string ;
-    fg:codigoSnomed "13644009"^^xsd:string ;
-    fg:estadoClinico "active"^^xsd:string ;
-    fg:fechaInicio "2026-04-23"^^xsd:date ;
-    fg:nombreDiagnostico "Hipercolesterolemia"^^xsd:string ;
-    rdfs:seeAlso snomed:13644009 .
-
-fg:diagnostico_pac-0009_1 a fg:Diagnostico ;
-    fg:codigoCie10 "R52.0"^^xsd:string ;
-    fg:codigoSnomed "213299007"^^xsd:string ;
-    fg:estadoClinico "active"^^xsd:string ;
-    fg:fechaInicio "2026-10-08"^^xsd:date ;
-    fg:nombreDiagnostico "Dolor agudo postoperatorio"^^xsd:string ;
-    rdfs:seeAlso snomed:213299007 .
-
-fg:diagnostico_pac-0009_2 a fg:Diagnostico ;
-    fg:codigoCie10 "K21"^^xsd:string ;
-    fg:codigoSnomed "235595009"^^xsd:string ;
-    fg:estadoClinico "active"^^xsd:string ;
-    fg:fechaInicio "2023-08-13"^^xsd:date ;
-    fg:nombreDiagnostico "Enfermedad por reflujo gastroesofágico"^^xsd:string ;
-    rdfs:seeAlso snomed:235595009 .
-
-fg:diagnostico_pac-0010_1 a fg:Diagnostico ;
-    fg:codigoCie10 "I80.2"^^xsd:string ;
-    fg:codigoSnomed "128053003"^^xsd:string ;
-    fg:estadoClinico "resolved"^^xsd:string ;
-    fg:fechaInicio "2026-06-01"^^xsd:date ;
-    fg:nombreDiagnostico "Trombosis venosa profunda"^^xsd:string ;
-    rdfs:seeAlso snomed:128053003 .
-
-fg:farmaco_RxNorm_17128 a fg:Farmaco ;
-    fg:identificador "RxNorm:17128"^^xsd:string ;
-    fg:nombreFarmaco "lansoprazole"^^xsd:string .
-
-fg:farmaco_RxNorm_36567 a fg:Farmaco ;
-    fg:identificador "RxNorm:36567"^^xsd:string ;
-    fg:nombreFarmaco "simvastatin"^^xsd:string .
-
-fg:fenotipo_CYP2C19_Rapid_Metabolizer a fg:Fenotipo ;
-    fg:fenotipoDeGen fg:gen_HGNC_2621 ;
-    fg:nombreFenotipo "Rapid Metabolizer"^^xsd:string .
-
-fg:gen_HGNC_10959 a fg:Gen ;
-    fg:identificador "HGNC:10959"^^xsd:string ;
-    fg:simboloGen "SLCO1B1"^^xsd:string .
-
-fg:gen_HGNC_2625 a fg:Gen ;
-    fg:identificador "HGNC:2625"^^xsd:string ;
-    fg:simboloGen "CYP2D6"^^xsd:string .
-
-fg:gen_HGNC_4931 a fg:Gen ;
-    fg:identificador "HGNC:4931"^^xsd:string ;
-    fg:simboloGen "HLA-A"^^xsd:string .
-
-fg:farmaco_RxNorm_11289 a fg:Farmaco ;
-    fg:identificador "RxNorm:11289"^^xsd:string ;
-    fg:nombreFarmaco "warfarin"^^xsd:string .
-
-fg:farmaco_RxNorm_40790 a fg:Farmaco ;
-    fg:identificador "RxNorm:40790"^^xsd:string ;
-    fg:nombreFarmaco "pantoprazole"^^xsd:string .
-
-fg:fenotipo_CYP2C19_Intermediate_Metabolizer a fg:Fenotipo ;
-    fg:fenotipoDeGen fg:gen_HGNC_2621 ;
-    fg:nombreFenotipo "Intermediate Metabolizer"^^xsd:string .
-
-fg:fenotipo_CYP2C19_Normal_Metabolizer a fg:Fenotipo ;
-    fg:fenotipoDeGen fg:gen_HGNC_2621 ;
-    fg:nombreFenotipo "Normal Metabolizer"^^xsd:string .
-
-fg:fenotipo_CYP2C9_Normal_Metabolizer a fg:Fenotipo ;
-    fg:fenotipoDeGen fg:gen_HGNC_2623 ;
-    fg:nombreFenotipo "Normal Metabolizer"^^xsd:string .
-
-fg:gen_HGNC_2623 a fg:Gen ;
-    fg:identificador "HGNC:2623"^^xsd:string ;
-    fg:simboloGen "CYP2C9"^^xsd:string .
-
-fg:gen_HGNC_4932 a fg:Gen ;
-    fg:identificador "HGNC:4932"^^xsd:string ;
-    fg:simboloGen "HLA-B"^^xsd:string .
-
-fg:Gen a owl:Class ;
-    rdfs:comment "Farmacogén identificado por su código HGNC."@es .
-
-fg:Farmaco a owl:Class ;
-    rdfs:comment "Principio activo identificado por su código RxNorm."@es .
-
-fg:Fenotipo a owl:Class ;
-    rdfs:comment "Fenotipo farmacogenético de CPIC para un gen."@es .
-
-fg:gen_HGNC_2621 a fg:Gen ;
-    fg:identificador "HGNC:2621"^^xsd:string ;
-    fg:simboloGen "CYP2C19"^^xsd:string .
-
-fg:Paciente a owl:Class ;
-    rdfs:comment "Paciente del hospital (recurso Patient de HL7 FHIR R4)."@es .
-
-fg:Diagnostico a owl:Class ;
-    rdfs:comment "Diagnóstico de un paciente (recurso Condition de HL7 FHIR R4)."@es .
-
-fg:Prescripcion a owl:Class ;
-    rdfs:comment "Orden médica (recurso MedicationRequest de HL7 FHIR R4)."@es .
-
-fg:Genotipo a owl:Class ;
-    rdfs:comment "Resultado farmacogenético (recurso Observation de HL7 FHIR R4)."@es .
+    fg:tieneDiagnostico fg:diag_128053003 ;
+    fg:tieneFenotipo fg:CYP2C19_Normal_Metabolizer,
+        fg:CYP2C9_Normal_Metabolizer ;
+    fg:tienePrescripcion fg:presc_pac0010_warfarin .
+
+fg:presc_pac0001_warfarin a fg:Prescripcion,
+        owl:NamedIndividual ;
+    fg:estadoPrescripcion "active" ;
+    fg:justificadaPor fg:diag_49436004 ;
+    fg:paraPaciente fg:pac_0001 ;
+    fg:prescribeFarmaco fg:warfarin .
+
+fg:presc_pac0002_lansoprazole a fg:Prescripcion,
+        owl:NamedIndividual ;
+    fg:estadoPrescripcion "active" ;
+    fg:justificadaPor fg:diag_235595009 ;
+    fg:paraPaciente fg:pac_0002 ;
+    fg:prescribeFarmaco fg:lansoprazole .
+
+fg:presc_pac0003_carbamazepine a fg:Prescripcion,
+        owl:NamedIndividual ;
+    fg:estadoPrescripcion "active" ;
+    fg:justificadaPor fg:diag_84757009 ;
+    fg:paraPaciente fg:pac_0003 ;
+    fg:prescribeFarmaco fg:carbamazepine .
+
+fg:presc_pac0003_escitalopram a fg:Prescripcion,
+        owl:NamedIndividual ;
+    fg:estadoPrescripcion "active" ;
+    fg:justificadaPor fg:diag_370143000 ;
+    fg:paraPaciente fg:pac_0003 ;
+    fg:prescribeFarmaco fg:escitalopram .
+
+fg:presc_pac0004_pantoprazole a fg:Prescripcion,
+        owl:NamedIndividual ;
+    fg:estadoPrescripcion "active" ;
+    fg:justificadaPor fg:diag_235595009 ;
+    fg:paraPaciente fg:pac_0004 ;
+    fg:prescribeFarmaco fg:pantoprazole .
+
+fg:presc_pac0004_simvastatin a fg:Prescripcion,
+        owl:NamedIndividual ;
+    fg:estadoPrescripcion "active" ;
+    fg:justificadaPor fg:diag_13644009 ;
+    fg:paraPaciente fg:pac_0004 ;
+    fg:prescribeFarmaco fg:simvastatin .
+
+fg:presc_pac0005_meloxicam a fg:Prescripcion,
+        owl:NamedIndividual ;
+    fg:estadoPrescripcion "active" ;
+    fg:justificadaPor fg:diag_396275006 ;
+    fg:paraPaciente fg:pac_0005 ;
+    fg:prescribeFarmaco fg:meloxicam .
+
+fg:presc_pac0005_warfarin a fg:Prescripcion,
+        owl:NamedIndividual ;
+    fg:estadoPrescripcion "active" ;
+    fg:justificadaPor fg:diag_49436004 ;
+    fg:paraPaciente fg:pac_0005 ;
+    fg:prescribeFarmaco fg:warfarin .
+
+fg:presc_pac0006_lansoprazole a fg:Prescripcion,
+        owl:NamedIndividual ;
+    fg:estadoPrescripcion "on-hold" ;
+    fg:justificadaPor fg:diag_235595009 ;
+    fg:paraPaciente fg:pac_0006 ;
+    fg:prescribeFarmaco fg:lansoprazole .
+
+fg:presc_pac0007_citalopram a fg:Prescripcion,
+        owl:NamedIndividual ;
+    fg:estadoPrescripcion "active" ;
+    fg:justificadaPor fg:diag_370143000 ;
+    fg:paraPaciente fg:pac_0007 ;
+    fg:prescribeFarmaco fg:citalopram .
+
+fg:presc_pac0008_celecoxib a fg:Prescripcion,
+        owl:NamedIndividual ;
+    fg:estadoPrescripcion "active" ;
+    fg:justificadaPor fg:diag_396275006 ;
+    fg:paraPaciente fg:pac_0008 ;
+    fg:prescribeFarmaco fg:celecoxib .
+
+fg:presc_pac0008_pantoprazole a fg:Prescripcion,
+        owl:NamedIndividual ;
+    fg:estadoPrescripcion "active" ;
+    fg:justificadaPor fg:diag_235595009 ;
+    fg:paraPaciente fg:pac_0008 ;
+    fg:prescribeFarmaco fg:pantoprazole .
+
+fg:presc_pac0008_simvastatin a fg:Prescripcion,
+        owl:NamedIndividual ;
+    fg:estadoPrescripcion "active" ;
+    fg:justificadaPor fg:diag_13644009 ;
+    fg:paraPaciente fg:pac_0008 ;
+    fg:prescribeFarmaco fg:simvastatin .
+
+fg:presc_pac0009_pantoprazole a fg:Prescripcion,
+        owl:NamedIndividual ;
+    fg:estadoPrescripcion "active" ;
+    fg:justificadaPor fg:diag_235595009 ;
+    fg:paraPaciente fg:pac_0009 ;
+    fg:prescribeFarmaco fg:pantoprazole .
+
+fg:presc_pac0009_tramadol a fg:Prescripcion,
+        owl:NamedIndividual ;
+    fg:estadoPrescripcion "active" ;
+    fg:justificadaPor fg:diag_213299007 ;
+    fg:paraPaciente fg:pac_0009 ;
+    fg:prescribeFarmaco fg:tramadol .
+
+fg:presc_pac0010_warfarin a fg:Prescripcion,
+        owl:NamedIndividual ;
+    fg:estadoPrescripcion "completed" ;
+    fg:justificadaPor fg:diag_128053003 ;
+    fg:paraPaciente fg:pac_0010 ;
+    fg:prescribeFarmaco fg:warfarin .
+
+fg:tramadol a fg:Farmaco,
+        owl:NamedIndividual ;
+    fg:codigoRxNorm "RxNorm:10689" .
+
+fg:CYP2C19_Rapid_Metabolizer a fg:Fenotipo,
+        fg:FenotipoRiesgo,
+        owl:NamedIndividual ;
+    rdfs:label "CYP2C19 Rapid Metabolizer" ;
+    fg:prioridadEHR "Abnormal/Priority/High Risk" .
+
+fg:diag_128053003 a fg:Diagnostico,
+        owl:NamedIndividual ;
+    rdfs:label "Trombosis venosa profunda" ;
+    fg:codigoSNOMED "128053003" .
+
+fg:diag_213299007 a fg:Diagnostico,
+        owl:NamedIndividual ;
+    rdfs:label "Dolor agudo postoperatorio" ;
+    fg:codigoSNOMED "213299007" .
+
+fg:diag_84757009 a fg:Diagnostico,
+        owl:NamedIndividual ;
+    rdfs:label "Epilepsia" ;
+    fg:codigoSNOMED "84757009" .
+
+fg:lansoprazole a fg:Farmaco,
+        owl:NamedIndividual ;
+    fg:codigoRxNorm "RxNorm:17128" .
+
+fg:pac_0003 a fg:Paciente,
+        owl:NamedIndividual ;
+    rdfs:label "pac-0003" ;
+    fg:tieneDiagnostico fg:diag_370143000,
+        fg:diag_84757009 ;
+    fg:tieneFenotipo fg:CYP2C19_Normal_Metabolizer,
+        fg:HLA-A_31_01_negative,
+        fg:HLA-B_15_02_negative,
+        fg:HLA-B_57_01_negative,
+        fg:HLA-B_58_01_negative ;
+    fg:tienePrescripcion fg:presc_pac0003_carbamazepine,
+        fg:presc_pac0003_escitalopram .
+
+fg:pac_0004 a fg:Paciente,
+        owl:NamedIndividual ;
+    rdfs:label "pac-0004" ;
+    fg:tieneDiagnostico fg:diag_13644009,
+        fg:diag_235595009 ;
+    fg:tieneFenotipo fg:CYP2C19_Rapid_Metabolizer ;
+    fg:tienePrescripcion fg:presc_pac0004_pantoprazole,
+        fg:presc_pac0004_simvastatin .
+
+fg:pac_0005 a fg:Paciente,
+        owl:NamedIndividual ;
+    rdfs:label "pac-0005" ;
+    fg:tieneDiagnostico fg:diag_396275006,
+        fg:diag_49436004 ;
+    fg:tieneFenotipo fg:CYP2C19_Normal_Metabolizer,
+        fg:CYP2C9_Normal_Metabolizer ;
+    fg:tienePrescripcion fg:presc_pac0005_meloxicam,
+        fg:presc_pac0005_warfarin .
+
+fg:pac_0009 a fg:Paciente,
+        owl:NamedIndividual ;
+    rdfs:label "pac-0009" ;
+    fg:tieneDiagnostico fg:diag_213299007,
+        fg:diag_235595009 ;
+    fg:tieneFenotipo fg:CYP2C19_Normal_Metabolizer,
+        fg:CYP2D6_Normal_Metabolizer ;
+    fg:tienePrescripcion fg:presc_pac0009_pantoprazole,
+        fg:presc_pac0009_tramadol .
+
+fg:simvastatin a fg:Farmaco,
+        owl:NamedIndividual ;
+    fg:codigoRxNorm "RxNorm:36567" .
+
+fg:CYP2C19_Intermediate_Metabolizer a fg:Fenotipo,
+        fg:FenotipoRiesgo,
+        owl:NamedIndividual ;
+    rdfs:label "CYP2C19 Intermediate Metabolizer" ;
+    fg:prioridadEHR "Abnormal/Priority/High Risk" .
+
+fg:pac_0008 a fg:Paciente,
+        owl:NamedIndividual ;
+    rdfs:label "pac-0008" ;
+    fg:tieneDiagnostico fg:diag_13644009,
+        fg:diag_235595009,
+        fg:diag_396275006 ;
+    fg:tieneFenotipo fg:CYP2C19_Intermediate_Metabolizer,
+        fg:CYP2C9_Normal_Metabolizer,
+        fg:SLCO1B1_Normal_Function ;
+    fg:tienePrescripcion fg:presc_pac0008_celecoxib,
+        fg:presc_pac0008_pantoprazole,
+        fg:presc_pac0008_simvastatin .
+
+fg:pantoprazole a fg:Farmaco,
+        owl:NamedIndividual ;
+    fg:codigoRxNorm "RxNorm:40790" .
+
+fg:warfarin a fg:Farmaco,
+        owl:NamedIndividual ;
+    fg:codigoRxNorm "RxNorm:11289" .
+
+fg:CYP2C19_Normal_Metabolizer a fg:Fenotipo,
+        owl:NamedIndividual ;
+    rdfs:label "CYP2C19 Normal Metabolizer" ;
+    fg:prioridadEHR "Normal/Routine/Low Risk" .
+
+fg:CYP2C9_Normal_Metabolizer a fg:Fenotipo,
+        owl:NamedIndividual ;
+    rdfs:label "CYP2C9 Normal Metabolizer" ;
+    fg:prioridadEHR "Normal/Routine/Low Risk" .
+
+fg:diag_13644009 a fg:Diagnostico,
+        owl:NamedIndividual ;
+    rdfs:label "Hipercolesterolemia" ;
+    fg:codigoSNOMED "13644009" .
+
+fg:diag_370143000 a fg:Diagnostico,
+        owl:NamedIndividual ;
+    rdfs:label "Trastorno depresivo mayor" ;
+    fg:codigoSNOMED "370143000" .
+
+fg:diag_396275006 a fg:Diagnostico,
+        owl:NamedIndividual ;
+    rdfs:label "Artrosis (osteoartritis)" ;
+    fg:codigoSNOMED "396275006" .
+
+fg:diag_49436004 a fg:Diagnostico,
+        owl:NamedIndividual ;
+    rdfs:label "Fibrilación auricular" ;
+    fg:codigoSNOMED "49436004" .
+
+fg:diag_235595009 a fg:Diagnostico,
+        owl:NamedIndividual ;
+    rdfs:label "Enfermedad por reflujo gastroesofágico" ;
+    fg:codigoSNOMED "235595009" .
 
