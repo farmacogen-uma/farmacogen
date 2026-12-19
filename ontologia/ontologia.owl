@@ -92,6 +92,11 @@
         <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
     </owl:DatatypeProperty>
 
+    <owl:DatatypeProperty rdf:about="http://farmacogen.uma.es/ontologia#funcionAlelo">
+        <rdfs:domain rdf:resource="http://farmacogen.uma.es/ontologia#Alelo"/>
+        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    </owl:DatatypeProperty>
+
     <!-- Classes -->
 
     <owl:Class rdf:about="http://farmacogen.uma.es/ontologia#Paciente"/>
@@ -158,16 +163,19 @@
         <codigoHGNC>HGNC:2621</codigoHGNC>
         <tieneAlelo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_star2"/>
         <tieneAlelo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_star1"/>
+        <tieneAlelo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_star17"/>
     </owl:NamedIndividual>
 
     <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#CYP2C19_star2">
         <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Alelo"/>
+        <funcionAlelo>No function</funcionAlelo>
         <determinaFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_Poor_Metabolizer"/>
         <determinaFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_Intermediate_Metabolizer"/>
     </owl:NamedIndividual>
 
     <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#CYP2C19_star1">
         <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Alelo"/>
+        <funcionAlelo>Normal function</funcionAlelo>
         <determinaFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_Normal_Metabolizer"/>
     </owl:NamedIndividual>
 
@@ -208,6 +216,9 @@
         <tieneDiagnostico rdf:resource="http://farmacogen.uma.es/ontologia#diag_IAM_22298006"/>
         <tieneFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_Intermediate_Metabolizer"/>
         <tienePrescripcion rdf:resource="http://farmacogen.uma.es/ontologia#presc_pac0470_clopidogrel"/>
+        <tieneDiagnostico rdf:resource="http://farmacogen.uma.es/ontologia#diag_Hipercolesterolemia_13644009"/>
+        <tieneFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#SLCO1B1_Decreased_Function"/>
+        <tienePrescripcion rdf:resource="http://farmacogen.uma.es/ontologia#presc_pac0470_simvastatin"/>
     </owl:NamedIndividual>
 
     <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#presc_pac0470_clopidogrel">
@@ -243,5 +254,234 @@
         <prescribeFarmaco rdf:resource="http://farmacogen.uma.es/ontologia#clopidogrel"/>
         <justificadaPor rdf:resource="http://farmacogen.uma.es/ontologia#diag_IAM_22298006"/>
         <estadoPrescripcion>active</estadoPrescripcion>
+    </owl:NamedIndividual>
+
+    <!-- Individuals añadidos en la Tarea 49 (datos reales de Atlas, CPIC y HGNC) -->
+
+    <!-- Gen -->
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#SLCO1B1">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Gen"/>
+        <codigoHGNC>HGNC:10959</codigoHGNC>
+        <tieneAlelo rdf:resource="http://farmacogen.uma.es/ontologia#SLCO1B1_star1"/>
+        <tieneAlelo rdf:resource="http://farmacogen.uma.es/ontologia#SLCO1B1_star5"/>
+        <tieneAlelo rdf:resource="http://farmacogen.uma.es/ontologia#SLCO1B1_star15"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#CYP2C9">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Gen"/>
+        <codigoHGNC>HGNC:2623</codigoHGNC>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#CYP2D6">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Gen"/>
+        <codigoHGNC>HGNC:2625</codigoHGNC>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#CYP3A5">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Gen"/>
+        <codigoHGNC>HGNC:2638</codigoHGNC>
+    </owl:NamedIndividual>
+
+    <!-- Alelo -->
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#CYP2C19_star17">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Alelo"/>
+        <funcionAlelo>Increased function</funcionAlelo>
+        <determinaFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_Rapid_Metabolizer"/>
+        <determinaFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_Ultrarapid_Metabolizer"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#SLCO1B1_star1">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Alelo"/>
+        <funcionAlelo>Normal function</funcionAlelo>
+        <determinaFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#SLCO1B1_Normal_Function"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#SLCO1B1_star5">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Alelo"/>
+        <funcionAlelo>No function</funcionAlelo>
+        <determinaFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#SLCO1B1_Decreased_Function"/>
+        <determinaFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#SLCO1B1_Poor_Function"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#SLCO1B1_star15">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Alelo"/>
+        <funcionAlelo>No function</funcionAlelo>
+        <determinaFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#SLCO1B1_Decreased_Function"/>
+        <determinaFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#SLCO1B1_Poor_Function"/>
+    </owl:NamedIndividual>
+
+    <!-- Fenotipo -->
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#CYP2C19_Rapid_Metabolizer">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#FenotipoRiesgo"/>
+        <prioridadEHR>Abnormal/Priority/High Risk</prioridadEHR>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#CYP2C19_Ultrarapid_Metabolizer">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#FenotipoRiesgo"/>
+        <prioridadEHR>Abnormal/Priority/High Risk</prioridadEHR>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#SLCO1B1_Normal_Function">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Fenotipo"/>
+        <prioridadEHR>Normal/Routine/Low Risk</prioridadEHR>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#SLCO1B1_Decreased_Function">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#FenotipoRiesgo"/>
+        <prioridadEHR>Abnormal/Priority/High Risk</prioridadEHR>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#SLCO1B1_Poor_Function">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#FenotipoRiesgo"/>
+        <prioridadEHR>Abnormal/Priority/High Risk</prioridadEHR>
+    </owl:NamedIndividual>
+
+    <!-- Farmaco -->
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#citalopram">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Farmaco"/>
+        <codigoRxNorm>RxNorm:2556</codigoRxNorm>
+        <tieneRecomendacion rdf:resource="http://farmacogen.uma.es/ontologia#Rec_Citalopram_Evitar"/>
+        <tieneRecomendacion rdf:resource="http://farmacogen.uma.es/ontologia#Rec_Citalopram_Estandar"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#escitalopram">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Farmaco"/>
+        <codigoRxNorm>RxNorm:321988</codigoRxNorm>
+        <tieneRecomendacion rdf:resource="http://farmacogen.uma.es/ontologia#Rec_Escitalopram_Evitar"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#simvastatin">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Farmaco"/>
+        <codigoRxNorm>RxNorm:36567</codigoRxNorm>
+        <tieneRecomendacion rdf:resource="http://farmacogen.uma.es/ontologia#Rec_Simvastatin_Evitar"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#pantoprazole">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Farmaco"/>
+        <codigoRxNorm>RxNorm:40790</codigoRxNorm>
+        <tieneRecomendacion rdf:resource="http://farmacogen.uma.es/ontologia#Rec_Pantoprazole_Aumentar"/>
+    </owl:NamedIndividual>
+
+    <!-- Recomendacion -->
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#Rec_Citalopram_Evitar">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#RecEvitar"/>
+        <aplicaAFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_Ultrarapid_Metabolizer"/>
+        <aplicaAFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_Poor_Metabolizer"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#Rec_Escitalopram_Evitar">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#RecEvitar"/>
+        <aplicaAFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_Ultrarapid_Metabolizer"/>
+        <aplicaAFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_Poor_Metabolizer"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#Rec_Simvastatin_Evitar">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#RecEvitar"/>
+        <aplicaAFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#SLCO1B1_Decreased_Function"/>
+        <aplicaAFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#SLCO1B1_Poor_Function"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#Rec_Pantoprazole_Aumentar">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Recomendacion"/>
+        <aplicaAFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_Ultrarapid_Metabolizer"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#Rec_Citalopram_Estandar">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Recomendacion"/>
+        <aplicaAFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_Normal_Metabolizer"/>
+    </owl:NamedIndividual>
+
+    <!-- Diagnostico -->
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#diag_Hipercolesterolemia_13644009">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Diagnostico"/>
+        <codigoSNOMED>13644009</codigoSNOMED>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#diag_TDM_370143000">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Diagnostico"/>
+        <codigoSNOMED>370143000</codigoSNOMED>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#diag_ERGE_235595009">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Diagnostico"/>
+        <codigoSNOMED>235595009</codigoSNOMED>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#diag_Artrosis_396275006">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Diagnostico"/>
+        <codigoSNOMED>396275006</codigoSNOMED>
+    </owl:NamedIndividual>
+
+    <!-- Paciente y Prescripcion -->
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#pac_0870">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Paciente"/>
+        <tieneDiagnostico rdf:resource="http://farmacogen.uma.es/ontologia#diag_TDM_370143000"/>
+        <tieneDiagnostico rdf:resource="http://farmacogen.uma.es/ontologia#diag_ERGE_235595009"/>
+        <tieneFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_Ultrarapid_Metabolizer"/>
+        <tienePrescripcion rdf:resource="http://farmacogen.uma.es/ontologia#presc_pac0870_escitalopram"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#presc_pac0870_escitalopram">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Prescripcion"/>
+        <estadoPrescripcion>active</estadoPrescripcion>
+        <prescribeFarmaco rdf:resource="http://farmacogen.uma.es/ontologia#escitalopram"/>
+        <justificadaPor rdf:resource="http://farmacogen.uma.es/ontologia#diag_TDM_370143000"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#pac_0617">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Paciente"/>
+        <tieneDiagnostico rdf:resource="http://farmacogen.uma.es/ontologia#diag_Hipercolesterolemia_13644009"/>
+        <tieneDiagnostico rdf:resource="http://farmacogen.uma.es/ontologia#diag_Artrosis_396275006"/>
+        <tieneFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#SLCO1B1_Poor_Function"/>
+        <tienePrescripcion rdf:resource="http://farmacogen.uma.es/ontologia#presc_pac0617_simvastatin"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#presc_pac0617_simvastatin">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Prescripcion"/>
+        <estadoPrescripcion>active</estadoPrescripcion>
+        <prescribeFarmaco rdf:resource="http://farmacogen.uma.es/ontologia#simvastatin"/>
+        <justificadaPor rdf:resource="http://farmacogen.uma.es/ontologia#diag_Hipercolesterolemia_13644009"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#pac_0122">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Paciente"/>
+        <tieneDiagnostico rdf:resource="http://farmacogen.uma.es/ontologia#diag_Hipercolesterolemia_13644009"/>
+        <tieneFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#SLCO1B1_Decreased_Function"/>
+        <tienePrescripcion rdf:resource="http://farmacogen.uma.es/ontologia#presc_pac0122_simvastatin"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#presc_pac0122_simvastatin">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Prescripcion"/>
+        <estadoPrescripcion>active</estadoPrescripcion>
+        <prescribeFarmaco rdf:resource="http://farmacogen.uma.es/ontologia#simvastatin"/>
+        <justificadaPor rdf:resource="http://farmacogen.uma.es/ontologia#diag_Hipercolesterolemia_13644009"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#pac_0004">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Paciente"/>
+        <tieneDiagnostico rdf:resource="http://farmacogen.uma.es/ontologia#diag_ERGE_235595009"/>
+        <tieneFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_Rapid_Metabolizer"/>
+        <tienePrescripcion rdf:resource="http://farmacogen.uma.es/ontologia#presc_pac0004_pantoprazole"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#presc_pac0004_pantoprazole">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Prescripcion"/>
+        <estadoPrescripcion>active</estadoPrescripcion>
+        <prescribeFarmaco rdf:resource="http://farmacogen.uma.es/ontologia#pantoprazole"/>
+        <justificadaPor rdf:resource="http://farmacogen.uma.es/ontologia#diag_ERGE_235595009"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#presc_pac0470_simvastatin">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Prescripcion"/>
+        <estadoPrescripcion>active</estadoPrescripcion>
+        <prescribeFarmaco rdf:resource="http://farmacogen.uma.es/ontologia#simvastatin"/>
+        <justificadaPor rdf:resource="http://farmacogen.uma.es/ontologia#diag_Hipercolesterolemia_13644009"/>
     </owl:NamedIndividual>
 </rdf:RDF>
