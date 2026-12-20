@@ -1,52 +1,12 @@
-\chapter{Introducción}
+% Cuerpo de la memoria: un \include por capítulo.
+% \include ya empieza cada capítulo en página nueva, por eso no hace falta \clearpage.
+% Para compilar solo algunos capítulos, usa \includeonly en main.tex.
 
-\input{pages/introduccion_farmacogen.tex}
-
-\clearpage
-
-\chapter{Estado del arte}
-\label{chap:estado-arte}
-
-\section{Estándares clínicos y recursos farmacogenómicos}
-\label{sec:ea-estandares-recursos}
-
-\input{pages/estado_arte_estandares_clinicos.tex}
-
-\input{pages/estado_arte_farmacogenomica.tex}
-
-\clearpage
-
-\input{pages/metodologia.tex}
-
-\clearpage
-
-\chapter{Diseño de la base de datos}
-\label{chap:diseno-bd}
-
-\input{pages/diseno_farmacogenes.tex}
-
-% Pendiente (Tarea 48, Issue #51 - Aixa y Javi): añadir \input{pages/diseno_farmacos.tex}
-
-\input{pages/diseno_pacientes.tex}
-
-\clearpage
-
-\chapter{Consultas y vistas HTML}
-\label{chap:consultas-xslt}
-
-% Pendiente (Tarea 53, Issue #56 - Javi): añadir el capítulo de T2 (script genérico, consultas y hojas XSLT).
-
-\clearpage
-
-\input{pages/ontologia_sparql.tex}
-
-\clearpage
-
-\chapter{Resultados}
-\label{chap:resultados}
-
-% Pendiente (Tarea 57, Issue #60 - Benji): añadir el capítulo de resultados (cifras, capturas y consultas).
-
-\clearpage
-
-\input{pages/conclusiones.tex}
+\include{pages/cap01_introduccion}  % 1. Introducción
+\include{pages/cap02_estado_arte}   % 2. Estado del arte
+\include{pages/metodologia}         % 3. Metodología
+\include{pages/cap04_diseno}        % 4. Diseño de la base de datos
+\include{pages/cap05_consultas}     % 5. Consultas y vistas HTML
+\include{pages/ontologia_sparql}    % 6. Ontología y consultas SPARQL
+\include{pages/cap07_resultados}    % 7. Resultados
+\include{pages/conclusiones}        % 8. Conclusiones y trabajo futuro
