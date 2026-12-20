@@ -1,0 +1,580 @@
+% Capítulo 6 (Ontología y consultas SPARQL, T3)
+% Parte de Nico en la Tarea 54, revisada por Ana. Se incluye en la memoria con
+% \input{pages/ontologia_sparql.tex}, después del capítulo de consultas y vistas (T2).
+% Bibliografía: pages/ontologia_sparql.bib
+% Fuentes: ontologia/ontologia.owl, docs/T3_modelo_ontologia.md,
+% ontologia/consultas_demo.sparql, ontologia/consultas.txt y los scripts de src/t3/.
+
+\chapter{Ontología y consultas SPARQL}
+\label{chap:ontologia}
+
+% Nombres largos en \texttt: se deja más margen para cortar líneas.
+\setlength{\emergencystretch}{3em}
+
+La tercera parte del proyecto (T3) representa el dominio de FarmacoGen con tecnologías
+de la web semántica. Mientras que la base de datos documental de los capítulos
+anteriores guarda cada colección por separado, la ontología describe de forma
+explícita qué es un paciente, un farmacogén o una recomendación, cómo se relacionan
+entre sí y qué condiciones convierten una prescripción en una prescripción de riesgo.
+Sobre ese modelo un razonador puede deducir conocimiento que no está escrito en los
+datos, y las consultas SPARQL pueden recorrer las relaciones entre pacientes, genes y
+fármacos sin depender de la estructura de los documentos de MongoDB.
+
+El trabajo de T3 tiene tres piezas, que se describen en este capítulo:
+
+\begin{enumerate}
+    \item La ontología OWL \texttt{ontologia/ontologia.owl}, construida en Protégé con
+    sus clases, propiedades, la clase definida \texttt{PrescripcionDeRiesgo} e
+    individuos tomados de los datos reales (secciones~\ref{sec:onto-herramientas}
+    a~\ref{sec:onto-individuos}).
+    \item El reto RDFlib: unos scripts de Python que leen las tres colecciones de
+    MongoDB y las convierten en un grafo RDF que usa el vocabulario de la ontología
+    (sección~\ref{sec:onto-rdflib}).
+    \item Las consultas SPARQL, que se ejecutan tanto en Protégé sobre la ontología
+    como con RDFlib sobre el grafo completo (sección~\ref{sec:onto-sparql}).
+\end{enumerate}
+
+\section{Estándares y herramientas}
+\label{sec:onto-herramientas}
+
+\textbf{RDF y Turtle.} El modelo de datos de la web semántica es RDF
+\cite{w3c-rdf11}: toda la información se expresa como tripletas formadas por un
+sujeto, un predicado y un objeto, y cada recurso se identifica con una IRI. Los grafos
+que genera el reto RDFlib se guardan en Turtle \cite{w3c-turtle}, una sintaxis de RDF
+pensada para que la lean las personas.
+
+\textbf{OWL 2.} La ontología está escrita en OWL 2 \cite{w3c-owl2}, el lenguaje del
+W3C para ontologías. OWL permite declarar clases, jerarquías de clases, propiedades
+con su dominio y su rango, características de las propiedades (funcional, inversa)
+y clases definidas mediante condiciones necesarias y suficientes. Su semántica formal,
+basada en lógica descriptiva, es la que permite razonar sobre el modelo.
+
+\textbf{SPARQL 1.1.} Las consultas usan SPARQL 1.1 \cite{w3c-sparql11}, el lenguaje de
+consulta estándar para grafos RDF. Todas son \texttt{SELECT DISTINCT}, como pide la
+propuesta del proyecto, para que Protégé no muestre filas repetidas.
+
+\textbf{Protégé y HermiT.} La ontología se ha editado con Protégé 5.6
+\cite{musen2015protege}, el editor de ontologías de la Universidad de Stanford, y se
+ha comprobado con el razonador HermiT \cite{glimm2014hermit}, que viene integrado en
+Protégé. HermiT comprueba que la ontología es consistente y calcula a qué clases
+pertenece cada individuo, incluidas las clases definidas.
+
+\textbf{RDFlib.} El reto RDF usa RDFlib \cite{rdflib}, la biblioteca de Python para
+crear, leer, serializar y consultar grafos RDF. Es la versión 7 o superior, como
+fija \texttt{requirements.txt}.
+
+La ontología tiene la IRI \texttt{http://farmacogen.uma.es/ontologia} y todos sus
+términos usan el prefijo \texttt{fg:}, que corresponde a
+\texttt{http://farmacogen.uma.es/ontologia\#}. Los mismos nombres se usan en los
+grafos de RDFlib, de modo que la ontología y los datos se pueden unir en un solo
+grafo y consultar juntos.
+
+\section{Modelo de clases}
+\label{sec:onto-clases}
+
+La ontología tiene ocho clases base, agrupadas en tres bloques que se corresponden
+con las tres colecciones de MongoDB, y tres subclases que sirven para el razonamiento
+(Tabla~\ref{tab:onto-clases}). Cada clase base procede de un nivel concreto de los
+documentos, de modo que cada individuo se puede rastrear hasta su origen en la base
+de datos.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|p{2.1cm}|p{3.7cm}|p{2.6cm}|p{6.3cm}|}
+\hline
+\textbf{Bloque} & \textbf{Clase} & \textbf{Subclase de} & \textbf{Origen en MongoDB} \\ \hline
+Clínico & \texttt{Paciente} & \texttt{owl:Thing} & Documento de \texttt{pacientes} (recurso FHIR \texttt{Patient}). \\ \hline
+Clínico & \texttt{Diagnostico} & \texttt{owl:Thing} & \texttt{condiciones[]} con su código SNOMED CT (\texttt{Condition}). \\ \hline
+Clínico & \texttt{Prescripcion} & \texttt{owl:Thing} & \texttt{prescripciones[]} (\texttt{MedicationRequest}). \\ \hline
+Clínico & \texttt{PrescripcionDeRiesgo} & \texttt{Prescripcion} & Clase definida: no se carga, la deduce el razonador. \\ \hline
+Genético & \texttt{Gen} & \texttt{owl:Thing} & Documento de \texttt{farmacogenes} (código HGNC). \\ \hline
+Genético & \texttt{Alelo} & \texttt{owl:Thing} & \texttt{alelos[]} de cada farmacogén (alelos estrella). \\ \hline
+Genético & \texttt{Fenotipo} & \texttt{owl:Thing} & Fenotipo de \texttt{diplotipos[]} y de \texttt{genotipos[].resultado} del paciente. \\ \hline
+Genético & \texttt{FenotipoRiesgo} & \texttt{Fenotipo} & Fenotipo con prioridad EHR \texttt{Abnormal/Priority/High Risk}. \\ \hline
+Farmacológico & \texttt{Farmaco} & \texttt{owl:Thing} & Documento de \texttt{farmacos} (código RxNorm). \\ \hline
+Farmacológico & \texttt{Recomendacion} & \texttt{owl:Thing} & Recomendaciones CPIC de \texttt{interacciones\_pgx[]}. \\ \hline
+Farmacológico & \texttt{RecEvitar} & \texttt{Recomendacion} & Recomendación de evitar el fármaco o usar una alternativa. \\ \hline
+\end{tabular}
+\caption{Clases de la ontología de FarmacoGen y su origen en la base de datos.}
+\label{tab:onto-clases}
+\end{table}
+
+Durante el diseño se valoró añadir una clase \texttt{Genotipo} intermedia entre el
+paciente y el fenotipo, equivalente al recurso FHIR \texttt{Observation}. El grupo
+decidió mantener las ocho clases del diseño inicial y enlazar el paciente
+directamente con su fenotipo mediante \texttt{tieneFenotipo}. La razón es que todas
+las recomendaciones de CPIC se expresan por fenotipo, no por diplotipo, y que el
+razonamiento sobre prescripciones de riesgo solo necesita saber qué fenotipo tiene
+el paciente para cada gen. El diplotipo concreto sigue disponible en la colección
+\texttt{pacientes} para quien lo necesite.
+
+\section{Propiedades}
+\label{sec:onto-propiedades}
+
+Las relaciones entre individuos se expresan con diez propiedades de objeto
+(Tabla~\ref{tab:onto-propiedades-objeto}). Todas declaran su dominio y su rango, lo
+que permite a Protégé y a HermiT detectar enlaces entre clases equivocadas.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|p{3.5cm}|p{2.6cm}|p{2.6cm}|p{5.9cm}|}
+\hline
+\textbf{Propiedad} & \textbf{Dominio} & \textbf{Rango} & \textbf{Significado y características} \\ \hline
+\texttt{tieneDiagnostico} & \texttt{Paciente} & \texttt{Diagnostico} & Diagnósticos del paciente. \\ \hline
+\texttt{tienePrescripcion} & \texttt{Paciente} & \texttt{Prescripcion} & Prescripciones del paciente. Inversa de \texttt{paraPaciente}. \\ \hline
+\texttt{paraPaciente} & \texttt{Prescripcion} & \texttt{Paciente} & Paciente de la prescripción. Funcional: cada prescripción es de un solo paciente. \\ \hline
+\texttt{justificadaPor} & \texttt{Prescripcion} & \texttt{Diagnostico} & Diagnóstico SNOMED CT que motiva la prescripción. \\ \hline
+\texttt{tieneFenotipo} & \texttt{Paciente} & \texttt{Fenotipo} & Fenotipo del paciente para cada gen analizado. \\ \hline
+\texttt{tieneAlelo} & \texttt{Gen} & \texttt{Alelo} & Alelos estrella del gen. \\ \hline
+\texttt{determinaFenotipo} & \texttt{Alelo} & \texttt{Fenotipo} & Fenotipos de los diplotipos CPIC en los que aparece el alelo. \\ \hline
+\texttt{prescribeFarmaco} & \texttt{Prescripcion} & \texttt{Farmaco} & Fármaco recetado. \\ \hline
+\texttt{tieneRecomendacion} & \texttt{Farmaco} & \texttt{Recomendacion} & Recomendaciones CPIC del fármaco. \\ \hline
+\texttt{aplicaAFenotipo} & \texttt{Recomendacion} & \texttt{Fenotipo} & Fenotipos a los que se aplica la recomendación. \\ \hline
+\end{tabular}
+\caption{Propiedades de objeto de la ontología.}
+\label{tab:onto-propiedades-objeto}
+\end{table}
+
+Los valores simples se guardan con seis propiedades de datos, todas con rango
+\texttt{xsd:string} (Tabla~\ref{tab:onto-propiedades-datos}). Los códigos de
+identificación son los mismos que las claves primarias de MongoDB, lo que hace de
+puente entre la ontología y la base de datos.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|p{3.5cm}|p{2.5cm}|p{8.8cm}|}
+\hline
+\textbf{Propiedad} & \textbf{Dominio} & \textbf{Contenido y ejemplo} \\ \hline
+\texttt{codigoHGNC} & \texttt{Gen} & Identificador HGNC del gen, \texttt{HGNC:2621} para CYP2C19. \\ \hline
+\texttt{codigoRxNorm} & \texttt{Farmaco} & Identificador RxNorm del principio activo, \texttt{RxNorm:32968} para el clopidogrel. \\ \hline
+\texttt{codigoSNOMED} & \texttt{Diagnostico} & Código SNOMED CT, \texttt{22298006} para el infarto agudo de miocardio. \\ \hline
+\texttt{prioridadEHR} & \texttt{Fenotipo} & Prioridad EHR de CPIC, por ejemplo \texttt{Abnormal/Priority/High Risk}. \\ \hline
+\texttt{estadoPrescripcion} & \texttt{Prescripcion} & Estado FHIR de la prescripción (\texttt{active}, \texttt{stopped}). \\ \hline
+\texttt{funcionAlelo} & \texttt{Alelo} & Función CPIC del alelo, por ejemplo \texttt{No function}. Se añadió con los individuos de la Tarea 49. \\ \hline
+\end{tabular}
+\caption{Propiedades de datos de la ontología.}
+\label{tab:onto-propiedades-datos}
+\end{table}
+
+\section{La clase definida PrescripcionDeRiesgo y el razonamiento}
+\label{sec:onto-razonamiento}
+
+El objetivo clínico de FarmacoGen es avisar al servicio de farmacia cuando un
+paciente recibe un fármaco que las guías CPIC desaconsejan para su perfil genético.
+En la ontología esta idea se expresa con la clase definida
+\texttt{PrescripcionDeRiesgo}. Es una clase equivalente
+(\texttt{owl:equivalentClass}): su definición da condiciones necesarias y suficientes,
+de modo que no hace falta declarar a mano qué prescripciones son de riesgo, sino que
+el razonador las clasifica. En la sintaxis Manchester que muestra Protégé, la
+definición es:
+
+\begin{Verbatim}[fontsize=\small, frame=single]
+PrescripcionDeRiesgo EquivalentTo:
+    Prescripcion
+    and (prescribeFarmaco some
+            (Farmaco and (tieneRecomendacion some RecEvitar)))
+    and (paraPaciente some
+            (Paciente and (tieneFenotipo some FenotipoRiesgo)))
+\end{Verbatim}
+
+Es decir, una prescripción es de riesgo si el fármaco que receta tiene alguna
+recomendación de evitar y el paciente para el que se receta tiene algún fenotipo de
+prioridad alta.
+
+En los individuos, las prescripciones se enlazan con su paciente solo mediante
+\texttt{tienePrescripcion} (del paciente a la prescripción), que es como aparecen en
+los documentos de MongoDB, donde las prescripciones están dentro del paciente. La
+definición, en cambio, recorre el camino contrario con \texttt{paraPaciente}. El
+enlace funciona porque \texttt{paraPaciente} está declarada como inversa de
+\texttt{tienePrescripcion}: HermiT deduce primero \texttt{paraPaciente} para cada
+prescripción y después puede aplicar la definición. Este es un ejemplo de
+conocimiento que no está escrito en los datos y que aporta el razonador.
+
+Con los individuos de la ontología (sección~\ref{sec:onto-individuos}), HermiT
+encuentra la ontología consistente y clasifica como \texttt{PrescripcionDeRiesgo} seis
+de las ocho prescripciones (Tabla~\ref{tab:onto-inferencias}).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|p{4.9cm}|p{6.0cm}|p{2.2cm}|c|}
+\hline
+\textbf{Prescripción} & \textbf{Fenotipo del paciente} & \textbf{Rec.} & \textbf{Riesgo} \\ \hline
+\texttt{presc\_pac0001\_clopidogrel} & \texttt{CYP2C19\_Poor\_Metabolizer} & Evitar & Sí \\ \hline
+\texttt{presc\_pac0470\_clopidogrel} & \texttt{CYP2C19\_Intermediate\_Metabolizer} & Evitar & Sí \\ \hline
+\texttt{presc\_pac0470\_simvastatin} & \texttt{SLCO1B1\_Decreased\_Function} & Evitar & Sí \\ \hline
+\texttt{presc\_pac0122\_simvastatin} & \texttt{SLCO1B1\_Decreased\_Function} & Evitar & Sí \\ \hline
+\texttt{presc\_pac0617\_simvastatin} & \texttt{SLCO1B1\_Poor\_Function} & Evitar & Sí \\ \hline
+\texttt{presc\_pac0870\_escitalopram} & \texttt{CYP2C19\_Ultrarapid\_Metabolizer} & Evitar & Sí \\ \hline
+\texttt{presc\_control\_clopidogrel} & \texttt{CYP2C19\_Normal\_Metabolizer} & Evitar & No \\ \hline
+\texttt{presc\_pac0004\_pantoprazole} & \texttt{CYP2C19\_Rapid\_Metabolizer} & Aumentar & No \\ \hline
+\end{tabular}
+\caption{Clasificación de las prescripciones por HermiT. La columna Rec. es el tipo de
+recomendación que tiene el fármaco en la ontología. Todas las prescripciones están activas.}
+\label{tab:onto-inferencias}
+\end{table}
+
+Las dos que quedan fuera lo hacen por motivos distintos. El paciente de control
+recibe clopidogrel, que sí tiene una recomendación de evitar, pero su fenotipo
+(metabolizador normal) no es de riesgo. El pantoprazol del paciente
+\texttt{pac\_0004} no tiene ninguna recomendación de evitar: CPIC solo recomienda
+aumentar la dosis en los metabolizadores ultrarrápidos.
+
+\textbf{Limitación del modelo.} La definición pide que el fármaco tenga alguna
+recomendación de evitar y que el paciente tenga algún fenotipo de riesgo, pero no
+obliga a que esa recomendación se aplique precisamente a ese fenotipo. Un paciente
+metabolizador lento de CYP2C19 que tomara simvastatina, por ejemplo, saldría como
+prescripción de riesgo aunque la recomendación de la simvastatina se refiera a
+SLCO1B1. Exigir que los dos caminos terminen en el mismo fenotipo no se puede
+expresar con una definición de clase de OWL 2 DL, porque las expresiones de clase
+solo describen caminos en forma de árbol y no pueden obligar a que dos caminos
+terminen en el mismo individuo.
+Por eso la comprobación completa se hace con la consulta SPARQL Demo~1
+(sección~\ref{sec:onto-sparql}), que sí impone que la recomendación se aplique al
+fenotipo del paciente. Con los individuos actuales la Demo~1 devuelve exactamente las
+mismas seis prescripciones que HermiT, de modo que en esta ontología no hay falsos
+positivos.
+
+% Pendiente (Tarea 50, Ana): cuando esté ontologia/ontologia_reasoned.owl, citarla aquí
+% como el fichero con las inferencias de HermiT exportadas desde Protégé.
+
+\section{Individuos}
+\label{sec:onto-individuos}
+
+Para que el razonador y las consultas tengan casos con los que trabajar, la ontología
+incluye 50 individuos (Tabla~\ref{tab:onto-individuos}). La versión inicial traía los
+casos de clopidogrel con CYP2C19 que se usaron en la presentación del 16 de diciembre
+(\texttt{pac\_0001}, \texttt{pac\_0470} y el paciente de control \texttt{pac\_control},
+metabolizador normal, que sirve para comprobar que el razonador no marca a todos los
+pacientes), y en la Tarea 49 se añadieron individuos de todas las clases. Los datos no
+son inventados: los demás pacientes, con sus diagnósticos, fenotipos y prescripciones,
+existen tal cual en la colección \texttt{pacientes} de MongoDB Atlas, y los genes, alelos, fenotipos, fármacos y recomendaciones salen
+de los documentos de \texttt{farmacogenes} y \texttt{farmacos} cargados en MongoDB
+Atlas a partir de CPIC.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|p{3.6cm}|c|p{9.0cm}|}
+\hline
+\textbf{Clase} & \textbf{N.º} & \textbf{Individuos} \\ \hline
+\texttt{Paciente} & 7 & \texttt{pac\_0001}, \texttt{pac\_0004}, \texttt{pac\_0122}, \texttt{pac\_0470}, \texttt{pac\_0617}, \texttt{pac\_0870} y \texttt{pac\_control}. \\ \hline
+\texttt{Diagnostico} & 5 & Infarto agudo de miocardio, hipercolesterolemia, trastorno depresivo mayor, enfermedad por reflujo gastroesofágico y artrosis, con su código SNOMED CT. \\ \hline
+\texttt{Prescripcion} & 8 & Una por cada pareja de paciente y fármaco (Tabla~\ref{tab:onto-inferencias}). \\ \hline
+\texttt{Gen} & 5 & CYP2C19, SLCO1B1, CYP2C9, CYP2D6 y CYP3A5. \\ \hline
+\texttt{Alelo} & 6 & \texttt{*1}, \texttt{*2} y \texttt{*17} de CYP2C19; \texttt{*1}, \texttt{*5} y \texttt{*15} de SLCO1B1. \\ \hline
+\texttt{Fenotipo} & 8 & Cinco de CYP2C19 y tres de SLCO1B1. Seis son \texttt{FenotipoRiesgo}. \\ \hline
+\texttt{Farmaco} & 5 & Clopidogrel, simvastatina, escitalopram, citalopram y pantoprazol. \\ \hline
+\texttt{Recomendacion} & 6 & Cuatro \texttt{RecEvitar} (clopidogrel, simvastatina, escitalopram y citalopram), una de dosis estándar (citalopram) y una de aumentar dosis (pantoprazol). \\ \hline
+\end{tabular}
+\caption{Individuos de la ontología por clase.}
+\label{tab:onto-individuos}
+\end{table}
+
+Los nombres de los individuos siguen unas reglas fijas, las mismas que usa el reto
+RDFlib para que sus grafos encajen con la ontología: el gen por su símbolo
+(\texttt{CYP2C19}), el alelo con el gen y el número de estrella
+(\texttt{CYP2C19\_star2}), el fenotipo con el gen y el texto de CPIC
+(\texttt{CYP2C19\_Poor\_Metabolizer}), el fármaco por su principio activo
+(\texttt{clopidogrel}), la recomendación con el fármaco y el tipo de acción
+(\texttt{Rec\_Clopidogrel\_Evitar}), el paciente por su identificador
+(\texttt{pac\_0001}), la prescripción con el paciente y el fármaco
+(\texttt{presc\_pac0001\_clopidogrel}) y el diagnóstico con una abreviatura y su
+código SNOMED CT (\texttt{diag\_IAM\_22298006}).
+
+\section{Reto RDFlib: grafo RDF desde MongoDB}
+\label{sec:onto-rdflib}
+
+Los individuos de Protégé sirven para comprobar el modelo, pero son una muestra
+pequeña. El reto RDF del proyecto consiste en generar el grafo completo directamente
+desde la base de datos, con todos los pacientes, genes y fármacos, y poder ejecutar
+sobre él cualquier consulta SPARQL. Se ha resuelto con tres scripts de Python en
+\texttt{src/t3/}, escritos con las mismas normas que el resto del repositorio
+(\texttt{argparse}, credenciales de MongoDB en \texttt{.env}, Black e isort):
+
+\begin{itemize}
+    \item \texttt{pacientes\_a\_turtle.py} convierte la colección \texttt{pacientes}.
+    \item \texttt{farmacos\_a\_turtle.py} convierte las colecciones
+    \texttt{farmacogenes} y \texttt{farmacos}.
+    \item \texttt{ejecutar\_sparql.py} une la ontología y los grafos en uno solo y
+    ejecuta todas las consultas de un fichero.
+\end{itemize}
+
+Los dos conversores solo leen de MongoDB y también pueden leer un fichero JSON con la
+opción \texttt{--entrada}, lo que permite probarlos con los documentos de ejemplo de
+\texttt{schemas/ejemplos/} sin conexión. Antes de guardar el grafo, cada script
+comprueba que todas las clases y propiedades que usa están declaradas en
+\texttt{ontologia/ontologia.owl}. Si alguien cambia un nombre en la ontología, el
+script se detiene y dice qué término falta, en lugar de generar un grafo que las
+consultas no encontrarían.
+
+\subsection{Correspondencia entre documentos y tripletas}
+
+La Tabla~\ref{tab:onto-correspondencia} resume cómo se transforma cada parte de los
+documentos. Los literales se escriben sin tipo, igual que en la ontología.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|p{4.6cm}|p{10.1cm}|}
+\hline
+\textbf{Dato en MongoDB} & \textbf{Tripletas que genera} \\ \hline
+Paciente (\texttt{\_id}) & Individuo \texttt{Paciente}, por ejemplo \texttt{pac\_0001}. \\ \hline
+\texttt{condiciones[]} con código SNOMED CT & Un \texttt{Diagnostico} por código, compartido por todos los pacientes que lo tienen, con \texttt{codigoSNOMED} y enlace \texttt{tieneDiagnostico}. Si la ontología ya tiene ese código, se reutiliza su individuo (\texttt{diag\_IAM\_22298006}). \\ \hline
+\texttt{genotipos[].resultado} & Enlace \texttt{tieneFenotipo} al fenotipo del gen, con su \texttt{prioridadEHR}. Si la prioridad es alta, el fenotipo es además \texttt{FenotipoRiesgo}. \\ \hline
+\texttt{prescripciones[]} & Una \texttt{Prescripcion} con \texttt{estadoPrescripcion}, \texttt{prescribeFarmaco}, \texttt{justificadaPor} (a partir de \texttt{condicion\_snomed\_ref}) y los dos enlaces con el paciente, \texttt{tienePrescripcion} y \texttt{paraPaciente}. \\ \hline
+Farmacogén (\texttt{\_id} HGNC) & Individuo \texttt{Gen} con \texttt{codigoHGNC}. \\ \hline
+\texttt{alelos[]} & Un \texttt{Alelo} por alelo, con \texttt{funcionAlelo} y enlace \texttt{tieneAlelo}. \\ \hline
+\texttt{diplotipos[]} & Un \texttt{Fenotipo} por fenotipo, y \texttt{determinaFenotipo} desde cada alelo que aparece en un diplotipo con ese fenotipo. \\ \hline
+Fármaco (\texttt{\_id} RxNorm) & Individuo \texttt{Farmaco} con \texttt{codigoRxNorm}. \\ \hline
+\texttt{interacciones\_pgx[].}\allowbreak\texttt{recomendaciones[]} & Recomendaciones agrupadas por tipo de acción, con \texttt{tieneRecomendacion} y \texttt{aplicaAFenotipo}. El grupo Evitar es \texttt{RecEvitar}. \\ \hline
+\end{tabular}
+\caption{Transformación de los documentos de MongoDB en tripletas RDF.}
+\label{tab:onto-correspondencia}
+\end{table}
+
+Las recomendaciones de CPIC son textos libres. Para clasificarlas, el script mira la
+primera frase de la acción, que es la acción principal (las frases siguientes suelen
+describir alternativas si el paciente no responde), y le asigna uno de estos tipos,
+por este orden: Evitar (evitar el fármaco, usar una alternativa, no recomendado o
+contraindicado), Aumentar dosis, Reducir dosis, Estándar (dosis habitual) u Otra. Las
+recomendaciones de un mismo fármaco y tipo forman un solo individuo, por ejemplo
+\texttt{Rec\_Clopidogrel\_Evitar}, enlazado con todos los fenotipos a los que se
+aplica. Las frases de CPIC del tipo \emph{No reason to avoid} se tratan como dosis
+estándar, porque nombran la palabra \emph{avoid} para decir lo contrario. El script
+puede escribir un informe CSV con la clasificación de cada recomendación para
+revisarla a mano.
+
+\subsection{Resultados sobre los datos de MongoDB Atlas}
+
+La Tabla~\ref{tab:onto-grafos} recoge el resultado de ejecutar los dos conversores
+sobre las colecciones cargadas en MongoDB Atlas el 19 de diciembre de 2026.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|p{4.6cm}|p{7.6cm}|r|}
+\hline
+\textbf{Grafo} & \textbf{Contenido} & \textbf{Tripletas} \\ \hline
+\texttt{pacientes.ttl} & 2.000 pacientes y 3.462 prescripciones, con sus diagnósticos y fenotipos. & 38.890 \\ \hline
+\texttt{farmacos.ttl} & 21 genes, 1.377 alelos, 80 fenotipos (46 de riesgo), 72 fármacos y 48 recomendaciones (25 \texttt{RecEvitar}). & 10.882 \\ \hline
+\end{tabular}
+\caption{Grafos RDF generados desde MongoDB Atlas.}
+\label{tab:onto-grafos}
+\end{table}
+
+Los grafos completos no se guardan en el repositorio, porque se pueden regenerar en
+cualquier momento con los scripts y la carpeta \texttt{data/rdf/} está en
+\texttt{.gitignore}. Sí se guarda una muestra, \texttt{ontologia/pacientes\_muestra.ttl},
+con los diez primeros pacientes (305 tripletas), para poder abrirla en Protégé junto
+con la ontología.
+
+No todas las recomendaciones de CPIC caben en el modelo. Quedan fuera 851
+recomendaciones condicionadas: 255 dependen de una puntuación de actividad del gen
+(CYP2D6, CYP2C9 y DPYD), un valor que la colección \texttt{farmacogenes} no guarda, y
+596 dependen de los fenotipos de dos genes a la vez, una combinación que la propiedad
+\texttt{aplicaAFenotipo} no puede expresar porque enlaza cada recomendación con
+fenotipos sueltos. Por este motivo, 38 de los 72 fármacos quedan sin ninguna
+recomendación en el grafo.
+
+\section{Consultas SPARQL}
+\label{sec:onto-sparql}
+
+Las consultas se guardan en dos ficheros de texto de la carpeta \texttt{ontologia/}:
+las dos consultas de demostración están en \texttt{consultas\_demo.sparql} y las
+consultas de T3, dos por pareja, en \texttt{consultas.txt}. Cada consulta lleva sus
+propias líneas \texttt{PREFIX} y unos comentarios con su objetivo y el resultado
+esperado, de modo que se pueden copiar tal cual en la pestaña SPARQL de Protégé.
+
+El script \texttt{ejecutar\_sparql.py} ejecuta todas las consultas de uno de estos
+ficheros con RDFlib. Separa las consultas por sus líneas \texttt{PREFIX}, usa los
+comentarios de cada una como título, une en un solo grafo los ficheros que se le
+indiquen (por defecto, solo la ontología) y muestra cada resultado como una tabla.
+También puede ejecutar una sola consulta (\texttt{--numero}) y guardar los resultados
+en CSV. Así, la misma consulta se puede probar primero sobre los individuos de la
+ontología y después sobre el grafo completo de los 2.000 pacientes:
+
+\begin{Verbatim}[fontsize=\small, frame=single]
+python src/t3/ejecutar_sparql.py
+    --grafo ontologia/ontologia.owl data/rdf/pacientes.ttl data/rdf/farmacos.ttl
+    --consultas ontologia/consultas_demo.sparql
+\end{Verbatim}
+
+Al escribir las consultas hay que tener en cuenta un detalle de RDFlib: un literal
+con tipo \texttt{xsd:string} y uno sin tipo no se consideran iguales al comparar. Por
+eso los filtros sobre textos comparan con \texttt{STR()}, que funciona en los dos
+casos.
+
+\subsection{Consultas de demostración}
+
+\textbf{Demo 1.} Es la versión en SPARQL de la clase \texttt{PrescripcionDeRiesgo},
+pero sin su limitación: busca los pacientes con una prescripción activa de un fármaco
+que tiene una recomendación \texttt{RecEvitar} aplicable a un fenotipo de riesgo del
+propio paciente. Devuelve el paciente, la prescripción, el fármaco con su código
+RxNorm, el fenotipo y el código SNOMED CT del diagnóstico que justifica la receta.
+
+\begin{Verbatim}[fontsize=\small, frame=single]
+PREFIX fg: <http://farmacogen.uma.es/ontologia#>
+
+SELECT DISTINCT ?paciente ?prescripcion ?farmaco ?rxnorm ?fenotipo ?snomed
+WHERE {
+  ?paciente a fg:Paciente ;
+            fg:tieneFenotipo ?fenotipo ;
+            fg:tienePrescripcion ?prescripcion .
+  ?fenotipo a fg:FenotipoRiesgo .
+  ?prescripcion a fg:Prescripcion ;
+                fg:estadoPrescripcion "active" ;
+                fg:prescribeFarmaco ?farmaco ;
+                fg:justificadaPor ?diagnostico .
+  ?diagnostico fg:codigoSNOMED ?snomed .
+  ?farmaco fg:codigoRxNorm ?rxnorm ;
+           fg:tieneRecomendacion ?rec .
+  ?rec a fg:RecEvitar ;
+       fg:aplicaAFenotipo ?fenotipo .
+}
+ORDER BY ?paciente
+\end{Verbatim}
+
+Sobre la ontología devuelve seis filas, las mismas seis prescripciones que clasifica
+HermiT (Tabla~\ref{tab:onto-inferencias}). El paciente de control no aparece.
+
+\textbf{Demo 2.} Recorre la parte genética del modelo: para cada gen, los alelos que
+determinan un fenotipo de prioridad alta al que se aplica una recomendación de evitar,
+con el fármaco afectado. Sobre la ontología devuelve diez filas, por ejemplo
+\texttt{CYP2C19}, \texttt{HGNC:2621}, \texttt{CYP2C19\_star2},
+\texttt{CYP2C19\_Poor\_Metabolizer} y \texttt{clopidogrel}. Sobre el grafo completo
+devuelve 1.455 filas.
+
+Sobre el grafo completo se observó que la Demo~1, escrita en ese orden, no termina en
+RDFlib tras más de cinco minutos, porque RDFlib resuelve los patrones en el orden en
+que están escritos y empieza por todos los pacientes con todos sus fenotipos.
+Empezando por los patrones de \texttt{RecEvitar}, que son pocos, la misma consulta
+devuelve 69 filas en unos 30 segundos. Es un punto a tener en cuenta al escribir
+consultas para RDFlib, que no reordena los patrones como hacen los motores SPARQL de
+los servidores de tripletas.
+
+\subsection{Consultas de la colección \texttt{farmacogenes}}
+
+Las dos consultas de la pareja de \texttt{farmacogenes} (Benji y Nico) usan la
+propiedad \texttt{funcionAlelo} y las agregaciones de SPARQL 1.1.
+
+\textbf{Consulta 1. Alelos sin función y fenotipos de riesgo.} Busca los alelos cuya
+función según CPIC es \emph{No function} y los fenotipos de prioridad alta que
+determinan, con su gen y su código HGNC.
+
+\begin{Verbatim}[fontsize=\small, frame=single]
+PREFIX fg: <http://farmacogen.uma.es/ontologia#>
+
+SELECT DISTINCT ?gen ?hgnc ?alelo ?funcion ?fenotipo ?prioridad
+WHERE {
+  ?gen a fg:Gen ;
+       fg:codigoHGNC ?hgnc ;
+       fg:tieneAlelo ?alelo .
+  ?alelo fg:funcionAlelo ?funcion ;
+         fg:determinaFenotipo ?fenotipo .
+  FILTER(STR(?funcion) = "No function")
+  ?fenotipo a fg:FenotipoRiesgo ;
+            fg:prioridadEHR ?prioridad .
+}
+ORDER BY ?gen ?alelo ?fenotipo
+\end{Verbatim}
+
+Sobre la ontología devuelve seis filas (Tabla~\ref{tab:onto-consulta1}). Muestra que
+un solo alelo sin función ya basta para un fenotipo de riesgo: el alelo
+\texttt{*2} aparece tanto en el metabolizador lento (dos alelos sin función, como
+\texttt{*2/*2}) como en el intermedio (un solo alelo sin función, como
+\texttt{*1/*2}).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|l|l|l|}
+\hline
+\textbf{Gen} & \textbf{HGNC} & \textbf{Alelo} & \textbf{Fenotipo} \\ \hline
+CYP2C19 & HGNC:2621 & \texttt{CYP2C19\_star2} & \texttt{CYP2C19\_Intermediate\_Metabolizer} \\ \hline
+CYP2C19 & HGNC:2621 & \texttt{CYP2C19\_star2} & \texttt{CYP2C19\_Poor\_Metabolizer} \\ \hline
+SLCO1B1 & HGNC:10959 & \texttt{SLCO1B1\_star15} & \texttt{SLCO1B1\_Decreased\_Function} \\ \hline
+SLCO1B1 & HGNC:10959 & \texttt{SLCO1B1\_star15} & \texttt{SLCO1B1\_Poor\_Function} \\ \hline
+SLCO1B1 & HGNC:10959 & \texttt{SLCO1B1\_star5} & \texttt{SLCO1B1\_Decreased\_Function} \\ \hline
+SLCO1B1 & HGNC:10959 & \texttt{SLCO1B1\_star5} & \texttt{SLCO1B1\_Poor\_Function} \\ \hline
+\end{tabular}
+\caption{Resultado de la consulta 1 sobre la ontología. En todas las filas la función
+es \emph{No function} y la prioridad, \emph{Abnormal/Priority/High Risk}.}
+\label{tab:onto-consulta1}
+\end{table}
+
+\textbf{Consulta 2. Distribución de fenotipos por gen.} Para cada gen y prioridad EHR,
+cuenta cuántos fenotipos distintos determinan sus alelos y cuántos pacientes tienen
+alguno de ellos. El \texttt{OPTIONAL} hace que aparezcan también los fenotipos que no
+tiene ningún paciente, con un recuento de cero.
+
+\begin{Verbatim}[fontsize=\small, frame=single]
+PREFIX fg: <http://farmacogen.uma.es/ontologia#>
+
+SELECT DISTINCT ?gen ?prioridad (COUNT(DISTINCT ?fenotipo) AS ?numFenotipos)
+                (COUNT(DISTINCT ?paciente) AS ?numPacientes)
+WHERE {
+  ?gen a fg:Gen ;
+       fg:tieneAlelo ?alelo .
+  ?alelo fg:determinaFenotipo ?fenotipo .
+  ?fenotipo fg:prioridadEHR ?prioridad .
+  OPTIONAL { ?paciente fg:tieneFenotipo ?fenotipo . }
+}
+GROUP BY ?gen ?prioridad
+ORDER BY ?gen ?prioridad
+\end{Verbatim}
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|l|c|c|}
+\hline
+\textbf{Gen} & \textbf{Prioridad EHR} & \textbf{Fenotipos} & \textbf{Pacientes} \\ \hline
+CYP2C19 & Abnormal/Priority/High Risk & 4 & 4 \\ \hline
+CYP2C19 & Normal/Routine/Low Risk & 1 & 1 \\ \hline
+SLCO1B1 & Abnormal/Priority/High Risk & 2 & 3 \\ \hline
+SLCO1B1 & Normal/Routine/Low Risk & 1 & 0 \\ \hline
+\end{tabular}
+\caption{Resultado de la consulta 2 sobre la ontología.}
+\label{tab:onto-consulta2}
+\end{table}
+
+La Tabla~\ref{tab:onto-consulta2} muestra que, de los siete pacientes de la ontología,
+seis tienen un fenotipo de riesgo y solo el paciente de control tiene un fenotipo de
+prioridad baja.
+
+% Pendiente (Tarea 52): añadir aquí las consultas de las parejas de pacientes
+% (Antonio y Ana) y de farmacos (Aixa y Javi) cuando estén en ontologia/consultas.txt.
+
+\section{Limitaciones y posibles mejoras}
+\label{sec:onto-limitaciones}
+
+\begin{itemize}
+    \item La clase \texttt{PrescripcionDeRiesgo} no comprueba que la recomendación de
+    evitar se aplique al mismo fenotipo del paciente (sección~\ref{sec:onto-razonamiento}).
+    La consulta Demo~1 cubre ese caso. Una alternativa dentro de la ontología sería
+    añadir reglas SWRL, que no forman parte de OWL 2.
+    \item Las recomendaciones de CPIC que dependen de una puntuación de actividad o de
+    dos genes a la vez no están en el grafo. Para incluirlas habría que guardar la
+    puntuación de actividad en \texttt{farmacogenes} y modelar la recomendación con
+    varias condiciones, por ejemplo con una clase intermedia que agrupe los fenotipos
+    de los dos genes.
+    \item La clasificación de las recomendaciones por tipo de acción se basa en
+    palabras clave del texto de CPIC. Se ha revisado con el informe CSV, pero un texto
+    redactado de otra forma podría quedar como Otra.
+    \item RDFlib trabaja en memoria y no optimiza el orden de los patrones, lo que hace
+    lentas algunas consultas sobre el grafo completo. Para un volumen mayor de
+    pacientes convendría cargar los grafos en un servidor de tripletas como Virtuoso.
+\end{itemize}
