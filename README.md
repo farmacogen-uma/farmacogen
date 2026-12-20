@@ -30,11 +30,11 @@ farmacogen/
 - src/
   - t1/                Scripts de descarga, validación, generación de pacientes, carga e integridad
   - t2/                Script genérico en Python para consultas MongoDB, XML y HTML con XSLT
-  - t3/                Script en RDFlib para exportar pacientes desde MongoDB a RDF
+  - t3/                Scripts en RDFlib para exportar MongoDB a Turtle y ejecutar consultas SPARQL
 - consultas/           Archivos .txt con las consultas de agregación (q1.txt, q2.txt, q3.txt)
 - xslt/                Hojas XSLT 1.0 para generar las vistas HTML (q1.xsl, q2.xsl, q3.xsl)
-- ontologia/           Ontología OWL v1 (ontologia.owl), muestra Turtle y consultas SPARQL de prueba
-- docs/                Fichas de diseño por colección, resultados de integridad, diagramas y capturas en docs/img/
+- ontologia/           Ontología OWL (ontologia.owl), versión razonada (ontologia_reasoned.owl), muestra Turtle y consultas SPARQL
+- docs/                Fichas de diseño por colección, resultados de integridad, modelo de ontología, diagramas y capturas en docs/img/
 - tests/               Pruebas unitarias y de regresión
 - memoria/             Plantilla de memoria en formato TFG de la UMA y capítulos en LaTeX
 - docker-compose.yml   Respaldo local opcional de MongoDB 7 con Docker
@@ -53,7 +53,8 @@ Los datos crudos descargados de las APIs se guardan en local dentro de `data/raw
 - Python 3.11 o superior.
 - Git.
 - Acceso a la base de datos compartida en MongoDB Atlas (o Docker para una copia local).
-- Protégé 5.6 con el razonador HermiT (para el bloque T3).
+- Protégé 5.6 con el razonador HermiT (para inspeccionar y razonar la ontología de T3).
+- Distribución LaTeX (`pdflatex` y `biber`, con MiKTeX o TeX Live) o cuenta de Overleaf (solo para compilar la memoria).
 
 ### Puesta en marcha en local
 
@@ -157,14 +158,78 @@ La conversión a XML genera siempre un nodo raíz `<respuesta>`. Los elementos d
 
    ![Estadística del servicio de farmacia (q3)](docs/img/cap_q3.png)
 
-## 6. Comprobaciones, pruebas y formato
+## 6. Ontología OWL, consultas SPARQL y reto RDFlib (T3)
 
-Comandos útiles para verificar el contrato de T1, la integridad de MongoDB, el avance de T3, las pruebas unitarias y el estilo del código:
+El bloque semántico traslada el núcleo de decisión farmacogenética a OWL 2 y SPARQL dentro de `ontologia/` y `src/t3/`, con el espacio de nombres `http://farmacogen.uma.es/ontologia#` (prefijo `fg:`). El diseño completo se detalla en [docs/T3_modelo_ontologia.md](docs/T3_modelo_ontologia.md).
+
+### Ontología y razonamiento
+
+- `ontologia/ontologia.owl`: ontología en formato RDF/XML (406 tripletas). Define 12 clases (8 base: `Gen`, `Alelo`, `Fenotipo`, `Farmaco`, `Recomendacion`, `Paciente`, `Diagnostico`, `Prescripcion`; y 4 subclases: `FenotipoRiesgo`, `RecEvitar`, `RecomendacionCondicionada` y la clase definida `PrescripcionDeRiesgo`), 11 propiedades de objeto (con la pareja inversa `tienePrescripcion` y `paraPaciente`), 8 propiedades de datos y 68 individuos reales y casos de prueba (`CYP2C19`, `SLCO1B1`, `DPYD` y el caso multigénico de amitriptilina con `CYP2C19` y `CYP2D6`). `RecEvitar` y `RecomendacionCondicionada` son disjuntas.
+- `ontologia/ontologia_reasoned.owl`: versión con axiomas inferidos exportada desde Protégé 5.6 tras ejecutar HermiT (440 tripletas). El razonador clasifica automáticamente 7 de las 10 prescripciones como `PrescripcionDeRiesgo` y deja fuera los tres casos de control (`pac_control`, `pac_0004` y `pac_caso_amitriptilina`).
+- `ontologia/pacientes_muestra.ttl`: muestra en Turtle con los primeros 10 pacientes exportados desde MongoDB (305 tripletas).
+
+### Consultas SPARQL
+
+- `ontologia/consultas.txt`: consultas del proyecto preparadas con `SELECT DISTINCT` para Protégé 5.6 y RDFlib. Incluye actualmente las Consultas 1 y 2 (pareja `farmacogenes`, 8 y 6 filas) y las Consultas 3 y 4 (pareja `pacientes`, 7 y 6 filas), a falta de incorporar las Consultas 5 y 6 de la pareja `farmacos`.
+- `ontologia/consultas_demo.sparql`: consultas de demostración sobre el modelo OWL (recomendaciones de tipo `RecEvitar`, genes con prioridad EHR alta y reglas condicionadas resueltas mediante doble `FILTER NOT EXISTS`).
+
+### Reto RDFlib (exportación desde MongoDB y ejecución SPARQL)
+
+Los tres scripts de `src/t3/` convierten las colecciones de MongoDB en grafos RDF alineados con `ontologia/ontologia.owl` y permiten ejecutar las consultas desde terminal:
+
+1. Exportar `pacientes` a Turtle (38.890 tripletas sobre Atlas, o bien usando el ejemplo local o un límite de pacientes):
+   ```bash
+   python src/t3/pacientes_a_turtle.py --entrada schemas/ejemplos/pacientes_ejemplo.json --salida data/rdf/ejemplo.ttl
+   python src/t3/pacientes_a_turtle.py --limite 10 --salida ontologia/pacientes_muestra.ttl
+   python src/t3/pacientes_a_turtle.py --salida data/rdf/pacientes.ttl
+   ```
+
+2. Exportar `farmacogenes` y `farmacos` a Turtle (10.882 tripletas sobre Atlas, o con los ejemplos locales):
+   ```bash
+   python src/t3/farmacos_a_turtle.py --entrada-farmacogenes schemas/ejemplos/farmacogenes_ejemplo.json --entrada-farmacos schemas/ejemplos/farmacos_ejemplo.json --salida data/rdf/farmacos_ejemplo.ttl
+   python src/t3/farmacos_a_turtle.py --salida data/rdf/farmacos.ttl
+   ```
+
+3. Lanzar las consultas SPARQL sobre la ontología, sobre la versión razonada o sobre el grafo completo (49.772 tripletas al unir `pacientes.ttl` y `farmacos.ttl` junto con `ontologia.owl`):
+   ```bash
+   python src/t3/ejecutar_sparql.py --grafo ontologia/ontologia.owl --consultas ontologia/consultas.txt
+   python src/t3/ejecutar_sparql.py --grafo ontologia/ontologia_reasoned.owl --consultas ontologia/consultas_demo.sparql
+   python src/t3/ejecutar_sparql.py --grafo ontologia/ontologia.owl data/rdf/pacientes.ttl data/rdf/farmacos.ttl --consultas ontologia/consultas_demo.sparql
+   ```
+
+El script `ejecutar_sparql.py` admite `--numero N` para ejecutar una sola consulta, `--max-filas` para limitar lo que se imprime por pantalla y `--csv CARPETA` para guardar los resultados completos en CSV.
+
+## 7. Memoria del proyecto en LaTeX
+
+La carpeta `memoria/` parte de la plantilla oficial de TFG de la ETSII (Universidad de Málaga) y organiza el documento en `memoria/main.tex`, los metadatos en `memoria/datos.tex`, la bibliografía `biblatex` en `memoria/references.bib` y los distintos apartados en `memoria/pages/`.
+
+### Compilación en local
+
+Desde la carpeta `memoria/`, con MiKTeX o TeX Live instalados (`pdflatex` y `biber`):
+
+```bash
+cd memoria
+pdflatex main.tex
+biber main
+pdflatex main.tex
+pdflatex main.tex
+```
+
+La primera pasada genera los archivos auxiliares, `biber` resuelve las citas de `references.bib` y las dos pasadas siguientes actualizan el índice y las referencias cruzadas para obtener `memoria/main.pdf`. Los archivos temporales de LaTeX están excluidos en `.gitignore`.
+
+### Compilación en Overleaf
+
+Para trabajar en Overleaf basta subir el contenido de la carpeta `memoria/` en un proyecto nuevo y compilar con el motor **pdfLaTeX** (que ejecuta `biber` automáticamente al detectar `biblatex`).
+
+## 8. Comprobaciones, pruebas y formato
+
+Comandos útiles para verificar el contrato de T1, la integridad de MongoDB, las consultas de T3, las pruebas unitarias y el estilo del código:
 
 ```bash
 python src/t1/validar_contrato.py
 python src/t1/comprobar_integridad.py
 python src/t3/pacientes_a_turtle.py --entrada schemas/ejemplos/pacientes_ejemplo.json --salida data/rdf/ejemplo.ttl
+python src/t3/ejecutar_sparql.py --grafo ontologia/ontologia.owl --consultas ontologia/consultas.txt
 python -m unittest discover -s tests -v
 isort src/t2 tests
 black src tests
@@ -172,28 +237,28 @@ black src tests
 
 En Windows, si `isort` se lanza sobre `src/t1` en una consola sin UTF-8 por defecto, conviene anteponer `$env:PYTHONUTF8=1`.
 
-## 7. Equipo y contribuciones
+## 9. Equipo y contribuciones
 
 Cada integrante trabajó en su colección dentro de una pareja y asumió además una parte transversal del proyecto:
 
-| Autor/a | Colección (T1) | Aportación principal hasta T2 y avance de T3 |
+| Autor/a | Colección (T1) | Aportación principal (T1, T2, T3 y memoria) |
 | :--- | :--- | :--- |
-| Antonio Sánchez Doña (`antoniodoa9`) | `pacientes` (con Ana) | Coordinación del grupo, contrato de datos `$jsonSchema`, validación SNOMED CT y CIE-10, carga de `pacientes`, consulta y vista `q2`, mantenimiento y pruebas de `ejecutar_consulta.py`, gestión de issues, entrega T1 y `README.md`. |
-| Ana María Pahontu (`annapahontu`) | `pacientes` (con Antonio) | Generador sintético de los 2.000 pacientes con frecuencias CPIC, enriquecimiento HGNC y carga de `farmacogenes`, consulta `q2` y ontología OWL v1 en Protégé (`ontologia/ontologia.owl`). |
-| Benjamín Cortés Fernández (`Benjitox`) | `farmacogenes` (con Nicolás) | Script y auditoría de integridad en Atlas, consulta y vista estadística `q3`, diapositivas de la exposición intermedia y sección de diseño de `farmacogenes` para la memoria. |
-| Nicolás Sánchez Alonso (`NicoSA03`) | `farmacogenes` (con Benjamín) | Descarga de `farmacogenes` desde CPIC, consulta y vista `q3`, prototipo RDFlib de pacientes a Turtle (`src/t3/pacientes_a_turtle.py`) y estado del arte sobre estándares clínicos en la memoria. |
-| Aixa Hamed Segura (`aixa-04`) | `farmacos` (con Javier) | Descarga, transformación, carga y documentación de `farmacos` desde CPIC y CIMA, consulta y vista del panel de alertas `q1`, plantilla de la memoria en LaTeX e introducción. |
+| Antonio Sánchez Doña (`antoniodoa9`) | `pacientes` (con Ana) | Coordinación del grupo, contrato `$jsonSchema`, validación SNOMED CT y CIE-10, carga de `pacientes`, vista `q2`, mantenimiento y pruebas de `ejecutar_consulta.py`, entregas T1 y T2, Consultas 3 y 4 de T3, capítulos de metodología, pacientes y conclusiones de la memoria y `README.md`. |
+| Ana María Pahontu (`annapahontu`) | `pacientes` (con Antonio) | Generador sintético de los 2.000 pacientes con frecuencias CPIC, enriquecimiento HGNC y carga de `farmacogenes`, vista `q2`, ontología OWL y versión razonada con HermiT (`ontologia.owl` y `ontologia_reasoned.owl`) y estado del arte de farmacogenómica. |
+| Benjamín Cortés Fernández (`Benjitox`) | `farmacogenes` (con Nicolás) | Script y auditoría de integridad en Atlas, consulta y vista estadística `q3`, diapositivas de la exposición intermedia, Consultas 1 y 2 de T3 y sección de diseño de `farmacogenes` en la memoria. |
+| Nicolás Sánchez Alonso (`NicoSA03`) | `farmacogenes` (con Benjamín) | Descarga de `farmacogenes` desde CPIC, vista `q3`, scripts del reto RDFlib (`pacientes_a_turtle.py`, `farmacos_a_turtle.py` y `ejecutar_sparql.py`), Consultas 1 y 2 de T3, estado del arte de estándares clínicos y borrador del capítulo de ontología y SPARQL. |
+| Aixa Hamed Segura (`aixa-04`) | `farmacos` (con Javier) | Descarga, transformación, carga y documentación de `farmacos` desde CPIC y CIMA, vista del panel de alertas `q1`, plantilla de la memoria en LaTeX e introducción. |
 | Javier González Ortega (`JaviGonzOrt`) | `farmacos` (con Aixa) | Organización y repositorio inicial en GitHub, base de descarga y carga de `farmacos`, script genérico de T2 (`src/t2/ejecutar_consulta.py`) y panel de alertas `q1`. |
 
-## 8. Flujo de trabajo en GitHub
+## 10. Flujo de trabajo en GitHub
 
-1. No se hacen commits directos en `main`. Cada tarea sale en una rama propia desde `main` (por ejemplo `t2-pulir-script` o `docs-readme-t2`).
+1. No se hacen commits directos en `main`. Cada tarea sale en una rama propia desde `main` (por ejemplo `t2-pulir-script` o `docs-readme-t3-memoria`).
 2. Cada Pull Request enlaza su issue (`Closes #N` o `Refs #N`) y lo revisa otro miembro del grupo antes de fusionarse.
 3. El código Python lleva comentarios y docstrings en español, argumentos por consola con `argparse` y formato con `isort` y `black`.
 4. Cualquier cambio en `schemas/` se propone por Pull Request para mantener alineadas a las tres parejas.
 5. Nunca se suben `.env`, `data/raw/`, `data/rdf/` ni `dist/`.
 
-## 9. Fuentes de datos y estándares
+## 11. Fuentes de datos y estándares
 
 - **CPIC:** https://cpicpgx.org y API https://api.cpicpgx.org/v1/
 - **HGNC:** https://www.genenames.org y API REST https://rest.genenames.org
