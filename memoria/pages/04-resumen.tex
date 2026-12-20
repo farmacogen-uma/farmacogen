@@ -1,8 +1,12 @@
 \textbf{Resumen}:
 
-Resumen ES.
+En un hospital, los datos necesarios para adaptar un tratamiento a la genética del paciente suelen estar repartidos en sistemas distintos: los resultados de laboratorio, las recetas de la historia clínica y las guías farmacogenómicas externas. Este trabajo presenta FarmacoGen, un prototipo de integración de datos para que un servicio de farmacia hospitalaria detecte recetas que conviene revisar según el fenotipo del paciente.
 
-\textbf{Palabras claves}: clave1, clave2, ..., clave5
+Hemos diseñado una base de datos en MongoDB con tres colecciones enlazadas por identificadores estándar, cuatro niveles de anidamiento y validación \texttt{\$jsonSchema}: \texttt{farmacogenes} (21 genes de nivel A de CPIC y HGNC, con 1.377 alelos, 1.963 variantes sobre GRCh38 y 112.880 diplotipos), \texttt{farmacos} (72 principios activos de CPIC y CIMA, con 90 interacciones, 208 recomendaciones directas, 851 condicionadas y 1.517 presentaciones en España) y \texttt{pacientes} (2.000 registros sintéticos en formato HL7 FHIR R4, con 3.462 diagnósticos con código SNOMED CT y CIE-10 comprobados en \texttt{tx.fhir.org}, 4.777 genotipos sorteados con frecuencias de CPIC y 3.462 prescripciones). La comprobación de integridad confirmó 0 errores y ningún enlace roto.
+
+Sobre esta base hemos creado un script genérico en Python que transforma consultas a MongoDB en XML y genera tres vistas HTML mediante XSLT: un panel de alertas (673 alertas sobre 2.885 recetas activas), la ficha de un paciente y la estadística del servicio (32,8~\% de los pacientes y 22,0~\% de las recetas tienen alguna alerta). Por último, hemos modelado el dominio en una ontología OWL en Protégé (50 individuos, con 6 de 8 prescripciones clasificadas como \texttt{PrescripcionDeRiesgo} por HermiT), consultas SPARQL y un conjunto de scripts con RDFlib que exportan la base completa a 49.772 tripletas.
+
+\textbf{Palabras clave}: farmacogenómica, integración de datos, MongoDB, HL7 FHIR, web semántica
 
 \vspace{1cm}
 \begin{center}
@@ -12,6 +16,10 @@ Resumen ES.
 
 \textbf{Abstract}:
 
-Resumen EN.
+In a hospital, the data required to adjust a prescription to a patient's genetic profile are usually stored in separate systems: laboratory reports, electronic health record prescriptions, and external pharmacogenomic guidelines. This work presents FarmacoGen, a data integration prototype designed to help a hospital pharmacy service identify prescriptions that should be reviewed according to the patient's phenotype.
 
-\textbf{Keywords}: keyword1, keyword2, ..., keyword5
+We designed a MongoDB database with three linked collections using standard identifiers, four nesting levels, and \texttt{\$jsonSchema} validation: \texttt{farmacogenes} (21 CPIC level A genes from CPIC and HGNC, with 1,377 alleles, 1,963 GRCh38 variants, and 112,880 diplotypes), \texttt{farmacos} (72 drugs from CPIC and CIMA, with 90 gene-drug interactions, 208 direct recommendations, 851 conditional recommendations, and 1,517 presentations marketed in Spain), and \texttt{pacientes} (2,000 synthetic HL7 FHIR R4 records, with 3,462 diagnoses dual-coded in SNOMED CT and ICD-10 verified on \texttt{tx.fhir.org}, 4,777 genotypes sampled from CPIC allele frequencies, and 3,462 prescriptions). Integrity checks confirmed zero errors and no broken references.
+
+On top of this database, we built a generic Python script that converts MongoDB queries into XML and generates three HTML views using XSLT: an alert dashboard (673 alerts across 2,885 active prescriptions), a patient pharmacogenetic record, and a pharmacy statistics view (32.8\% of patients and 22.0\% of prescriptions trigger an alert). Finally, we modelled the domain as an OWL ontology in Protégé (50 individuals, with 6 out of 8 prescriptions inferred as \texttt{PrescripcionDeRiesgo} by HermiT), SPARQL queries, and RDFlib scripts that export the full database into 49,772 triples.
+
+\textbf{Keywords}: pharmacogenomics, data integration, MongoDB, HL7 FHIR, semantic web
