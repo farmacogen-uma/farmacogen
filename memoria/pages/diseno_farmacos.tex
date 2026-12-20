@@ -1,0 +1,164 @@
+% Capítulo 4 (Diseño de la base de datos): sección de la colección farmacos
+% Parte de Aixa y Javi en la Tarea 48 (Issue #51). Se incluye en la memoria con
+% \input{pages/diseno_farmacos.tex} desde cap04_diseno.tex.
+% Fuentes: docs/T1_farmacos.md, docs/T1_integridad_resultados.md y schemas/farmacos.json
+
+\section{Colección \texttt{farmacos}}
+\label{sec:diseno-farmacos}
+
+\subsection{Propósito y origen de los datos}
+
+La colección \texttt{farmacos} guarda un documento por principio activo con lo que necesita el servicio de farmacia para revisar una receta según el perfil genético del paciente: cómo se identifica el fármaco, su clasificación ATC, los genes con los que interacciona, las recomendaciones clínicas de CPIC \cite{relling2011cpic} para cada fenotipo y los medicamentos comercializados en España que lo contienen.
+
+Es la colección que une las otras dos. Las recetas de \texttt{pacientes} apuntan a sus documentos por el código RxNorm y sus interacciones apuntan a \texttt{farmacogenes} por el código HGNC, de modo que una consulta puede ir de la receta al fármaco, del fármaco al gen y del gen al fenotipo del paciente. Sobre ella se apoyan el panel de alertas, la ficha del paciente y la estadística del servicio de T2.
+
+Todos los datos son reales y salen de dos fuentes públicas: la API de CPIC \cite{cpicapi}, que aporta los pares gen y fármaco, los identificadores cruzados y las recomendaciones con su guía, y la API REST de CIMA de la Agencia Española de Medicamentos y Productos Sanitarios (AEMPS)\footnote{\url{https://cima.aemps.es/cima/rest/}}, que aporta los medicamentos autorizados y comercializados en España.
+
+\subsection{Estándares e identificadores}
+
+\textbf{Identificación del fármaco (RxNorm).} La clave primaria \texttt{\_id} es el código RxNorm del principio activo con el formato \texttt{RxNorm:<número>}, por ejemplo \texttt{RxNorm:32968} para el clopidogrel. Es el valor al que apuntan las prescripciones de los pacientes. Se toma del campo \texttt{rxnormid} de la tabla de fármacos de CPIC, sin construirlo a partir del nombre.
+
+\textbf{Clasificación ATC.} El código ATC de la Organización Mundial de la Salud\footnote{\url{https://atcddd.fhi.no/atc_ddd_index/}} se guarda completo (siete caracteres, por ejemplo \texttt{B01AC04}) y desglosado en sus cuatro niveles superiores: grupo anatómico, subgrupo terapéutico, farmacológico y químico. Así se pueden agrupar fármacos por familia sin tener que cortar cadenas en las consultas.
+
+\textbf{Genes y recomendaciones (HGNC y CPIC).} Cada interacción guarda el identificador HGNC del gen y su símbolo en campos separados, el nivel de evidencia de CPIC y las recomendaciones por fenotipo. Los fenotipos, las acciones, las implicaciones y la fuerza de cada recomendación (\emph{Strong}, \emph{Moderate}, \emph{Optional} o \emph{No Recommendation}) se guardan con los textos originales de CPIC, sin traducir, para no perder la correspondencia con las guías.
+
+\textbf{Identificadores cruzados y medicamentos (DrugBank, ClinPGx, SNOMED CT y CIMA).} El objeto \texttt{identificadores} guarda, cuando existen, los códigos de DrugBank y ClinPGx que publica CPIC y el código VTM de SNOMED CT \cite{snomedint} que devuelve CIMA. Los medicamentos españoles se identifican por su número de registro de CIMA (\texttt{nregistro}).
+
+\subsection{Estructura del documento}
+
+El documento tiene cuatro niveles de anidamiento: el fármaco (nivel 1), la lista de interacciones con genes (nivel 2), las recomendaciones de cada interacción (nivel 3) y la guía CPIC de cada recomendación (nivel 4). El objeto \texttt{atc} llega al nivel 3 con su jerarquía. La Tabla~\ref{tab:esquema-farmacos} resume los campos de \path{schemas/farmacos.json}; como en las otras colecciones, todos los objetos fijan \texttt{additionalProperties: false}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{4.8cm}|>{\raggedright\arraybackslash}p{8.0cm}|}
+\hline
+\textbf{Nivel} & \textbf{Campo} & \textbf{Contenido y restricciones} \\ \hline
+1 & \texttt{\_id} & Código RxNorm con patrón \texttt{\^{}RxNorm:[0-9]+\$}. Clave primaria. \\ \hline
+1 & \texttt{nombre} & Nombre del principio activo según CPIC. \\ \hline
+2--3 & \texttt{atc} y \texttt{atc.jerarquia} & Código ATC completo y sus cuatro niveles (\path{grupo_anatomico}, \path{subgrupo_terapeutico}, \path{subgrupo_farmacologico} y \path{subgrupo_quimico}), cada uno con su patrón. \\ \hline
+2 & \texttt{identificadores} & DrugBank (patrón \texttt{\^{}DB[0-9]+\$}), ClinPGx y VTM de SNOMED CT. El objeto es obligatorio y sus tres campos, opcionales. \\ \hline
+2 & \path{interacciones_pgx[]} & Al menos una interacción, con \path{gen_ref} (patrón \texttt{\^{}HGNC:[0-9]+\$}), \path{simbolo_gen}, \path{nivel_cpic} y \path{estado_recomendaciones}. \\ \hline
+3 & \path{interacciones_pgx[].recomendaciones[]} & Reglas de un solo gen: \texttt{fenotipo}, \texttt{poblacion}, \texttt{implicacion}, \texttt{accion} y \texttt{clasificacion}. \\ \hline
+4 & \path{...recomendaciones[].guia} & Guía CPIC de origen: \path{id_cpic}, \texttt{nombre} y \texttt{url}. \\ \hline
+2 & \path{recomendaciones_condicionadas[]} & Reglas que exigen varios criterios a la vez, con su \path{id_cpic}, acción, clasificación y guía. Puede estar vacía. \\ \hline
+3 & \path{recomendaciones_condicionadas[].condiciones[]} & Criterios de la regla, que deben cumplirse todos: gen, \path{tipo_criterio} (\texttt{fenotipo}, \texttt{actividad} o \path{estado_alelico}) y \texttt{valor}. \\ \hline
+2 & \path{presentaciones_es[]} & Medicamentos de CIMA: \texttt{nregistro}, \texttt{nombre}, \texttt{laboratorio}, \texttt{via} y \texttt{forma}. Puede estar vacía. \\ \hline
+2 & \texttt{fuente} & Trazabilidad: nombre de la fuente, URL y fecha de descarga (\texttt{AAAA-MM-DD}). \\ \hline
+\end{tabular}
+\caption{Campos principales de la colección \texttt{farmacos}.}
+\label{tab:esquema-farmacos}
+\end{table}
+
+El campo \path{estado_recomendaciones} explica en cada interacción por qué hay o no hay recomendaciones simples: \texttt{disponible} si CPIC publica reglas por fenotipo, \path{solo_condicionadas} si todas sus reglas dependen de varios criterios a la vez y \path{sin_tabla_cpic} si CPIC no publica filas para ese par. Con un \texttt{oneOf}, el esquema obliga a que la lista de recomendaciones tenga elementos en el primer caso y a que esté vacía y acompañada de un \path{motivo_sin_recomendaciones} en los otros dos. Así una lista vacía nunca se confunde con la ausencia de riesgo.
+
+Hemos tomado el principio activo como unidad del documento, y no cada medicamento comercial, para no repetir toda la información farmacogenética en cada marca o presentación: todos los medicamentos con el mismo principio activo van juntos en \path{presentaciones_es}. Las recomendaciones condicionadas se guardan una sola vez y con todos sus criterios juntos, en lugar de repartirlas entre los genes como si fueran alternativas, porque una regla que exige, por ejemplo, un fenotipo de CYP2D6 \emph{y} otro de CYP2C19 cambia de significado si se separa.
+
+A continuación se muestra un extracto real del documento del clopidogrel cargado el 12/12/2026, reducido a una de sus 24 recomendaciones y uno de sus 36 medicamentos de CIMA.
+
+\begin{Verbatim}[fontsize=\small, frame=single]
+{
+  "_id": "RxNorm:32968",
+  "nombre": "clopidogrel",
+  "atc": { "codigo": "B01AC04", "jerarquia": {
+      "grupo_anatomico": "B", "subgrupo_terapeutico": "B01",
+      "subgrupo_farmacologico": "B01A", "subgrupo_quimico": "B01AC" } },
+  "identificadores": { "drugbank": "DB00758", "clinpgx": "PA449053",
+                       "snomed_vtm": "108979001" },
+  "interacciones_pgx": [ {
+      "gen_ref": "HGNC:2621", "simbolo_gen": "CYP2C19",
+      "nivel_cpic": "A", "estado_recomendaciones": "disponible",
+      "recomendaciones": [ {
+          "fenotipo": "Ultrarapid Metabolizer",
+          "poblacion": "CVI ACS PCI",
+          "accion": "If considering clopidogrel, use at standard
+                     dose (75 mg/day)",
+          "clasificacion": "Strong",
+          "guia": { "id_cpic": 100411,
+                    "nombre": "CYP2C19 and Clopidogrel",
+                    "url": "https://www.clinpgx.org/guideline/
+                            PA166251443" } } ] } ],
+  "recomendaciones_condicionadas": [],
+  "presentaciones_es": [ {
+      "nregistro": "109540011",
+      "nombre": "CLOPIDOGREL TEVA 75 MG COMPRIMIDOS RECUBIERTOS
+                 CON PELICULA EFG",
+      "laboratorio": "Teva B.V.", "via": "VÍA ORAL",
+      "forma": "COMPRIMIDO RECUBIERTO CON PELÍCULA" } ],
+  "fuente": { "nombre": "CPIC / CIMA AEMPS",
+              "url": "https://api.cpicpgx.org/v1/",
+              "fecha_descarga": "2026-12-12" }
+}
+\end{Verbatim}
+
+En el extracto se ha omitido el campo \texttt{implicacion} de la recomendación y se han partido en dos líneas los textos largos para que quepan en la página.
+
+\subsection{Enlaces con otras colecciones e índices}
+
+La Tabla~\ref{tab:enlaces-farmacos} recoge los enlaces en los que participa la colección. Igual que en \texttt{farmacogenes}, las uniones se hacen siempre por identificadores estándar (RxNorm y HGNC) y nunca por nombres escritos como texto libre.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|>{\raggedright\arraybackslash}p{5.4cm}|>{\raggedright\arraybackslash}p{3.0cm}|c|>{\raggedright\arraybackslash}p{4.0cm}|}
+\hline
+\textbf{Campo de origen} & \textbf{Destino} & \textbf{Card.} & \textbf{Uso} \\ \hline
+\path{pacientes.prescripciones[].farmaco_ref} & \path{farmacos._id} & N:1 & Encontrar el fármaco de cada receta y sus recomendaciones. \\ \hline
+\path{farmacos.interacciones_pgx[].gen_ref} & \path{farmacogenes._id} & N:1 & Relacionar cada interacción con su gen. \\ \hline
+\path{farmacos.recomendaciones_condicionadas[].condiciones[].gen_ref} & \path{farmacogenes._id} & N:1 & Relacionar cada criterio de una regla condicionada con su gen. \\ \hline
+\end{tabular}
+\caption{Enlaces de la colección \texttt{farmacos}.}
+\label{tab:enlaces-farmacos}
+\end{table}
+
+Además del índice primario \texttt{\_id\_}, que resuelve los \texttt{\$lookup} desde las recetas, el script de carga crea cuatro índices: \path{nombre_idx} sobre \texttt{nombre}, \path{atc_codigo_idx} sobre \path{atc.codigo}, \path{gen_ref_idx} sobre \path{interacciones_pgx.gen_ref} (para buscar los fármacos de un gen) y \path{condiciones_gen_ref_idx} sobre \path{recomendaciones_condicionadas.condiciones.gen_ref}.
+
+\subsection{Obtención, transformación y validación}
+
+La colección se construye en tres pasos, todos reproducibles con los scripts del repositorio.
+
+\textbf{Descarga.} El script \path{src/t1/descargar_farmacos_cpic.py} pide a la API de CPIC los pares gen y fármaco de nivel A y, para esos fármacos y genes, las tablas de fármacos, genes, recomendaciones y guías, con paginación y un orden estable. Después consulta CIMA por cada código ATC completo, filtrando medicamentos comercializados con un único principio activo. Las respuestas se guardan sin transformar en \path{data/raw/farmacos/} junto con un fichero de metadatos con las fechas, los filtros y los recuentos; si la descarga no termina, no se acepta para el paso siguiente.
+
+\textbf{Transformación.} El script \path{src/t1/cargar_farmacos.py} construye un documento por fármaco. Toma el RxNorm, el nombre, el ATC y los identificadores cruzados de CPIC; el HGNC de cada gen de la tabla de genes de CPIC; las recomendaciones de la tabla \texttt{recommendation}, unidas con su guía; y los medicamentos de CIMA, sin repetir números de registro. Las recomendaciones de un solo gen se guardan como reglas simples por fenotipo, y las que dependen de varios genes o de una puntuación de actividad se guardan completas en \path{recomendaciones_condicionadas}.
+
+\textbf{Validación en doble capa.} Antes de insertar, cada documento se valida en local contra el contrato y se comprueba el límite de 16 MB de un documento BSON. También se comprueba que todos los genes enlazados existen en \texttt{farmacogenes} con el mismo símbolo y que la colección cubre todos los fármacos recetados en \texttt{pacientes}; si algo falla, el script se detiene antes de tocar la base de datos. Después la colección se crea en MongoDB Atlas con el validador \texttt{\$jsonSchema} en modo estricto (\texttt{validationLevel: strict} y \texttt{validationAction: error}). El script tiene 19 pruebas de regresión, que cubren entre otros casos las condiciones conjuntas, los estados HLA y el bloqueo de la carga cuando falta un enlace.
+
+\textbf{Decisiones sobre los datos reales.} Al trabajar con los datos de CPIC aparecieron casos que obligaron a tomar decisiones:
+\begin{itemize}
+  \item La warfarina conserva sus tres interacciones (CYP2C9, CYP4F2 y VKORC1) con el estado \path{sin_tabla_cpic}, porque CPIC no publica filas de recomendación para ella: su guía usa un algoritmo de dosificación. No se inventan instrucciones de dosis. Lo mismo ocurre con pitolisant y CYP2D6 y con irinotecán y UGT1A1.
+  \item Las reglas de abacavir, alopurinol y oxcarbazepina dependen del estado de un alelo HLA (por ejemplo \texttt{*57:01 positive}) y se guardan como reglas simples con ese literal, el mismo que usan los genotipos de \texttt{pacientes}.
+  \item Se excluyen seis fármacos sin RxNorm numérico o sin ATC completo y doce recomendaciones cuya clasificación en CPIC es \texttt{n/a}, un valor que el contrato no admite. No se les asigna ninguna clasificación por defecto.
+  \item El resultado \texttt{No Result} se conserva cuando forma parte de una regla publicada y no se trata como un comodín.
+\end{itemize}
+
+\subsection{Contenido cargado}
+
+La colección se cargó en MongoDB Atlas el 12/12/2026 con la descarga de CPIC y CIMA de ese día. El script de integridad del proyecto, ejecutado el 13/12/2026 con las tres colecciones completas, la dio por válida: el validador de Atlas coincide con el contrato, los 90 enlaces de las interacciones apuntan a 21 genes existentes, las 3.462 recetas de los pacientes apuntan a 33 fármacos de la colección y no hay ningún error. La Tabla~\ref{tab:contenido-farmacos} resume lo cargado.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|>{\raggedright\arraybackslash}p{9.2cm}|r|}
+\hline
+\textbf{Elemento en MongoDB Atlas} & \textbf{Total} \\ \hline
+Documentos de fármacos (de 78 fármacos con pares de nivel A en CPIC) & 72 \\ \hline
+Interacciones gen y fármaco (\path{interacciones_pgx[]}, en 21 genes) & 90 \\ \hline
+\quad con estado \texttt{disponible} / \path{solo_condicionadas} / \path{sin_tabla_cpic} & 50 / 35 / 5 \\ \hline
+Recomendaciones simples, sin duplicados & 208 \\ \hline
+Recomendaciones condicionadas & 851 \\ \hline
+Condiciones dentro de las reglas condicionadas & 1.447 \\ \hline
+Medicamentos de CIMA (\path{presentaciones_es[]}) & 1.517 \\ \hline
+Fármacos recetados en \texttt{pacientes} que están en la colección & 33 de 33 \\ \hline
+Índices (\texttt{\_id\_} y 4 de búsqueda y enlace) & 5 \\ \hline
+\end{tabular}
+\caption{Contenido de la colección \texttt{farmacos} en MongoDB Atlas.}
+\label{tab:contenido-farmacos}
+\end{table}
+
+El documento más grande es el de la amitriptilina (\texttt{RxNorm:704}), con 192,2 KB por sus 206 reglas condicionadas que combinan CYP2D6 y CYP2C19, muy por debajo del límite de 16 MB. Doce fármacos tienen la lista de medicamentos de CIMA vacía, porque las consultas por su ATC no devolvieron ningún medicamento comercializado de un solo principio activo; el contrato lo admite y no significa que el fármaco no se use en España.
+
+El único aviso del script de integridad señala 36 implicaciones con el texto \texttt{n/a}. Todas proceden literalmente de CPIC y corresponden a reglas con clasificación \emph{No Recommendation}, así que se han conservado tal cual en lugar de inventar un texto.
+
+\subsection{Fuentes y licencias}
+
+Las dos fuentes de la colección son públicas. CPIC publica sus datos con licencia CC0 1.0 (dominio público) y pide citar su procedencia e indicar que el contenido puede actualizarse. El aviso legal de la AEMPS permite reutilizar los contenidos de CIMA citando su origen y la fecha de actualización. Los códigos RxNorm, ATC, HGNC, DrugBank, ClinPGx y VTM de SNOMED CT llegan a través de estas dos fuentes, sin descargar por separado las terminologías completas. Cada documento guarda en su campo \texttt{fuente} de dónde y cuándo se obtuvo, lo que permite repetir la carga y comprobar su origen.
