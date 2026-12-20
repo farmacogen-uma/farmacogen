@@ -1,0 +1,36 @@
+% Capítulo 8 (Conclusiones y trabajo futuro)
+% Borrador de Antonio y Aixa en la Tarea 58 (Issue #61).
+% Se incluye en la memoria con \input{pages/conclusiones.tex} en 05-cuerpo.tex.
+% Pendiente (enero): confirmar que ontologia_reasoned.owl y las 6 consultas SPARQL
+% de ontologia/consultas.txt estén cerradas antes de la entrega final.
+
+\chapter{Conclusiones y trabajo futuro}
+\label{chap:conclusiones}
+
+\section{Conclusiones}
+\label{sec:conclusiones}
+
+En este proyecto hemos construido FarmacoGen, un prototipo de integración de datos pensado para que un servicio de farmacia hospitalaria revise recetas frente al perfil genético de cada paciente. Al cerrar las tres fases de desarrollo (base de datos en MongoDB, vistas HTML mediante XML y XSLT, y representación semántica con OWL y SPARQL) comprobamos que se cumplen los seis objetivos planteados en la introducción.
+
+En la base de datos documental hemos unido tres colecciones enlazadas por identificadores estándar, cada una con cuatro niveles de anidamiento y su esquema \texttt{\$jsonSchema} en MongoDB Atlas: 21 genes de nivel A en \texttt{farmacogenes} (1.377 alelos, 1.963 variantes sobre GRCh38 y 112.880 diplotipos), 72 fármacos en \texttt{farmacos} (90 interacciones, 208 recomendaciones directas, 851 condicionadas y 1.517 presentaciones comercializadas en España desde CIMA) y 2.000 pacientes sintéticos en \texttt{pacientes} (3.462 diagnósticos con doble código SNOMED CT y CIE-10 comprobados en \texttt{tx.fhir.org}, 4.777 genotipos sorteados con frecuencias de CPIC y 3.462 prescripciones). La auditoría de integridad dio 0 errores y ningún enlace roto en los 90 cruces de fármacos con genes, los 4.777 de genotipos ni los 3.462 de recetas.
+
+En la segunda fase hemos desarrollado un script genérico en Python (\texttt{src/t2/ejecutar\_consulta.py}) que lee la consulta desde un archivo de texto, convierte la salida de MongoDB a XML y aplica una hoja XSLT 1.0 sin llevar consultas ni credenciales dentro del código. Sobre la base cargada hemos generado las tres vistas del prototipo: el panel de alertas revisa 2.885 prescripciones activas y marca 673 con alerta; la ficha de un paciente como \texttt{pac-0470} reúne sus diagnósticos, sus genotipos de riesgo en CYP2C19 y SLCO1B1 y sus 5 alertas; y la vista de estadísticas muestra que 655 de los 2.000 pacientes (32,8~\%) y 760 de las 3.462 recetas (22,0~\%) tienen alguna alerta, con los inhibidores de la bomba de protones, escitalopram y clopidogrel entre los fármacos más afectados.
+
+En la tercera fase hemos trasladado el modelo a la ontología OWL \texttt{ontologia/ontologia.owl}, con ocho clases base, tres subclases y 50 individuos sacados de los datos reales del proyecto. Al pasar el razonador HermiT, seis de las ocho prescripciones quedan clasificadas en \texttt{PrescripcionDeRiesgo} y las dos de control quedan fuera. Además, los scripts del reto con RDFlib exportan las tres colecciones de MongoDB Atlas a dos grafos Turtle (38.890 tripletas para pacientes y 10.882 para farmacogenes y fármacos) y permiten lanzar consultas SPARQL desde fichero sobre el conjunto completo.
+
+Trabajar con fuentes reales y no con datos inventados nos ha obligado a resolver problemas concretos que han dado valor al proyecto. En CPIC vimos que CYP4F2 y VKORC1 no tienen tabla de diplotipos, que varios alelos carecen de rsID, que 36 reglas sin recomendación traen el texto \texttt{"n/a"} y que 851 recomendaciones dependen de una puntuación de actividad o de dos genes a la vez. También comprobamos que un documento grande como RYR1 (8,05~MB por sus 60.378 diplotipos) obliga a proyectar solo los campos necesarios en los \texttt{\$lookup} para no chocar con el límite de memoria de MongoDB Atlas, y que en \texttt{rdflib} el orden de los patrones SPARQL cambia el tiempo de respuesta de varios minutos a segundos cuando hay 2.000 pacientes.
+
+En cuanto al trabajo en equipo, fijar el contrato de datos en \texttt{schemas/} antes de cargar las colecciones y exigir revisión por Pull Request para cada cambio evitó desajustes entre las tres parejas. Cuando hubo que ampliar el contrato en el PR~\#82 para dar cabida a los genes sin tabla de diplotipos y a las recomendaciones condicionadas, el cambio quedó reflejado en el esquema, en el validador local y en la auditoría de integridad sin romper lo ya construido.
+
+\section{Limitaciones y líneas de trabajo futuro}
+\label{sec:trabajo-futuro}
+
+FarmacoGen es un prototipo académico y tiene limitaciones claras que abren varias mejoras posibles si se quisiera continuar el desarrollo:
+
+\begin{itemize}
+  \item Las 851 recomendaciones condicionadas de CPIC (255 basadas en puntuación de actividad en CYP2D6, CYP2C9 y DPYD, y 596 que dependen de dos genes a la vez) están guardadas en MongoDB, pero no se representan en el grafo RDF actual, donde 38 de los 72 fármacos quedan sin recomendación enlazada. Para cubrirlas habría que guardar la puntuación de actividad en \texttt{farmacogenes} y \texttt{pacientes}, y añadir en la ontología una clase intermedia que agrupe condiciones de varios genes (o complementar OWL con reglas SWRL).
+  \item La clase definida \texttt{PrescripcionDeRiesgo} en OWL 2 DL comprueba que el fármaco tenga una recomendación de evitar y que el paciente tenga un fenotipo de riesgo, pero no puede exigir que ambos correspondan al mismo gen y fenotipo. Hoy esa comprobación la hacen las consultas SPARQL; en una ampliación se podría abordar mediante reglas SWRL.
+  \item Ejecutar consultas SPARQL en memoria con \texttt{rdflib} funciona bien para el tamaño actual del prototipo, pero no escala a decenas de miles de pacientes porque no optimiza el orden de los patrones. El siguiente paso lógico sería cargar los grafos en un servidor de tripletas como OpenLink Virtuoso y exponer un punto SPARQL.
+  \item En los datos de partida solo se han cargado genes y fármacos de nivel A de CPIC. Se podría ampliar la cobertura a nivel B y automatizar descargas periódicas de CPIC, HGNC y CIMA para mantener las guías al día.
+  \item Para un uso real en un hospital habría que sustituir la cohorte sintética por una conexión a un servidor HL7 FHIR con control de acceso y cifrado, añadir alertas sobre dosis y fármacos alternativos en la interfaz y validar el comportamiento del sistema con farmacéuticos clínicos.
+\end{itemize}
