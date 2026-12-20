@@ -1,6 +1,6 @@
 # Modelo de la ontología OWL de FarmacoGen (T3)
 
-Este documento describe la ontología OWL del proyecto FarmacoGen, implementada en `ontologia/ontologia.owl` y comprobada con el razonador HermiT en Protégé 5.6, junto con las consultas SPARQL y los scripts del reto RDFlib en `src/t3/`.
+Este documento describe la ontología OWL del proyecto FarmacoGen, implementada en `ontologia/ontologia.owl` y razonada con HermiT en Protégé 5.6 (`ontologia/ontologia_reasoned.owl`), junto con las consultas SPARQL y los scripts del reto RDFlib en `src/t3/`.
 
 ## 1. Identificador y espacio de nombres
 
@@ -9,7 +9,7 @@ Este documento describe la ontología OWL del proyecto FarmacoGen, implementada 
 
 ## 2. Clases del modelo
 
-El modelo define ocho clases base organizadas en tres bloques (clínico, genético y farmacológico), más tres subclases usadas para el razonamiento:
+El modelo define ocho clases base organizadas en tres bloques (clínico, genético y farmacológico), más cuatro subclases usadas para el razonamiento y las recomendaciones condicionadas:
 
 | Bloque | Clase | Subclase de | Descripción |
 | :--- | :--- | :--- | :--- |
@@ -24,6 +24,7 @@ El modelo define ocho clases base organizadas en tres bloques (clínico, genéti
 | Farmacología | `Farmaco` | `owl:Thing` | Principio activo identificado por su código RxNorm (`RxNorm:*`). |
 | Farmacología | `Recomendacion` | `owl:Thing` | Recomendación publicada en las guías CPIC. |
 | Farmacología | `RecEvitar` | `Recomendacion` | Recomendación de evitar el fármaco o usar una alternativa. |
+| Farmacología | `RecomendacionCondicionada` | `Recomendacion` | Recomendación de CPIC que no se puede reducir a un único fenotipo, porque depende de una puntuación de actividad o de dos genes a la vez. Declarada disjunta de `RecEvitar`. |
 
 ## 3. Propiedades de objeto
 
@@ -39,6 +40,7 @@ El modelo define ocho clases base organizadas en tres bloques (clínico, genéti
 | `prescribeFarmaco` | `Prescripcion` | `Farmaco` | Indica el fármaco recetado. |
 | `tieneRecomendacion` | `Farmaco` | `Recomendacion` | Asocia las recomendaciones CPIC del principio activo. |
 | `aplicaAFenotipo` | `Recomendacion` | `Fenotipo` | Indica sobre qué fenotipo se aplica la recomendación. |
+| `requiereFenotipo` | `RecomendacionCondicionada` | `Fenotipo` | Cada uno de los fenotipos que la regla exige a la vez. Hacen falta todos, no basta con uno. |
 
 ## 4. Propiedades de datos
 
@@ -50,6 +52,8 @@ El modelo define ocho clases base organizadas en tres bloques (clínico, genéti
 | `prioridadEHR` | `Fenotipo` | `xsd:string` | Prioridad EHR publicada por CPIC. |
 | `estadoPrescripcion` | `Prescripcion` | `xsd:string` | Estado FHIR de la receta (`active`, `stopped`, etc.). |
 | `funcionAlelo` | `Alelo` | `xsd:string` | Función clínica del alelo según CPIC (`Normal function`, `No function`, `Increased function`). |
+| `idCPIC` | `RecomendacionCondicionada` | `xsd:string` | Identificador de la fila de la tabla `recommendation` de CPIC. |
+| `criterioCPIC` | `RecomendacionCondicionada` | `xsd:string` | Criterio original de CPIC (campo `lookupkey`) que impide reducir la regla a un fenotipo. |
 
 ## 5. Clase definida, individuos y razonamiento con HermiT
 
@@ -62,15 +66,28 @@ PrescripcionDeRiesgo EquivalentTo:
     and (paraPaciente some (Paciente and (tieneFenotipo some FenotipoRiesgo)))
 ```
 
-Tras la ampliación de la Tarea 49 (PR #94), `ontologia/ontologia.owl` reúne **50 individuos** basados en datos reales de MongoDB Atlas, CPIC y HGNC (310 tripletas): 5 `Gen`, 6 `Alelo`, 8 `Fenotipo` (6 `FenotipoRiesgo`), 5 `Farmaco`, 6 `Recomendacion` (4 `RecEvitar`), 5 `Diagnostico`, 7 `Paciente` y 8 `Prescripcion`.
+Tras las ampliaciones de las Tareas 49 y 50 (PR #94 y PR #105), `ontologia/ontologia.owl` reúne **68 individuos** (406 tripletas): 6 `Gen`, 8 `Alelo`, 12 `Fenotipo` (9 `FenotipoRiesgo` y 3 de riesgo bajo), 7 `Farmaco`, 10 `Recomendacion` (5 `RecEvitar`, 3 `RecomendacionCondicionada` y 2 generales), 6 `Diagnostico`, 9 `Paciente` y 10 `Prescripcion`.
 
-Como `paraPaciente` es inversa de `tienePrescripcion`, al ejecutar HermiT en Protégé 5.6 se infieren **6 de las 8 prescripciones** como miembros de `PrescripcionDeRiesgo`:
-- `presc_pac0001_clopidogrel`, `presc_pac0470_clopidogrel`, `presc_pac0470_simvastatin`, `presc_pac0870_escitalopram`, `presc_pac0617_simvastatin` y `presc_pac0122_simvastatin`.
-- Quedan fuera `presc_control_clopidogrel` (metabolizador normal) y `presc_pac0004_pantoprazole` (el pantoprazol no tiene recomendación de evitar).
+Como `paraPaciente` es inversa de `tienePrescripcion`, al ejecutar HermiT en Protégé 5.6 (exportado en `ontologia/ontologia_reasoned.owl`) se infieren **7 de las 10 prescripciones** como miembros de `PrescripcionDeRiesgo`:
+- `presc_pac0001_clopidogrel`, `presc_pac0470_clopidogrel`, `presc_pac0470_simvastatin`, `presc_pac0870_escitalopram`, `presc_pac0617_simvastatin`, `presc_pac0122_simvastatin` y `presc_caso_dpyd_fluorouracil`.
+- Quedan fuera `presc_control_clopidogrel` (metabolizador normal), `presc_pac0004_pantoprazole` (el pantoprazol no tiene recomendación de evitar) y `presc_caso_amitriptilina_amitriptyline` (su regla es `RecomendacionCondicionada`, disjunta de `RecEvitar`).
+
+## 5 bis. Recomendaciones condicionadas y límites de OWL 2
+
+De las recomendaciones de CPIC descargadas para el proyecto, 851 no dependen de un único fenotipo de un único gen: 255 se formulan sobre una puntuación de actividad y 596 sobre los fenotipos de dos genes a la vez. Por eso 38 de los 72 fármacos de la colección `farmacos` no llegan al grafo con ninguna recomendación.
+
+Estas reglas se modelan con la clase `RecomendacionCondicionada` y la propiedad `requiereFenotipo`, que enumera todos los fenotipos que la regla exige. La detección del riesgo, en cambio, no se puede hacer con el razonador. Una clase definida solo puede exigir que exista algún valor de una propiedad (`∃ requiereFenotipo.Fenotipo`), no que todos los fenotipos exigidos por la recomendación coincidan con los que tiene el paciente. Esa condición es un cruce entre dos individuos distintos, la recomendación y el paciente, y OWL 2 no la puede expresar. Si se declararan estas reglas como `RecEvitar`, HermiT marcaría como `PrescripcionDeRiesgo` a cualquier paciente con un solo fenotipo de riesgo y se producirían falsos positivos, así que `RecomendacionCondicionada` se declara disjunta de `RecEvitar` y el cruce se resuelve con SPARQL (Demo 3).
+
+Dos ejemplos reales de CPIC quedan recogidos en la ontología. El primero es el fluorouracilo con DPYD, que es el segundo caso de la motivación del proyecto: las dos filas del metabolizador lento (puntuaciones de actividad 0,5 y 0,0) recomiendan las dos evitar el fármaco, así que esa parte sí se puede expresar sobre el fenotipo con `RecEvitar`, mientras que las dos filas del metabolizador intermedio (puntuaciones 1,5 y 1,0) comparten fenotipo pero no acción y quedan como condicionadas. El segundo es la amitriptilina, cuya regla exige a la vez el metabolizador lento de CYP2D6 y el normal de CYP2C19.
+
+Los dos casos usan pacientes construidos a propósito (`pac_caso_dpyd` y `pac_caso_amitriptilina`), señalados como tales con un `rdfs:comment`. La razón es que la deficiencia completa de DPD es muy rara y la cohorte sintética, generada con las frecuencias reales de CPIC, no contiene ningún metabolizador lento de DPYD con una fluoropirimidina activa.
 
 ## 6. Consultas SPARQL y reto RDFlib
 
-- `ontologia/consultas_demo.sparql`: dos consultas `SELECT DISTINCT` de demostración (6 filas en Demo 1 y 10 filas en Demo 2 sobre `ontologia/ontologia.owl`).
+- `ontologia/consultas_demo.sparql`: tres consultas `SELECT DISTINCT` verificadas con `rdflib` sobre `ontologia/ontologia.owl`:
+  1. **Demo 1** (7 filas): prescripciones activas con alerta `RecEvitar` coincidente con el fenotipo del paciente, dejando fuera a `pac_control` y `pac_0004`.
+  2. **Demo 2** (11 filas): cruce de farmacogenes, códigos HGNC, alelos y fenotipos de prioridad EHR alta vinculados a `RecEvitar`.
+  3. **Demo 3** (1 fila): recomendaciones condicionadas que se cumplen por completo en un paciente mediante doble negación `FILTER NOT EXISTS` (devuelve el caso de amitriptilina y deja fuera a `pac_caso_dpyd`).
 - `ontologia/consultas.txt`: batería de consultas `SELECT DISTINCT` del proyecto por parejas, ejecutable en Protégé 5.6 y con `src/t3/ejecutar_sparql.py`.
 - Reto RDFlib en `src/t3/`:
   - `src/t3/pacientes_a_turtle.py`: convierte `pacientes` en individuos de la ontología (muestra de 10 pacientes en `ontologia/pacientes_muestra.ttl`, 305 tripletas; 38.890 tripletas con los 2.000 pacientes de Atlas).

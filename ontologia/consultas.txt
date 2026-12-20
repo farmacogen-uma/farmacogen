@@ -8,13 +8,15 @@
 # riesgo (FenotipoRiesgo, prioridad EHR alta) que determinan, con su gen
 # y su código HGNC.
 #
-# Resultado esperado (6 filas):
-# CYP2C19 | HGNC:2621  | CYP2C19_star2  | No function | CYP2C19_Intermediate_Metabolizer | Abnormal/Priority/High Risk
-# CYP2C19 | HGNC:2621  | CYP2C19_star2  | No function | CYP2C19_Poor_Metabolizer         | Abnormal/Priority/High Risk
-# SLCO1B1 | HGNC:10959 | SLCO1B1_star15 | No function | SLCO1B1_Decreased_Function       | Abnormal/Priority/High Risk
-# SLCO1B1 | HGNC:10959 | SLCO1B1_star15 | No function | SLCO1B1_Poor_Function            | Abnormal/Priority/High Risk
-# SLCO1B1 | HGNC:10959 | SLCO1B1_star5  | No function | SLCO1B1_Decreased_Function       | Abnormal/Priority/High Risk
-# SLCO1B1 | HGNC:10959 | SLCO1B1_star5  | No function | SLCO1B1_Poor_Function            | Abnormal/Priority/High Risk
+# Resultado esperado (8 filas, tras añadir DPYD en la Tarea 50):
+# CYP2C19 | HGNC:2621  | CYP2C19_star2       | No function | CYP2C19_Intermediate_Metabolizer | Abnormal/Priority/High Risk
+# CYP2C19 | HGNC:2621  | CYP2C19_star2       | No function | CYP2C19_Poor_Metabolizer         | Abnormal/Priority/High Risk
+# DPYD    | HGNC:3012  | DPYD_c_1905_1G_A_2A | No function | DPYD_Intermediate_Metabolizer    | Abnormal/Priority/High Risk
+# DPYD    | HGNC:3012  | DPYD_c_1905_1G_A_2A | No function | DPYD_Poor_Metabolizer            | Abnormal/Priority/High Risk
+# SLCO1B1 | HGNC:10959 | SLCO1B1_star15      | No function | SLCO1B1_Decreased_Function       | Abnormal/Priority/High Risk
+# SLCO1B1 | HGNC:10959 | SLCO1B1_star15      | No function | SLCO1B1_Poor_Function            | Abnormal/Priority/High Risk
+# SLCO1B1 | HGNC:10959 | SLCO1B1_star5       | No function | SLCO1B1_Decreased_Function       | Abnormal/Priority/High Risk
+# SLCO1B1 | HGNC:10959 | SLCO1B1_star5       | No function | SLCO1B1_Poor_Function            | Abnormal/Priority/High Risk
 # ======================================================================
 PREFIX fg: <http://farmacogen.uma.es/ontologia#>
 
@@ -37,9 +39,11 @@ ORDER BY ?gen ?alelo ?fenotipo
 # cuántos fenotipos distintos determinan sus alelos y cuántos pacientes
 # tienen alguno de esos fenotipos (0 si ninguno).
 #
-# Resultado esperado (4 filas):
+# Resultado esperado (6 filas, tras añadir DPYD en la Tarea 50):
 # CYP2C19 | Abnormal/Priority/High Risk | 4 fenotipos | 4 pacientes
-# CYP2C19 | Normal/Routine/Low Risk     | 1 fenotipo  | 1 paciente
+# CYP2C19 | Normal/Routine/Low Risk     | 1 fenotipo  | 2 pacientes
+# DPYD    | Abnormal/Priority/High Risk | 2 fenotipos | 1 paciente
+# DPYD    | Normal/Routine/Low Risk     | 1 fenotipo  | 0 pacientes
 # SLCO1B1 | Abnormal/Priority/High Risk | 2 fenotipos | 3 pacientes
 # SLCO1B1 | Normal/Routine/Low Risk     | 1 fenotipo  | 0 pacientes
 # ======================================================================
@@ -55,3 +59,83 @@ WHERE {
 }
 GROUP BY ?gen ?prioridad
 ORDER BY ?gen ?prioridad
+
+# ======================================================================
+# Pareja pacientes (Antonio y Ana) - Consulta 3
+# Alertas farmacogenéticas activas por paciente: prescripciones activas
+# cuyo fármaco tiene una recomendación de evitar (RecEvitar) aplicable
+# al fenotipo del propio paciente, con el diagnóstico SNOMED CT que
+# justifica la prescripción.
+#
+# Resultado esperado (7 filas, tras añadir el caso DPYD en la Tarea 50):
+# pac_0001 | diag_IAM_22298006                 | 22298006  | presc_pac0001_clopidogrel  | clopidogrel  | RxNorm:32968  | CYP2C19_Poor_Metabolizer         | Rec_Clopidogrel_Evitar
+# pac_0122 | diag_Hipercolesterolemia_13644009 | 13644009  | presc_pac0122_simvastatin  | simvastatin  | RxNorm:36567  | SLCO1B1_Decreased_Function       | Rec_Simvastatin_Evitar
+# pac_0470 | diag_IAM_22298006                 | 22298006  | presc_pac0470_clopidogrel  | clopidogrel  | RxNorm:32968  | CYP2C19_Intermediate_Metabolizer | Rec_Clopidogrel_Evitar
+# pac_0470 | diag_Hipercolesterolemia_13644009 | 13644009  | presc_pac0470_simvastatin  | simvastatin  | RxNorm:36567  | SLCO1B1_Decreased_Function       | Rec_Simvastatin_Evitar
+# pac_0617 | diag_Hipercolesterolemia_13644009 | 13644009  | presc_pac0617_simvastatin  | simvastatin  | RxNorm:36567  | SLCO1B1_Poor_Function            | Rec_Simvastatin_Evitar
+# pac_0870 | diag_TDM_370143000                | 370143000 | presc_pac0870_escitalopram | escitalopram | RxNorm:321988 | CYP2C19_Ultrarapid_Metabolizer   | Rec_Escitalopram_Evitar
+# pac_caso_dpyd | diag_CCR_363406005          | 363406005 | presc_caso_dpyd_fluorouracil | fluorouracil | RxNorm:4492 | DPYD_Poor_Metabolizer          | Rec_Fluorouracil_Evitar
+# ======================================================================
+PREFIX fg: <http://farmacogen.uma.es/ontologia#>
+
+SELECT DISTINCT ?paciente ?diagnostico ?snomed ?prescripcion ?farmaco ?rxnorm ?fenotipo ?rec
+WHERE {
+  ?rec a fg:RecEvitar ;
+       fg:aplicaAFenotipo ?fenotipo .
+  ?farmaco fg:tieneRecomendacion ?rec ;
+           fg:codigoRxNorm ?rxnorm .
+  ?prescripcion a fg:Prescripcion ;
+                fg:prescribeFarmaco ?farmaco ;
+                fg:estadoPrescripcion "active" ;
+                fg:justificadaPor ?diagnostico .
+  ?diagnostico fg:codigoSNOMED ?snomed .
+  ?paciente a fg:Paciente ;
+            fg:tienePrescripcion ?prescripcion ;
+            fg:tieneDiagnostico ?diagnostico ;
+            fg:tieneFenotipo ?fenotipo .
+}
+ORDER BY ?paciente ?farmaco
+
+# ======================================================================
+# Pareja pacientes (Antonio y Ana) - Consulta 4
+# Resumen clínico por diagnóstico SNOMED CT: número de pacientes
+# diagnosticados, prescripciones activas justificadas por ese
+# diagnóstico y cuántas tienen una alerta RecEvitar según el fenotipo
+# del paciente (0 si no hay prescripciones o alertas).
+#
+# Resultado esperado (6 filas, tras añadir los casos de la Tarea 50):
+# diag_Artrosis_396275006           | 396275006 | 1 | 0 | 0
+# diag_CCR_363406005                | 363406005 | 1 | 1 | 1
+# diag_ERGE_235595009               | 235595009 | 2 | 1 | 0
+# diag_Hipercolesterolemia_13644009 | 13644009  | 3 | 3 | 3
+# diag_IAM_22298006                 | 22298006  | 3 | 3 | 2
+# diag_TDM_370143000                | 370143000 | 2 | 2 | 1
+# ======================================================================
+PREFIX fg: <http://farmacogen.uma.es/ontologia#>
+
+SELECT DISTINCT ?diagnostico ?snomed (COUNT(DISTINCT ?paciente) AS ?numPacientes) (COUNT(DISTINCT ?prescActiva) AS ?prescActivas) (COUNT(DISTINCT ?prescRiesgo) AS ?prescConAlerta)
+WHERE {
+  ?diagnostico a fg:Diagnostico ;
+               fg:codigoSNOMED ?snomed .
+  OPTIONAL {
+    ?paciente a fg:Paciente ;
+              fg:tieneDiagnostico ?diagnostico .
+    OPTIONAL {
+      ?paciente fg:tienePrescripcion ?prescActiva .
+      ?prescActiva fg:justificadaPor ?diagnostico ;
+                   fg:estadoPrescripcion "active" .
+    }
+    OPTIONAL {
+      ?paciente fg:tienePrescripcion ?prescRiesgo ;
+                fg:tieneFenotipo ?fenotipo .
+      ?prescRiesgo fg:justificadaPor ?diagnostico ;
+                   fg:estadoPrescripcion "active" ;
+                   fg:prescribeFarmaco ?farmaco .
+      ?farmaco fg:tieneRecomendacion ?rec .
+      ?rec a fg:RecEvitar ;
+           fg:aplicaAFenotipo ?fenotipo .
+    }
+  }
+}
+GROUP BY ?diagnostico ?snomed
+ORDER BY ?diagnostico

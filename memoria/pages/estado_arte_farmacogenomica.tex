@@ -1,0 +1,163 @@
+% Estado del arte: farmacogenómica (CPIC, PharmVar y HGNC)
+% Parte de Ana en la Tarea 17. Se incluye en la memoria con \input{pages/estado_arte_farmacogenomica.tex}
+% Bibliografía: estado_arte_farmacogenomica.bib (reutiliza además relling2011cpic y
+% lee2022clopidogrel, que ya están en introduccion_farmacogen.bib)
+
+\subsection{Farmacogenómica con CPIC, PharmVar y HGNC}
+\label{sec:ea-farmacogenomica}
+
+La farmacogenómica estudia cómo las variantes genéticas heredadas influyen en la
+respuesta a los fármacos, tanto en su eficacia como en su toxicidad. Tras décadas de
+investigación, se han identificado variantes en unos 20 genes que afectan a unos 80
+medicamentos y que ya tienen utilidad en la práctica clínica \cite{relling2015pgx}.
+Para que un resultado genético llegue a cambiar una prescripción no basta con
+conocer la variante, sino que hace falta saber cómo se llama de forma inequívoca,
+qué efecto tiene sobre la función de la proteína y qué debe hacer el clínico ante
+ese efecto. Del mismo modo que en los estándares clínicos de la
+Sección~\ref{sec:ea-estandares-clinicos}, estas necesidades se reparten entre tres
+recursos complementarios. El HUGO Gene Nomenclature Committee (HGNC) fija el nombre
+y el identificador de cada gen, el consorcio PharmVar define los alelos de esos
+genes y el Clinical Pharmacogenetics Implementation Consortium (CPIC) traduce los
+genotipos a fenotipos y recomendaciones de prescripción. FarmacoGen utiliza los
+tres en las colecciones \texttt{farmacogenes} y \texttt{farmacos}.
+
+\subsubsection{CPIC}
+
+CPIC se creó en 2009 como un proyecto conjunto de la base de conocimiento PharmGKB
+y de los Institutos Nacionales de Salud de Estados Unidos, con el objetivo de
+publicar guías de libre acceso, basadas en la evidencia y revisadas por pares, que
+expliquen cómo usar un resultado genético ya disponible para ajustar la
+prescripción \cite{relling2011cpic,relling2020cpic}. Las guías no indican a quién
+hay que hacer la prueba genética, sino qué hacer con el resultado una vez que se
+tiene. Todas siguen el mismo formato, con una revisión sistemática de la
+evidencia, la interpretación del genotipo y unas recomendaciones de prescripción
+graduadas por su fuerza (fuerte, moderada u opcional).
+
+Además de las guías, CPIC asigna a cada par gen-fármaco un nivel de A a D. Solo los
+niveles A y B tienen evidencia suficiente para recomendar al menos un cambio en la
+prescripción, mientras que los niveles C y D no se consideran accionables
+\cite{cpiclevels}. En el nivel A la información genética debe usarse para cambiar la
+prescripción del fármaco afectado, y por eso FarmacoGen trabaja únicamente con
+pares de este nivel.
+
+Uno de los aportes más útiles de CPIC para la integración de datos es su
+vocabulario. En 2017 el consorcio acordó, mediante un método Delphi con 58
+expertos, términos comunes para describir la función de un alelo (por ejemplo
+\emph{No function} o \emph{Decreased function}) y el fenotipo que se deduce del
+genotipo (por ejemplo \emph{Poor Metabolizer} o \emph{Intermediate Metabolizer}),
+porque hasta entonces cada laboratorio informaba con términos distintos
+\cite{caudle2017terms}. El paso del genotipo al fenotipo se hace a través del
+diplotipo, que es la pareja de alelos que tiene el paciente, uno heredado de cada
+progenitor. En el ejemplo del clopidogrel, un paciente \textit{CYP2C19}~*2/*2 tiene
+dos alelos sin función, se clasifica como metabolizador lento y la guía recomienda
+un antiagregante alternativo \cite{lee2022clopidogrel}. En algunos genes la
+traducción no es directa y se usa una puntuación de actividad (\emph{activity
+score}), que asigna un valor a cada alelo y suma los dos valores del diplotipo. Esta
+puntuación se estandarizó para \textit{CYP2D6} en 2020 porque laboratorios y guías
+asignaban fenotipos distintos al mismo genotipo \cite{caudle2020cyp2d6}, y también se
+usa en \textit{DPYD} para ajustar la dosis de fluoropirimidinas
+\cite{amstutz2018dpyd}. Este último par tiene además respaldo regulatorio en
+España, ya que la Agencia Española de Medicamentos y Productos Sanitarios recomienda
+hacer pruebas de genotipo o fenotipo de la deficiencia de dihidropirimidina
+deshidrogenasa antes de iniciar el tratamiento con fluorouracilo, capecitabina o
+tegafur \cite{aemps2020dpd}.
+
+Todo el contenido de CPIC se publica también como datos estructurados en una API
+pública de estilo REST, con tablas de genes, alelos, diplotipos, fármacos y
+recomendaciones \cite{cpicapi}. Esta API es la fuente principal de los datos reales
+de FarmacoGen.
+
+\subsubsection{PharmVar}
+
+Los alelos de los genes de farmacogenética se nombran con la nomenclatura de alelos
+estrella, en la que \texttt{*1} suele designar el alelo de referencia y cada número
+nuevo un haplotipo distinto, es decir, una combinación concreta de variantes que se
+heredan juntas en el mismo cromosoma. Durante años esta nomenclatura la mantuvo la
+base de datos de alelos de citocromo P450, que en 2017 pasó al Pharmacogene
+Variation Consortium (PharmVar) \cite{gaedigk2018pharmvar}. PharmVar es hoy el
+repositorio de referencia de la variación en genes que influyen en el metabolismo y
+la respuesta a los fármacos. Los genes con guía de CPIC, como \textit{CYP2C9},
+\textit{CYP2C19} o \textit{CYP2D6}, son los que PharmVar ha revisado con más detalle,
+y su nomenclatura se usa en las propias guías, como en la actualización de CPIC para
+\textit{SLCO1B1} y las estatinas \cite{gaedigk2021pharmvar}.
+
+La aportación principal de PharmVar es la estandarización. Cada alelo estrella se
+define por un conjunto de variantes, y las distintas versiones con variantes
+adicionales sin efecto conocido se agrupan como subalelos (por ejemplo
+\texttt{*2.001}) bajo una única definición del alelo principal. Aplicar estas reglas
+obliga a veces a revisar definiciones antiguas. Por ejemplo, un subalelo de
+\textit{CYP2C19}~*1 que no cumplía la definición común pasó a llamarse
+\textit{CYP2C19}~*38 \cite{gaedigk2021pharmvar}. Las posiciones de las variantes se
+expresan sobre secuencias de referencia RefSeq alineadas con el ensamblado GRCh38 y
+se ofrecen también en la notación de la Human Genome Variation Society (HGVS). Para
+algunos genes, como \textit{DPYD}, PharmVar no usa alelos estrella sino una página
+basada en los identificadores rsID de dbSNP, porque es el formato que prefieren los
+expertos de ese gen \cite{gaedigk2021pharmvar}. Estas revisiones mejoran la
+coherencia de la nomenclatura, pero obligan a quien reutiliza los datos a conservar
+la fecha de descarga y a no dar por fijos los nombres de los alelos.
+
+\subsubsection{HGNC}
+
+El HUGO Gene Nomenclature Committee asigna un símbolo y un nombre únicos a cada gen
+humano. Su base de datos, \texttt{genenames.org}, contiene más de 43.000 símbolos
+aprobados, de los que más de 19.200 corresponden a genes que codifican proteínas
+\cite{seal2023hgnc}. Además del símbolo, cada gen recibe un identificador numérico
+estable con el formato \texttt{HGNC:} seguido de un número. Esta distinción es
+importante para la integración de datos, porque los símbolos pueden cambiar y el
+identificador no. Por ejemplo, \textit{CYP2C19} tiene el identificador
+\texttt{HGNC:2621} y en el pasado se denominó \textit{CYP2C}, como recoge su ficha
+en la API REST de HGNC \cite{hgncrest}. La misma ficha enlaza el gen con otras
+bases de datos, como Ensembl, UniProt o la propia página del gen en PharmVar.
+
+\subsubsection{Relación entre las fuentes y limitaciones}
+
+Las tres fuentes se apoyan unas en otras. CPIC nombra los genes con los símbolos de
+HGNC y los alelos con las definiciones de PharmVar, y añade sobre ellos la función
+de cada alelo, la tabla de diplotipo a fenotipo y la recomendación clínica. Gracias
+a ello, un sistema que guarde el identificador HGNC del gen y el nombre del alelo
+según PharmVar puede enlazar el resultado de un paciente con la guía que le
+corresponde.
+
+Esta integración tiene también limitaciones que conviene conocer. La primera es que
+los tres recursos se actualizan con frecuencia, de modo que una definición de alelo
+o una recomendación puede cambiar entre dos descargas \cite{gaedigk2021pharmvar}.
+La segunda es que no todas las recomendaciones de CPIC dependen de un único
+fenotipo de un único gen. Algunas se expresan con la puntuación de actividad y
+otras combinan dos genes, como ocurre con la warfarina, de forma que no siempre se
+pueden representar como una relación directa entre un fenotipo y una acción. En los
+datos descargados para FarmacoGen esta situación afecta a 851 recomendaciones, que
+se guardan aparte como recomendaciones condicionadas.
+
+\subsubsection{Aplicación en FarmacoGen}
+
+Las colecciones \texttt{farmacogenes} y \texttt{farmacos} son las colecciones de
+datos reales del proyecto y proceden de la API de CPIC, enriquecida con la API REST
+de HGNC. La Tabla~\ref{tab:ea-farmacogenomica} resume qué aporta cada fuente y dónde
+se guarda.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{p{2.2cm}p{5.6cm}p{6.6cm}}
+\hline
+\textbf{Fuente} & \textbf{Qué aporta} & \textbf{Dónde se usa en FarmacoGen} \\
+\hline
+HGNC & Identificador estable, símbolo, nombre y banda cromosómica del gen. & Clave \texttt{\_id} de \texttt{farmacogenes} (por ejemplo \texttt{HGNC:2621}) y campos \texttt{gen\_ref} de \texttt{pacientes} y \texttt{farmacos}. \\
+PharmVar & Nomenclatura de alelos estrella y variantes que los definen. & Nombres de \texttt{alelos[]} y sus \texttt{variantes[]} en \texttt{farmacogenes}, tal como los distribuye CPIC. \\
+CPIC & Función de los alelos, frecuencias por población, tabla de diplotipo a fenotipo, nivel de evidencia y recomendaciones. & Campos \texttt{funcion}, \texttt{frecuencias[]} y \texttt{diplotipos[]} de \texttt{farmacogenes} e \texttt{interacciones\_pgx[]} de \texttt{farmacos}. \\
+\hline
+\end{tabular}
+\caption{Uso de los recursos de farmacogenómica en FarmacoGen.}
+\label{tab:ea-farmacogenomica}
+\end{table}
+
+A partir de la descarga de CPIC del 12 de diciembre de 2026, la colección
+\texttt{farmacogenes} contiene los 21 genes con pares de nivel A, con 1.377 alelos,
+112.880 diplotipos y frecuencias para 9 grupos de población, y la colección
+\texttt{farmacos} contiene 72 principios activos. Los textos de función y de
+fenotipo se guardan tal como los publica CPIC, sin traducir, para mantener el
+vocabulario estandarizado por CPIC \cite{caudle2017terms}. Las frecuencias alélicas de
+CPIC se reutilizan además para sortear los genotipos de los pacientes sintéticos,
+de modo que la proporción de fenotipos de la población simulada es realista. Por
+último, el identificador HGNC es el que permite unir las tres colecciones y, en la
+ontología, los individuos de la clase \texttt{Gen}.
