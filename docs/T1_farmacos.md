@@ -302,7 +302,7 @@ Referencias técnicas:
 
 ## 8. Resultados de la carga e integridad en MongoDB
 
-Colección cargada en MongoDB Atlas el **12 de diciembre de 2026**, con validación estricta. Las cifras combinan `farmacos_informe.json`, el JSON cargado y el [informe de integridad](T1_farmacos_integridad.md), ejecutado ese día a las 19:21. La comprobación de integridad es de solo lectura.
+Colección cargada en MongoDB Atlas el **12 de diciembre de 2026**, con validación estricta. Las cifras combinan `farmacos_informe.json`, el JSON cargado y el [informe de integridad](T1_integridad_resultados.md), confirmado el 13 de diciembre a las 11:30 con las tres colecciones completas. La comprobación de integridad es de solo lectura.
 
 | Medida | Resultado |
 | --- | ---: |

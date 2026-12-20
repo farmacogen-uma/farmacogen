@@ -1,6 +1,6 @@
-# Modelo de la ontología OWL de FarmacoGen (v1)
+# Modelo de la ontología OWL de FarmacoGen (T3)
 
-Este documento describe la versión inicial (`v1`) de la ontología OWL del proyecto FarmacoGen, implementada en `ontologia/ontologia.owl` y probada con el razonador HermiT en Protégé 5.6. Sirve como base para la demostración del 16/12 y para la ampliación de enero (incorporación de 5 a 10 individuos por clase, generación de `ontologia_reasoned.owl` y batería completa de 6 consultas SPARQL).
+Este documento describe la ontología OWL del proyecto FarmacoGen, implementada en `ontologia/ontologia.owl` y comprobada con el razonador HermiT en Protégé 5.6, junto con las consultas SPARQL y los scripts del reto RDFlib en `src/t3/`.
 
 ## 1. Identificador y espacio de nombres
 
@@ -9,33 +9,33 @@ Este documento describe la versión inicial (`v1`) de la ontología OWL del proy
 
 ## 2. Clases del modelo
 
-El modelo define ocho clases base organizadas en tres bloques (clínico, genético y farmacológico), más tres subclases especializadas para el razonamiento automático:
+El modelo define ocho clases base organizadas en tres bloques (clínico, genético y farmacológico), más tres subclases usadas para el razonamiento:
 
 | Bloque | Clase | Subclase de | Descripción |
 | :--- | :--- | :--- | :--- |
-| Clínica | `Paciente` | `owl:Thing` | Paciente de la cohorte HL7 FHIR R4 (`pac-*`). |
-| Clínica | `Diagnostico` | `owl:Thing` | Diagnóstico clínico codificado con SNOMED CT. |
-| Clínica | `Prescripcion` | `owl:Thing` | Receta activa o histórica vinculada a un paciente, un fármaco y un diagnóstico. |
-| Clínica (inferida) | `PrescripcionDeRiesgo` | `Prescripcion` | Clase definida equivalente para detectar recetas de riesgo mediante HermiT. |
+| Clínica | `Paciente` | `owl:Thing` | Paciente de la cohorte HL7 FHIR R4 (`pac_*`). |
+| Clínica | `Diagnostico` | `owl:Thing` | Diagnóstico codificado con SNOMED CT. |
+| Clínica | `Prescripcion` | `owl:Thing` | Receta vinculada a un paciente, un fármaco y un diagnóstico. |
+| Clínica (inferida) | `PrescripcionDeRiesgo` | `Prescripcion` | Clase definida equivalente para detectar recetas de riesgo con HermiT. |
 | Genética | `Gen` | `owl:Thing` | Farmacogén identificado por su código HGNC (`HGNC:*`). |
 | Genética | `Alelo` | `owl:Thing` | Alelo estrella asociado a un farmacogén (`*1`, `*2`, etc.). |
 | Genética | `Fenotipo` | `owl:Thing` | Fenotipo metabolizador asignado por CPIC. |
 | Genética | `FenotipoRiesgo` | `Fenotipo` | Fenotipo con prioridad EHR alta (`Abnormal/Priority/High Risk`). |
 | Farmacología | `Farmaco` | `owl:Thing` | Principio activo identificado por su código RxNorm (`RxNorm:*`). |
-| Farmacología | `Recomendacion` | `owl:Thing` | Recomendación clínica publicada en las guías CPIC. |
-| Farmacología | `RecEvitar` | `Recomendacion` | Recomendación de evitar el fármaco estándar o usar alternativa terapéutica. |
+| Farmacología | `Recomendacion` | `owl:Thing` | Recomendación publicada en las guías CPIC. |
+| Farmacología | `RecEvitar` | `Recomendacion` | Recomendación de evitar el fármaco o usar una alternativa. |
 
 ## 3. Propiedades de objeto
 
 | Propiedad | Dominio | Rango | Características |
 | :--- | :--- | :--- | :--- |
-| `tieneDiagnostico` | `Paciente` | `Diagnostico` | Enlaza al paciente con sus condiciones codificadas. |
+| `tieneDiagnostico` | `Paciente` | `Diagnostico` | Enlaza al paciente con sus diagnósticos. |
 | `tienePrescripcion` | `Paciente` | `Prescripcion` | Inversa de `paraPaciente`. |
 | `paraPaciente` | `Prescripcion` | `Paciente` | Funcional e inversa de `tienePrescripcion`. |
 | `justificadaPor` | `Prescripcion` | `Diagnostico` | Conecta la receta con el diagnóstico SNOMED CT que la motiva. |
-| `tieneFenotipo` | `Paciente` | `Fenotipo` | Asocia el resultado fenotípico al paciente. |
+| `tieneFenotipo` | `Paciente` | `Fenotipo` | Asocia el fenotipo al paciente. |
 | `tieneAlelo` | `Gen` | `Alelo` | Relaciona un farmacogén con sus alelos. |
-| `determinaFenotipo` | `Alelo` | `Fenotipo` | Vincula un alelo con el fenotipo resultante. |
+| `determinaFenotipo` | `Alelo` | `Fenotipo` | Vincula un alelo con los fenotipos en cuyos diplotipos aparece. |
 | `prescribeFarmaco` | `Prescripcion` | `Farmaco` | Indica el fármaco recetado. |
 | `tieneRecomendacion` | `Farmaco` | `Recomendacion` | Asocia las recomendaciones CPIC del principio activo. |
 | `aplicaAFenotipo` | `Recomendacion` | `Fenotipo` | Indica sobre qué fenotipo se aplica la recomendación. |
@@ -44,31 +44,35 @@ El modelo define ocho clases base organizadas en tres bloques (clínico, genéti
 
 | Propiedad | Dominio | Rango XSD | Uso |
 | :--- | :--- | :--- | :--- |
-| `codigoHGNC` | `Gen` | `xsd:string` | Identificador oficial del gen (`HGNC:2621`). |
+| `codigoHGNC` | `Gen` | `xsd:string` | Identificador HGNC del gen (`HGNC:2621`). |
 | `codigoRxNorm` | `Farmaco` | `xsd:string` | Identificador RxNorm del principio activo (`RxNorm:32968`). |
 | `codigoSNOMED` | `Diagnostico` | `xsd:string` | Código SNOMED CT del diagnóstico (`22298006`). |
 | `prioridadEHR` | `Fenotipo` | `xsd:string` | Prioridad EHR publicada por CPIC. |
 | `estadoPrescripcion` | `Prescripcion` | `xsd:string` | Estado FHIR de la receta (`active`, `stopped`, etc.). |
+| `funcionAlelo` | `Alelo` | `xsd:string` | Función clínica del alelo según CPIC (`Normal function`, `No function`, `Increased function`). |
 
-## 5. Clase definida y razonamiento con HermiT
+## 5. Clase definida, individuos y razonamiento con HermiT
 
-La clase `PrescripcionDeRiesgo` se define mediante equivalencia (`owl:equivalentClass`) como:
+La clase `PrescripcionDeRiesgo` se define mediante equivalencia (`owl:equivalentClass`) en sintaxis Manchester de Protégé:
 
 ```text
-PrescripcionDeRiesgo ≡ Prescripcion
-  ⊓ ∃ prescribeFarmaco.(Farmaco ⊓ ∃ tieneRecomendacion.RecEvitar)
-  ⊓ ∃ paraPaciente.(Paciente ⊓ ∃ tieneFenotipo.FenotipoRiesgo)
+PrescripcionDeRiesgo EquivalentTo:
+    Prescripcion
+    and (prescribeFarmaco some (Farmaco and (tieneRecomendacion some RecEvitar)))
+    and (paraPaciente some (Paciente and (tieneFenotipo some FenotipoRiesgo)))
 ```
 
-Como `paraPaciente` está declarada como inversa de `tienePrescripcion`, al activar el razonador HermiT en Protégé 5.6 sobre los individuos reales de T1 (`pac_0001`, `pac_0470` y `pac_control`, todos con clopidogrel por infarto agudo de miocardio `22298006`), HermiT infiere automáticamente:
+Tras la ampliación de la Tarea 49 (PR #94), `ontologia/ontologia.owl` reúne **50 individuos** basados en datos reales de MongoDB Atlas, CPIC y HGNC (310 tripletas): 5 `Gen`, 6 `Alelo`, 8 `Fenotipo` (6 `FenotipoRiesgo`), 5 `Farmaco`, 6 `Recomendacion` (4 `RecEvitar`), 5 `Diagnostico`, 7 `Paciente` y 8 `Prescripcion`.
 
-- `presc_pac0001_clopidogrel` (`CYP2C19_Poor_Metabolizer`) es miembro de `PrescripcionDeRiesgo`.
-- `presc_pac0470_clopidogrel` (`CYP2C19_Intermediate_Metabolizer`) es miembro de `PrescripcionDeRiesgo`.
-- `presc_control_clopidogrel` (`CYP2C19_Normal_Metabolizer`) queda fuera de `PrescripcionDeRiesgo`.
+Como `paraPaciente` es inversa de `tienePrescripcion`, al ejecutar HermiT en Protégé 5.6 se infieren **6 de las 8 prescripciones** como miembros de `PrescripcionDeRiesgo`:
+- `presc_pac0001_clopidogrel`, `presc_pac0470_clopidogrel`, `presc_pac0470_simvastatin`, `presc_pac0870_escitalopram`, `presc_pac0617_simvastatin` y `presc_pac0122_simvastatin`.
+- Quedan fuera `presc_control_clopidogrel` (metabolizador normal) y `presc_pac0004_pantoprazole` (el pantoprazol no tiene recomendación de evitar).
 
-## 6. Consultas SPARQL de demostración
+## 6. Consultas SPARQL y reto RDFlib
 
-El archivo `ontologia/consultas_demo.sparql` incluye dos consultas `SELECT DISTINCT` verificadas con `rdflib` sobre `ontologia/ontologia.owl`:
-
-1. **Demo 1:** localiza las prescripciones activas con riesgo farmacogenético (`pac_0001` y `pac_0470`), devolviendo paciente, prescripción, fármaco, código RxNorm, fenotipo y código SNOMED CT, y dejando fuera a `pac_control`.
-2. **Demo 2:** cruza farmacogenes, códigos HGNC, alelos y fenotipos con `prioridadEHR = "Abnormal/Priority/High Risk"` vinculados a una recomendación `RecEvitar` (`CYP2C19` / `HGNC:2621` / `CYP2C19_star2` sobre `clopidogrel`).
+- `ontologia/consultas_demo.sparql`: dos consultas `SELECT DISTINCT` de demostración (6 filas en Demo 1 y 10 filas en Demo 2 sobre `ontologia/ontologia.owl`).
+- `ontologia/consultas.txt`: batería de consultas `SELECT DISTINCT` del proyecto por parejas, ejecutable en Protégé 5.6 y con `src/t3/ejecutar_sparql.py`.
+- Reto RDFlib en `src/t3/`:
+  - `src/t3/pacientes_a_turtle.py`: convierte `pacientes` en individuos de la ontología (muestra de 10 pacientes en `ontologia/pacientes_muestra.ttl`, 305 tripletas; 38.890 tripletas con los 2.000 pacientes de Atlas).
+  - `src/t3/farmacos_a_turtle.py`: convierte `farmacogenes` y `farmacos` en individuos de la ontología (10.882 tripletas con Atlas).
+  - `src/t3/ejecutar_sparql.py`: une varios grafos `.owl`/`.ttl` y ejecuta las consultas de un fichero `.sparql` o `.txt` desde línea de comandos, con exportación opcional a CSV.
