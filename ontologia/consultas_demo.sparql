@@ -44,3 +44,31 @@ WHERE {
   ?farmaco fg:tieneRecomendacion ?rec .
 }
 ORDER BY ?gen ?alelo ?fenotipo
+
+# ======================================================================
+# Demo 3: Recomendaciones condicionadas de CPIC que sí se cumplen en un
+# paciente concreto. La regla solo se aplica cuando el paciente tiene a
+# la vez todos los fenotipos que exige (requiereFenotipo), una condición
+# que OWL 2 no puede expresar y que aquí se resuelve con la doble
+# negación FILTER NOT EXISTS, equivalente a un "para todo".
+#
+# Resultado esperado (1 fila):
+# pac_caso_amitriptilina | presc_caso_amitriptilina_amitriptyline | amitriptyline | RecC_Amitriptyline_Evitar_8737630
+# ======================================================================
+PREFIX fg: <http://farmacogen.uma.es/ontologia#>
+
+SELECT DISTINCT ?paciente ?prescripcion ?farmaco ?rec ?criterio
+WHERE {
+  ?paciente a fg:Paciente ;
+            fg:tienePrescripcion ?prescripcion .
+  ?prescripcion fg:estadoPrescripcion "active" ;
+                fg:prescribeFarmaco ?farmaco .
+  ?farmaco fg:tieneRecomendacion ?rec .
+  ?rec a fg:RecomendacionCondicionada ;
+       fg:criterioCPIC ?criterio .
+  FILTER NOT EXISTS {
+    ?rec fg:requiereFenotipo ?f .
+    FILTER NOT EXISTS { ?paciente fg:tieneFenotipo ?f }
+  }
+}
+ORDER BY ?paciente ?rec

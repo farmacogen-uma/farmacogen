@@ -65,6 +65,12 @@
         <rdfs:range rdf:resource="http://farmacogen.uma.es/ontologia#Fenotipo"/>
     </owl:ObjectProperty>
 
+    <owl:ObjectProperty rdf:about="http://farmacogen.uma.es/ontologia#requiereFenotipo">
+        <rdfs:comment xml:lang="es">Cada uno de los fenotipos que una recomendación condicionada de CPIC exige a la vez. A diferencia de aplicaAFenotipo, basta con uno de sus valores para cumplir la regla, de modo que la condición completa no se puede comprobar con el razonador.</rdfs:comment>
+        <rdfs:domain rdf:resource="http://farmacogen.uma.es/ontologia#RecomendacionCondicionada"/>
+        <rdfs:range rdf:resource="http://farmacogen.uma.es/ontologia#Fenotipo"/>
+    </owl:ObjectProperty>
+
     <!-- Data Properties -->
 
     <owl:DatatypeProperty rdf:about="http://farmacogen.uma.es/ontologia#codigoHGNC">
@@ -97,6 +103,18 @@
         <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
     </owl:DatatypeProperty>
 
+    <owl:DatatypeProperty rdf:about="http://farmacogen.uma.es/ontologia#idCPIC">
+        <rdfs:comment xml:lang="es">Identificador de la fila de la tabla recommendation de CPIC, para poder volver al origen del dato.</rdfs:comment>
+        <rdfs:domain rdf:resource="http://farmacogen.uma.es/ontologia#RecomendacionCondicionada"/>
+        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    </owl:DatatypeProperty>
+
+    <owl:DatatypeProperty rdf:about="http://farmacogen.uma.es/ontologia#criterioCPIC">
+        <rdfs:comment xml:lang="es">Criterio original de CPIC (campo lookupkey) que hace que la recomendación no se pueda reducir a un único fenotipo.</rdfs:comment>
+        <rdfs:domain rdf:resource="http://farmacogen.uma.es/ontologia#RecomendacionCondicionada"/>
+        <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    </owl:DatatypeProperty>
+
     <!-- Classes -->
 
     <owl:Class rdf:about="http://farmacogen.uma.es/ontologia#Paciente"/>
@@ -114,6 +132,17 @@
 
     <owl:Class rdf:about="http://farmacogen.uma.es/ontologia#RecEvitar">
         <rdfs:subClassOf rdf:resource="http://farmacogen.uma.es/ontologia#Recomendacion"/>
+    </owl:Class>
+
+    <!-- Recomendaciones de CPIC que no se pueden reducir a un único fenotipo, porque
+         dependen de una puntuación de actividad o de los fenotipos de dos genes a la
+         vez. Se declaran disjuntas de RecEvitar para que el razonador no las use al
+         clasificar PrescripcionDeRiesgo: comprobar todas sus condiciones exige cruzar
+         los fenotipos de la recomendación con los del paciente, algo que OWL 2 no
+         puede expresar y que se resuelve con SPARQL. -->
+    <owl:Class rdf:about="http://farmacogen.uma.es/ontologia#RecomendacionCondicionada">
+        <rdfs:subClassOf rdf:resource="http://farmacogen.uma.es/ontologia#Recomendacion"/>
+        <owl:disjointWith rdf:resource="http://farmacogen.uma.es/ontologia#RecEvitar"/>
     </owl:Class>
 
     <!-- Clase definida: PrescripcionDeRiesgo -->
@@ -483,5 +512,147 @@
         <estadoPrescripcion>active</estadoPrescripcion>
         <prescribeFarmaco rdf:resource="http://farmacogen.uma.es/ontologia#simvastatin"/>
         <justificadaPor rdf:resource="http://farmacogen.uma.es/ontologia#diag_Hipercolesterolemia_13644009"/>
+    </owl:NamedIndividual>
+
+    <!-- ================================================================
+         Individuos añadidos en la Tarea 50.
+         Caso DPYD con fluoropirimidinas, que es el segundo ejemplo de la
+         motivación del proyecto, y caso de dos genes con amitriptilina.
+         Genes, alelos, fenotipos, fármacos y recomendaciones proceden de la
+         descarga de CPIC del 12/12/2026 y de la API REST de HGNC.
+         ================================================================ -->
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#DPYD">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Gen"/>
+        <codigoHGNC>HGNC:3012</codigoHGNC>
+        <tieneAlelo rdf:resource="http://farmacogen.uma.es/ontologia#DPYD_Reference"/>
+        <tieneAlelo rdf:resource="http://farmacogen.uma.es/ontologia#DPYD_c_1905_1G_A_2A"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#DPYD_Reference">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Alelo"/>
+        <funcionAlelo>Normal function</funcionAlelo>
+        <determinaFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#DPYD_Normal_Metabolizer"/>
+    </owl:NamedIndividual>
+
+    <!-- CPIC llama a este alelo "c.1905+1G>A (*2A)". El nombre del individuo aplica la
+         misma regla que el reto RDFlib, que sustituye por un guion bajo todo lo que no
+         sea una letra, un número, un guion bajo o un guion. -->
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#DPYD_c_1905_1G_A_2A">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Alelo"/>
+        <funcionAlelo>No function</funcionAlelo>
+        <determinaFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#DPYD_Poor_Metabolizer"/>
+        <determinaFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#DPYD_Intermediate_Metabolizer"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#DPYD_Normal_Metabolizer">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Fenotipo"/>
+        <prioridadEHR>Normal/Routine/Low Risk</prioridadEHR>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#DPYD_Intermediate_Metabolizer">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#FenotipoRiesgo"/>
+        <prioridadEHR>Abnormal/Priority/High Risk</prioridadEHR>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#DPYD_Poor_Metabolizer">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#FenotipoRiesgo"/>
+        <prioridadEHR>Abnormal/Priority/High Risk</prioridadEHR>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#fluorouracil">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Farmaco"/>
+        <codigoRxNorm>RxNorm:4492</codigoRxNorm>
+        <tieneRecomendacion rdf:resource="http://farmacogen.uma.es/ontologia#Rec_Fluorouracil_Evitar"/>
+        <tieneRecomendacion rdf:resource="http://farmacogen.uma.es/ontologia#RecC_Fluorouracil_Reducir_8738553"/>
+        <tieneRecomendacion rdf:resource="http://farmacogen.uma.es/ontologia#RecC_Fluorouracil_Reducir_8738554"/>
+    </owl:NamedIndividual>
+
+    <!-- CPIC publica dos filas para el metabolizador lento de DPYD, con puntuación de
+         actividad 0,5 y 0,0, y las dos recomiendan evitar el fármaco. Como la acción
+         coincide, la regla sí se puede expresar sobre el fenotipo. -->
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#Rec_Fluorouracil_Evitar">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#RecEvitar"/>
+        <aplicaAFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#DPYD_Poor_Metabolizer"/>
+    </owl:NamedIndividual>
+
+    <!-- Las dos filas del metabolizador intermedio comparten fenotipo pero no acción,
+         así que dependen de la puntuación de actividad y quedan como condicionadas. -->
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#RecC_Fluorouracil_Reducir_8738553">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#RecomendacionCondicionada"/>
+        <idCPIC>8738553</idCPIC>
+        <criterioCPIC>DPYD con puntuación de actividad 1.5</criterioCPIC>
+        <requiereFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#DPYD_Intermediate_Metabolizer"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#RecC_Fluorouracil_Reducir_8738554">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#RecomendacionCondicionada"/>
+        <idCPIC>8738554</idCPIC>
+        <criterioCPIC>DPYD con puntuación de actividad 1.0</criterioCPIC>
+        <requiereFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#DPYD_Intermediate_Metabolizer"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#diag_CCR_363406005">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Diagnostico"/>
+        <codigoSNOMED>363406005</codigoSNOMED>
+    </owl:NamedIndividual>
+
+    <!-- Caso clínico construido a propósito, igual que pac_control. La deficiencia
+         completa de DPD es muy rara, así que la cohorte sintética, generada con las
+         frecuencias reales de CPIC, no contiene ningún metabolizador lento de DPYD con
+         una fluoropirimidina activa. Sin este caso el ejemplo de la motivación no se
+         podría comprobar en la ontología. -->
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#pac_caso_dpyd">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Paciente"/>
+        <rdfs:comment xml:lang="es">Caso construido para la Tarea 50, no procede de la colección pacientes.</rdfs:comment>
+        <tieneDiagnostico rdf:resource="http://farmacogen.uma.es/ontologia#diag_CCR_363406005"/>
+        <tieneFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#DPYD_Poor_Metabolizer"/>
+        <tienePrescripcion rdf:resource="http://farmacogen.uma.es/ontologia#presc_caso_dpyd_fluorouracil"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#presc_caso_dpyd_fluorouracil">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Prescripcion"/>
+        <estadoPrescripcion>active</estadoPrescripcion>
+        <prescribeFarmaco rdf:resource="http://farmacogen.uma.es/ontologia#fluorouracil"/>
+        <justificadaPor rdf:resource="http://farmacogen.uma.es/ontologia#diag_CCR_363406005"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#CYP2D6_Poor_Metabolizer">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#FenotipoRiesgo"/>
+        <prioridadEHR>Abnormal/Priority/High Risk</prioridadEHR>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#amitriptyline">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Farmaco"/>
+        <codigoRxNorm>RxNorm:704</codigoRxNorm>
+        <tieneRecomendacion rdf:resource="http://farmacogen.uma.es/ontologia#RecC_Amitriptyline_Evitar_8737630"/>
+    </owl:NamedIndividual>
+
+    <!-- Ejemplo de regla de dos genes. La acción es evitar el fármaco, pero solo cuando
+         se cumplen los dos fenotipos a la vez, así que no se puede declarar RecEvitar
+         sin generar falsos positivos. -->
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#RecC_Amitriptyline_Evitar_8737630">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#RecomendacionCondicionada"/>
+        <idCPIC>8737630</idCPIC>
+        <criterioCPIC>CYP2D6 con puntuación de actividad 0.0 y CYP2C19 metabolizador normal</criterioCPIC>
+        <requiereFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2D6_Poor_Metabolizer"/>
+        <requiereFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_Normal_Metabolizer"/>
+    </owl:NamedIndividual>
+
+    <!-- Segundo caso construido, para poder comprobar la regla de dos genes. -->
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#pac_caso_amitriptilina">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Paciente"/>
+        <rdfs:comment xml:lang="es">Caso construido para la Tarea 50, no procede de la colección pacientes.</rdfs:comment>
+        <tieneDiagnostico rdf:resource="http://farmacogen.uma.es/ontologia#diag_TDM_370143000"/>
+        <tieneFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2D6_Poor_Metabolizer"/>
+        <tieneFenotipo rdf:resource="http://farmacogen.uma.es/ontologia#CYP2C19_Normal_Metabolizer"/>
+        <tienePrescripcion rdf:resource="http://farmacogen.uma.es/ontologia#presc_caso_amitriptilina_amitriptyline"/>
+    </owl:NamedIndividual>
+
+    <owl:NamedIndividual rdf:about="http://farmacogen.uma.es/ontologia#presc_caso_amitriptilina_amitriptyline">
+        <rdf:type rdf:resource="http://farmacogen.uma.es/ontologia#Prescripcion"/>
+        <estadoPrescripcion>active</estadoPrescripcion>
+        <prescribeFarmaco rdf:resource="http://farmacogen.uma.es/ontologia#amitriptyline"/>
+        <justificadaPor rdf:resource="http://farmacogen.uma.es/ontologia#diag_TDM_370143000"/>
     </owl:NamedIndividual>
 </rdf:RDF>
