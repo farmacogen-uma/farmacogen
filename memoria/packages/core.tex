@@ -1,8 +1,15 @@
 % Core
 \usepackage[margin=2.5cm]{geometry}
 \usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
 \usepackage[american, spanish, es-tabla]{babel}
+\usepackage{array}
+\usepackage{float}
+\usepackage[hyphens]{url}
+\def\UrlBreaks{\do\/\do\_\do\.\do\-}
 \usepackage{hyperref}
+\hypersetup{hidelinks}
 \usepackage{bookmark}
 \usepackage{emptypage}
 
@@ -13,17 +20,18 @@
 
 % Bibliography
 \usepackage[autostyle]{csquotes}
-\usepackage[bibstyle=science, 
-			citestyle=authoryear, 
-            sorting=none, 
+\usepackage[bibstyle=science,
+            citestyle=numeric-comp,
+            sorting=none,
             autopunct=false,
-            uniquename=init, 
+            uniquename=init,
             maxbibnames=4,
             articletitle=true]{biblatex}
-\addbibresource{references.bib}
+% \addbibresource{references.bib}
 \addbibresource{pages/introduccion_farmacogen.bib}
 \addbibresource{pages/estado_arte_estandares_clinicos.bib}
-\AtEveryCite{\color{blue}}
+\addbibresource{pages/estado_arte_farmacogenomica.bib}
+\addbibresource{pages/ontologia_sparql.bib}
 \DefineBibliographyStrings{spanish}{
   presentedat = {presentado en~}
 }
@@ -41,20 +49,26 @@
 
 \pagestyle{fancy}
 \setlength{\headheight}{20pt}
+\fancyhf{}
 \fancyfoot[C]{\thepage}
-\fancyhead[LE,RO]{\leftmark}
-\fancyhead[RE,LO]{}
+\fancyhead[R]{\small\leftmark}
 
 % Appendix
 \usepackage[titletoc]{appendix}
 
 %%%%% Tweaks %%%%%
-% Small captions size
-\usepackage[font=small]{caption}
+% Small captions size with breathing room
+\usepackage[font=small, skip=8pt]{caption}
 
-% Don't indent paragraphs.
+% Table spacing so text never touches horizontal or vertical rules
+\setlength{\extrarowheight}{3pt}
+\renewcommand{\arraystretch}{1.22}
+\setlength{\tabcolsep}{6pt}
+
+% Don't indent paragraphs and allow cleaner line breaks with monospace terms
 \usepackage{parskip}
 \setlength\parindent{0em}
+\setlength{\emergencystretch}{3em}
 
 % Reduce spacing before/after subsubsection
 \usepackage{titlesec}

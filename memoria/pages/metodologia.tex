@@ -17,7 +17,7 @@ Dividimos el grupo en tres parejas, una por cada colección de MongoDB. Cada par
 \begin{table}[htbp]
 \centering
 \small
-\begin{tabular}{|p{3.9cm}|p{2.9cm}|p{7.4cm}|}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{4.0cm}|>{\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}p{7.1cm}|}
 \hline
 \textbf{Integrante} & \textbf{Colección (T1) y vista (T2)} & \textbf{Papel transversal} \\ \hline
 Antonio Sánchez Doña & \texttt{pacientes} y vista \texttt{q2} & Coordinación, calendario, contrato de datos, issues, \texttt{README.md} y entregas. \\ \hline
@@ -38,10 +38,10 @@ Este reparto nos permitió trabajar en paralelo sin cuellos de botella. En algun
 
 Al empezar el 23 de noviembre redactamos una propuesta común y un calendario de 61 tareas en una hoja compartida de Google Drive. Organizamos el calendario pensando en la presentación intermedia del 16 de diciembre, para llegar a esa sesión con T1 entregada, las tres vistas de T2 funcionando y una primera versión de la ontología de T3. En cada entrega fijamos un objetivo interno uno o dos días antes del cierre del Campus Virtual para tener margen de revisión. La Tabla~\ref{tab:met-hitos} recoge los hitos principales.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \small
-\begin{tabular}{|l|l|p{8.5cm}|}
+\begin{tabular}{|l|l|>{\raggedright\arraybackslash}p{8.5cm}|}
 \hline
 \textbf{Fecha interna} & \textbf{Cierre oficial} & \textbf{Hito} \\ \hline
 25/11/2026 & Clase & Presentación del caso de uso y reparto al profesor. \\ \hline
@@ -97,10 +97,10 @@ Siguiendo lo indicado en clase el 23 de noviembre sobre datos sintéticos, para 
 
 Para la base de datos usamos dos opciones. El equipo trabaja sobre un clúster compartido gratuito de MongoDB Atlas (plan M0), de forma que las tres parejas cargan y consultan los mismos documentos sin tener que pasarse volcados a mano. Como respaldo para trabajar en local o repetir la instalación sin depender de la nube, el repositorio incluye \texttt{docker-compose.yml} con MongoDB 7 y el script \texttt{src/t1/comprobar\_conexion.py}. La Tabla~\ref{tab:met-herramientas} resume las herramientas y bibliotecas usadas en el proyecto.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \small
-\begin{tabular}{|p{4.2cm}|p{2.2cm}|p{7.8cm}|}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{4.2cm}|>{\raggedright\arraybackslash}p{2.2cm}|>{\raggedright\arraybackslash}p{7.8cm}|}
 \hline
 \textbf{Herramienta o biblioteca} & \textbf{Fase} & \textbf{Uso en FarmacoGen} \\ \hline
 Python 3.11+ y \texttt{venv} & T1, T2, T3 & Lenguaje común para scripts de descarga, carga, consultas, RDF y pruebas. \\ \hline
