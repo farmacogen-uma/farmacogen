@@ -139,3 +139,39 @@ WHERE {
 }
 GROUP BY ?diagnostico ?snomed
 ORDER BY ?diagnostico
+
+
+# ======================================================================
+# Pareja farmacos (Aixa y Javi) - Consulta 6
+# Prescripciones de riesgo por fármaco a partir de las inferencias de
+# HermiT: para cada fármaco, con su código RxNorm, cuántas prescripciones
+# ha clasificado el razonador en la clase definida PrescripcionDeRiesgo,
+# cuántos pacientes distintos las tienen (por la propiedad inversa
+# paraPaciente, también inferida) y cuántos diagnósticos SNOMED CT
+# distintos las justifican. La consulta no repite el cruce con RecEvitar
+# ni FenotipoRiesgo: se apoya en lo que ya ha deducido el razonador.
+#
+# Ejecutar sobre ontologia/ontologia_reasoned.owl.
+# Resultado esperado sobre ontologia/ontologia.owl (sin razonar): 0 filas.
+# Resultado esperado sobre ontologia/ontologia_reasoned.owl (4 filas,
+# 7 prescripciones de riesgo en total, las mismas que la Demo 4):
+# simvastatin  | RxNorm:36567  | 3 | 3 | 1
+# clopidogrel  | RxNorm:32968  | 2 | 2 | 1
+# escitalopram | RxNorm:321988 | 1 | 1 | 1
+# fluorouracil | RxNorm:4492   | 1 | 1 | 1
+# ======================================================================
+PREFIX fg: <http://farmacogen.uma.es/ontologia#>
+
+SELECT DISTINCT ?farmaco ?rxnorm (COUNT(DISTINCT ?prescripcion) AS ?prescDeRiesgo) (COUNT(DISTINCT ?paciente) AS ?pacientes) (COUNT(DISTINCT ?snomed) AS ?diagnosticos)
+WHERE {
+  ?prescripcion a fg:PrescripcionDeRiesgo ;
+                fg:prescribeFarmaco ?farmaco ;
+                fg:paraPaciente ?paciente .
+  ?farmaco fg:codigoRxNorm ?rxnorm .
+  OPTIONAL {
+    ?prescripcion fg:justificadaPor ?diagnostico .
+    ?diagnostico fg:codigoSNOMED ?snomed .
+  }
+}
+GROUP BY ?farmaco ?rxnorm
+ORDER BY DESC(?prescDeRiesgo) ?farmaco
