@@ -4,6 +4,15 @@
 \chapter{Diseño de la base de datos}
 \label{chap:diseno-bd}
 
+La base de datos documental de FarmacoGen en MongoDB se compone de tres colecciones relacionadas mediante identificadores estándar (\texttt{HGNC}, \texttt{RxNorm} y códigos \texttt{SNOMED CT}), cada una con cuatro niveles de anidamiento y esquema nativo \texttt{\$jsonSchema}. La Figura~\ref{fig:modelo-datos} resume la estructura jerárquica de los tres documentos y las claves de enlace utilizadas en las agregaciones \texttt{\$lookup}; en las secciones siguientes se detalla cada colección por separado.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.97\textwidth]{images/fig_modelo_datos.pdf}
+\caption{Modelo de datos de FarmacoGen en MongoDB: niveles de anidamiento (N1 a N4) y referencias entre las colecciones \texttt{pacientes}, \texttt{farmacos} y \texttt{farmacogenes}.}
+\label{fig:modelo-datos}
+\end{figure}
+
 \input{pages/diseno_farmacogenes.tex}
 
 \input{pages/diseno_farmacos.tex}
