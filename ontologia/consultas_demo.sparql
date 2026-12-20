@@ -1,4 +1,4 @@
-# Consultas SPARQL de demostración sobre ontologia/ontologia.owl (v1)
+# Consultas SPARQL de demostración sobre ontologia/ontologia.owl y ontologia/ontologia_reasoned.owl
 # Todas usan SELECT DISTINCT para evitar filas duplicadas en Protégé 5.6.
 
 # ======================================================================
@@ -72,3 +72,33 @@ WHERE {
   }
 }
 ORDER BY ?paciente ?rec
+
+# ======================================================================
+# Demo 4: Consulta directa sobre las inferencias de HermiT en
+# ontologia/ontologia_reasoned.owl. Utiliza la clase definida
+# PrescripcionDeRiesgo y la propiedad inversa paraPaciente (ambas
+# inferidas por el razonador) sin repetir el cruce manual con RecEvitar
+# ni FenotipoRiesgo.
+#
+# Resultado esperado sobre ontologia/ontologia.owl (sin razonar): 0 filas.
+# Resultado esperado sobre ontologia/ontologia_reasoned.owl (7 filas):
+# presc_pac0001_clopidogrel    | pac_0001      | clopidogrel  | RxNorm:32968  | 22298006
+# presc_pac0122_simvastatin    | pac_0122      | simvastatin  | RxNorm:36567  | 13644009
+# presc_pac0470_clopidogrel    | pac_0470      | clopidogrel  | RxNorm:32968  | 22298006
+# presc_pac0470_simvastatin    | pac_0470      | simvastatin  | RxNorm:36567  | 13644009
+# presc_pac0617_simvastatin    | pac_0617      | simvastatin  | RxNorm:36567  | 13644009
+# presc_pac0870_escitalopram   | pac_0870      | escitalopram | RxNorm:321988 | 370143000
+# presc_caso_dpyd_fluorouracil | pac_caso_dpyd | fluorouracil | RxNorm:4492   | 363406005
+# ======================================================================
+PREFIX fg: <http://farmacogen.uma.es/ontologia#>
+
+SELECT DISTINCT ?prescripcion ?paciente ?farmaco ?rxnorm ?snomed
+WHERE {
+  ?prescripcion a fg:PrescripcionDeRiesgo ;
+                fg:paraPaciente ?paciente ;
+                fg:prescribeFarmaco ?farmaco ;
+                fg:justificadaPor ?diagnostico .
+  ?farmaco fg:codigoRxNorm ?rxnorm .
+  ?diagnostico fg:codigoSNOMED ?snomed .
+}
+ORDER BY ?paciente ?farmaco

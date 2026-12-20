@@ -84,10 +84,11 @@ Los dos casos usan pacientes construidos a propósito (`pac_caso_dpyd` y `pac_ca
 
 ## 6. Consultas SPARQL y reto RDFlib
 
-- `ontologia/consultas_demo.sparql`: tres consultas `SELECT DISTINCT` verificadas con `rdflib` sobre `ontologia/ontologia.owl`:
+- `ontologia/consultas_demo.sparql`: cuatro consultas `SELECT DISTINCT` verificadas con `rdflib`:
   1. **Demo 1** (7 filas): prescripciones activas con alerta `RecEvitar` coincidente con el fenotipo del paciente, dejando fuera a `pac_control` y `pac_0004`.
   2. **Demo 2** (11 filas): cruce de farmacogenes, códigos HGNC, alelos y fenotipos de prioridad EHR alta vinculados a `RecEvitar`.
   3. **Demo 3** (1 fila): recomendaciones condicionadas que se cumplen por completo en un paciente mediante doble negación `FILTER NOT EXISTS` (devuelve el caso de amitriptilina y deja fuera a `pac_caso_dpyd`).
+  4. **Demo 4** (0 filas en `ontologia.owl`, 7 filas en `ontologia_reasoned.owl`): consulta directa de las inferencias de HermiT usando la clase `PrescripcionDeRiesgo` y la inversa `paraPaciente`, sin reescribir las condiciones de riesgo a mano.
 - `ontologia/consultas.txt`: batería de consultas `SELECT DISTINCT` del proyecto por parejas, ejecutable en Protégé 5.6 y con `src/t3/ejecutar_sparql.py`.
 - Reto RDFlib en `src/t3/`:
   - `src/t3/pacientes_a_turtle.py`: convierte `pacientes` en individuos de la ontología (muestra de 10 pacientes en `ontologia/pacientes_muestra.ttl`, 305 tripletas; 38.890 tripletas con los 2.000 pacientes de Atlas).
