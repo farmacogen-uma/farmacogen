@@ -1,0 +1,57 @@
+# Consultas SPARQL de FarmacoGen (T3) sobre ontologia/ontologia.owl
+# Prefijo: fg: <http://farmacogen.uma.es/ontologia#>
+# Todas usan SELECT DISTINCT para evitar filas duplicadas en Protégé 5.6.
+
+# ======================================================================
+# Pareja farmacogenes (Benji y Nico) - Consulta 1
+# Alelos sin función ("No function", según CPIC) y los fenotipos de
+# riesgo (FenotipoRiesgo, prioridad EHR alta) que determinan, con su gen
+# y su código HGNC.
+#
+# Resultado esperado (6 filas):
+# CYP2C19 | HGNC:2621  | CYP2C19_star2  | No function | CYP2C19_Intermediate_Metabolizer | Abnormal/Priority/High Risk
+# CYP2C19 | HGNC:2621  | CYP2C19_star2  | No function | CYP2C19_Poor_Metabolizer         | Abnormal/Priority/High Risk
+# SLCO1B1 | HGNC:10959 | SLCO1B1_star15 | No function | SLCO1B1_Decreased_Function       | Abnormal/Priority/High Risk
+# SLCO1B1 | HGNC:10959 | SLCO1B1_star15 | No function | SLCO1B1_Poor_Function            | Abnormal/Priority/High Risk
+# SLCO1B1 | HGNC:10959 | SLCO1B1_star5  | No function | SLCO1B1_Decreased_Function       | Abnormal/Priority/High Risk
+# SLCO1B1 | HGNC:10959 | SLCO1B1_star5  | No function | SLCO1B1_Poor_Function            | Abnormal/Priority/High Risk
+# ======================================================================
+PREFIX fg: <http://farmacogen.uma.es/ontologia#>
+
+SELECT DISTINCT ?gen ?hgnc ?alelo ?funcion ?fenotipo ?prioridad
+WHERE {
+  ?gen a fg:Gen ;
+       fg:codigoHGNC ?hgnc ;
+       fg:tieneAlelo ?alelo .
+  ?alelo fg:funcionAlelo ?funcion ;
+         fg:determinaFenotipo ?fenotipo .
+  FILTER(STR(?funcion) = "No function")
+  ?fenotipo a fg:FenotipoRiesgo ;
+            fg:prioridadEHR ?prioridad .
+}
+ORDER BY ?gen ?alelo ?fenotipo
+
+# ======================================================================
+# Pareja farmacogenes (Benji y Nico) - Consulta 2
+# Distribución de fenotipos por gen: para cada gen y prioridad EHR,
+# cuántos fenotipos distintos determinan sus alelos y cuántos pacientes
+# tienen alguno de esos fenotipos (0 si ninguno).
+#
+# Resultado esperado (4 filas):
+# CYP2C19 | Abnormal/Priority/High Risk | 4 fenotipos | 4 pacientes
+# CYP2C19 | Normal/Routine/Low Risk     | 1 fenotipo  | 1 paciente
+# SLCO1B1 | Abnormal/Priority/High Risk | 2 fenotipos | 3 pacientes
+# SLCO1B1 | Normal/Routine/Low Risk     | 1 fenotipo  | 0 pacientes
+# ======================================================================
+PREFIX fg: <http://farmacogen.uma.es/ontologia#>
+
+SELECT DISTINCT ?gen ?prioridad (COUNT(DISTINCT ?fenotipo) AS ?numFenotipos) (COUNT(DISTINCT ?paciente) AS ?numPacientes)
+WHERE {
+  ?gen a fg:Gen ;
+       fg:tieneAlelo ?alelo .
+  ?alelo fg:determinaFenotipo ?fenotipo .
+  ?fenotipo fg:prioridadEHR ?prioridad .
+  OPTIONAL { ?paciente fg:tieneFenotipo ?fenotipo . }
+}
+GROUP BY ?gen ?prioridad
+ORDER BY ?gen ?prioridad
