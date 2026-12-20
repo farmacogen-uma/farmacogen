@@ -255,11 +255,11 @@ Durante la generación se leyeron los 19 genes cargados en `farmacogen.farmacoge
 
 ### Comprobación de integridad y observaciones
 
-La ejecución de `src/t1/comprobar_integridad.py` tras la carga el 06/12/2026 devolvió 14 OK, 6 INFO, 2 AVISO y 0 ERROR (los 2 avisos corresponden únicamente a que la colección `farmacos` todavía no estaba cargada en esa fecha). Para la colección `pacientes` se verificaron los siguientes puntos:
+La ejecución final de `src/t1/comprobar_integridad.py` del 13/12/2026 (con las tres colecciones ya cargadas en MongoDB Atlas, ver [T1_integridad_resultados.md](T1_integridad_resultados.md)) devolvió **23 OK, 9 INFO, 1 AVISO y 0 ERROR** (el único aviso corresponde a 36 textos `"n/a"` originales de CPIC en reglas `No Recommendation` de `farmacos`). Para la colección `pacientes` se comprobaron los siguientes puntos:
 
 - El validador `$jsonSchema` activo en Atlas coincide exactamente con `schemas/pacientes.json` y los 4 índices adicionales están creados sobre los campos previstos.
-- No se ha detectado ningún campo vacío, nulo ni con valores de relleno en los 2.000 documentos.
+- No hay ningún campo vacío, nulo ni con valores de relleno en los 2.000 documentos. El documento de mayor tamaño es `pac-1578` con 4,0 KB (límite de MongoDB: 16 MB).
 - Los 4.777 enlaces `genotipos[].gen_ref` apuntan a 13 documentos existentes de `farmacogenes` sin referencias rotas, y en todos los casos coinciden `simbolo_gen`, `diplotipo`, `fenotipo` y `prioridad_ehr` con la tabla CPIC del gen enlazado.
+- Los 3.462 enlaces `prescripciones[].farmaco_ref` apuntan a 33 documentos existentes de `farmacos` sin referencias rotas y con el mismo `nombre_farmaco`.
 - Las 3.462 prescripciones tienen un `condicion_snomed_ref` presente en los diagnósticos SNOMED CT del mismo paciente.
-- Como observaciones conocidas del generador, `CYP4F2` y `VKORC1` (254 pacientes con warfarina) quedan sin genotipar porque esos dos genes no tienen documento en `farmacogenes`, y `SLCO1B1` en población `Latino` (37 casos) junto con `NUDT15` en población `Sub-Saharan African` (2 casos) no disponen de tabla de frecuencias en CPIC para esas combinaciones.
-- Queda pendiente volver a ejecutar `src/t1/comprobar_integridad.py` para validar los enlaces `prescripciones[].farmaco_ref` en cuanto se cargue la colección `farmacos`.
+- Como casos conocidos del muestreo, `CYP4F2` y `VKORC1` (254 pacientes con warfarina) quedan sin genotipar porque CPIC no publica tabla de diplotipos para esos dos genes (aunque sí tienen documento en `farmacogenes` con `estado_diplotipos: "no_publicada_en_cpic"`), y `SLCO1B1` en población `Latino` (37 casos) junto con `NUDT15` en población `Sub-Saharan African` (2 casos) no disponen de tabla de frecuencias en CPIC para esas combinaciones.
