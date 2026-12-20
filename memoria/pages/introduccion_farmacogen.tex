@@ -31,4 +31,26 @@ Diseñar y desarrollar un prototipo de integración de datos farmacogenéticos q
 
 FarmacoGen se plantea como una demostración de integración y consulta de datos. El diseño combina información de referencia procedente de fuentes públicas con registros de pacientes sintéticos, de modo que el caso de uso pueda estudiarse sin incorporar información personal de pacientes reales.
 
-El alcance comprende el modelado documental, la consulta y visualización de los datos y su representación semántica. Las alertas previstas se basan en las recomendaciones recogidas en las fuentes seleccionadas; el trabajo no incluye una validación clínica de su uso ni una evaluación de resultados terapéuticos. La evaluación del prototipo se centra en la estructura de los datos, la coherencia de sus relaciones y el funcionamiento de las consultas.
+El alcance comprende el modelado documental, la consulta y visualización de los datos y su representación semántica. Las alertas previstas se basan en las recomendaciones recogidas en las fuentes seleccionadas; el trabajo no incluye una validación clínica de su uso ni una evaluación de resultados terapéuticos. La evaluación del prototipo se centra en la estructura de los datos, la coherencia de sus relaciones y el funcionamiento de las consultas. La Figura~\ref{fig:arquitectura} ofrece una vista general de las fuentes externas, la base de datos documental y las dos salidas del sistema.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.97\textwidth]{images/fig_arquitectura.pdf}
+\caption{Arquitectura general de FarmacoGen: fuentes abiertas, base de datos MongoDB Atlas (T1), generación de vistas HTML con XSLT (T2) e integración semántica en OWL, SPARQL y RDFlib (T3).}
+\label{fig:arquitectura}
+\end{figure}
+
+\section{Estructura de la memoria}
+\label{sec:estructura-memoria}
+
+Tras esta introducción, el resto del documento se organiza en siete capítulos:
+
+\begin{itemize}
+    \item El Capítulo~\ref{chap:estado-arte} revisa el estado del arte sobre estándares clínicos (HL7 FHIR, SNOMED CT y CIE) y recursos farmacogenómicos de referencia (CPIC, PharmVar y HGNC).
+    \item El Capítulo~\ref{chap:metodologia} explica el reparto de tareas del equipo, la planificación, el flujo de trabajo en GitHub, el contrato de datos y las herramientas empleadas.
+    \item El Capítulo~\ref{chap:diseno-bd} detalla el diseño, la carga y la validación de las tres colecciones de MongoDB (\texttt{farmacogenes}, \texttt{farmacos} y \texttt{pacientes}).
+    \item El Capítulo~\ref{chap:consultas-xslt} describe el script genérico en Python, los pipelines de agregación de MongoDB y las hojas XSLT que generan las tres vistas HTML.
+    \item El Capítulo~\ref{chap:ontologia} recoge la ontología OWL, el razonamiento con HermiT, las consultas SPARQL y la exportación desde MongoDB con RDFlib.
+    \item El Capítulo~\ref{chap:resultados} reúne los resultados de integridad, las cifras de alertas y las salidas obtenidas en las fases T1, T2 y T3.
+    \item El Capítulo~\ref{chap:conclusiones} resume las conclusiones del trabajo, sus limitaciones actuales y las posibles líneas de mejora futura.
+\end{itemize}
