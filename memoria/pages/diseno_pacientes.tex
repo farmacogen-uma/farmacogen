@@ -1,0 +1,163 @@
+% Capítulo 4 (Diseño de la base de datos): sección de la colección pacientes
+% Parte de Antonio y Ana en la Tarea 48. Se incluye en la memoria con \input{pages/diseno_pacientes.tex}
+% Fuentes: docs/T1_pacientes.md, docs/T1_diagnosticos_snomed.md, docs/T1_integridad_resultados.md y schemas/pacientes.json
+
+\section{Colección \texttt{pacientes}}
+\label{sec:diseno-pacientes}
+
+\subsection{Propósito y origen de los datos}
+
+La colección \texttt{pacientes} guarda los diagnósticos, los genotipos y las recetas de cada paciente del hospital simulado. Es el punto de partida de las consultas de T2: sirve para avisar cuando una receta activa choca con el fenotipo del paciente, montar su ficha y sacar las estadísticas del servicio de farmacia.
+
+Los datos de esta colección son sintéticos por privacidad, porque no hay conjuntos públicos que junten historias clínicas, recetas y genotipos de personas reales. Para que los perfiles genéticos no salgan repartidos al azar, hemos sorteado los diplotipos con las frecuencias por población que publica el \emph{Clinical Pharmacogenetics Implementation Consortium} (CPIC) \cite{relling2011cpic} y hemos comprobado todos los códigos de diagnóstico en el servidor de terminología \texttt{tx.fhir.org} \cite{txfhir}.
+
+\subsection{Estándares y terminologías}
+
+La forma de los documentos sigue HL7 FHIR R4 \cite{hl7fhirR4}. Cada documento representa un recurso \texttt{Patient} con su sexo (\texttt{gender}) y estado (\texttt{active}). Dentro van tres listas de subrecursos: los diagnósticos como \texttt{Condition} (con \texttt{clinicalStatus} y un objeto \texttt{CodeableConcept} en \texttt{code}), los resultados del laboratorio de genética como \texttt{Observation} (con \texttt{status} y el subdocumento \texttt{resultado}) y las recetas como \texttt{MedicationRequest} (con \texttt{status}, \texttt{intent} y la dosis).
+
+Cada diagnóstico lleva dos códigos en \texttt{condiciones[].code.coding[]}: el primero en SNOMED CT \cite{snomedint} (\texttt{http://snomed.info/sct}) y el segundo en CIE-10 de la Organización Mundial de la Salud \cite{who-icd10} (\texttt{http://hl7.org/fhir/sid/icd-10}), pensado para agrupar casos en estadísticas. Para enlazar con las otras colecciones usamos códigos \texttt{HGNC:<número>} en los genes y \texttt{RxNorm:<número>} en los fármacos.
+
+\subsection{Estructura del documento}
+
+El documento tiene cuatro niveles de anidamiento, uno más del mínimo que pide el proyecto: el paciente (nivel 1), la lista de diagnósticos (nivel 2), el objeto \texttt{code} (nivel 3) y la lista \texttt{coding[]} con SNOMED CT y CIE-10 (nivel 4). Las listas de genotipos y prescripciones llegan al nivel 3 con los objetos \texttt{resultado} y \texttt{dosis}.
+
+La Tabla~\ref{tab:esquema-pacientes} recoge los campos de \texttt{schemas/pacientes.json}. Todos los objetos fijan \texttt{additionalProperties: false}, así que MongoDB no deja meter campos que no estén en el contrato.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{|c|p{5.2cm}|p{7.6cm}|}
+\hline
+\textbf{Nivel} & \textbf{Campo} & \textbf{Contenido y restricciones} \\ \hline
+1 & \texttt{\_id} & Código del paciente con patrón \texttt{\^{}pac-[0-9]\{4,\}\$} (por ejemplo \texttt{pac-0001}). Clave primaria. \\ \hline
+1 & \texttt{resourceType}, \texttt{active}, \texttt{gender}, \texttt{birthDate} & Campos de \texttt{Patient} en FHIR R4. \texttt{gender} admite \texttt{male}, \texttt{female}, \texttt{other} o \texttt{unknown}, y \texttt{birthDate} usa \texttt{AAAA-MM-DD}. \\ \hline
+1 & \texttt{poblacion} & Población de CPIC usada para sortear alelos (por ejemplo \texttt{European}). \\ \hline
+2 & \texttt{condiciones[]} & Al menos un \texttt{Condition}, con \texttt{clinicalStatus} y \texttt{onsetDateTime}. \\ \hline
+3 & \texttt{condiciones[].code} & \texttt{CodeableConcept} de FHIR R4 con el nombre en español (\texttt{text}) y la lista \texttt{coding[]}. \\ \hline
+4 & \texttt{condiciones[].code.}\allowbreak\texttt{coding[]} & Al menos dos entradas (SNOMED CT y CIE-10), cada una con \texttt{system}, \texttt{code} y \texttt{display} comprobados en \texttt{tx.fhir.org}. \\ \hline
+2 & \texttt{genotipos[]} & Al menos un \texttt{Observation}, con \texttt{status}, \texttt{gen\_ref} (\texttt{HGNC}), \texttt{simbolo\_gen} y \texttt{fecha\_analisis}. \\ \hline
+3 & \texttt{genotipos[].resultado} & \texttt{diplotipo}, \texttt{fenotipo} y \texttt{prioridad\_ehr} de CPIC (\texttt{Normal/Routine/Low Risk}, \texttt{Abnormal/Priority/High Risk} o \texttt{None}). \\ \hline
+2 & \texttt{prescripciones[]} & Al menos un \texttt{MedicationRequest}, con \texttt{status}, \texttt{intent}, \texttt{farmaco\_ref} (\texttt{RxNorm}), \texttt{nombre\_farmaco}, \texttt{condicion\_snomed\_ref}, \texttt{servicio} y \texttt{fecha\_inicio}. \\ \hline
+3 & \texttt{prescripciones[].dosis} & \texttt{valor} numérico mayor que 0, \texttt{unidad}, \texttt{frecuencia} y \texttt{via}. \\ \hline
+\end{tabular}
+\caption{Campos de la colección \texttt{pacientes}.}
+\label{tab:esquema-pacientes}
+\end{table}
+
+Igual que en las otras dos colecciones, las listas de tamaño variable (diagnósticos, genotipos y prescripciones) usan subdocumentos con nombres de campo fijos, nunca nombres de gen o de fármaco como clave. Así se pueden crear índices sobre los enlaces y usar \texttt{\$unwind} y \texttt{\$lookup} en las consultas de T2.
+
+A continuación se muestra un extracto del paciente \texttt{pac-0001} de \texttt{schemas/ejemplos/pacientes\_ejemplo.json}, dejado en un diagnóstico, un genotipo y una receta para que se lea bien.
+
+\begin{Verbatim}[fontsize=\small, frame=single]
+{
+  "_id": "pac-0001",
+  "resourceType": "Patient",
+  "active": true,
+  "gender": "male",
+  "birthDate": "1957-03-14",
+  "poblacion": "European",
+  "condiciones": [ {
+      "resourceType": "Condition",
+      "clinicalStatus": "active",
+      "code": {
+        "text": "Infarto agudo de miocardio",
+        "coding": [
+          { "system": "http://snomed.info/sct",
+            "code": "22298006", "display": "Myocardial infarction" },
+          { "system": "http://hl7.org/fhir/sid/icd-10",
+            "code": "I21", "display": "Acute myocardial infarction" }
+        ] },
+      "onsetDateTime": "2026-05-02" } ],
+  "genotipos": [ {
+      "resourceType": "Observation",
+      "status": "final",
+      "gen_ref": "HGNC:2621",
+      "simbolo_gen": "CYP2C19",
+      "fecha_analisis": "2026-04-28",
+      "resultado": {
+        "diplotipo": "*2/*2",
+        "fenotipo": "Poor Metabolizer",
+        "prioridad_ehr": "Abnormal/Priority/High Risk" } } ],
+  "prescripciones": [ {
+      "resourceType": "MedicationRequest",
+      "status": "active",
+      "intent": "order",
+      "farmaco_ref": "RxNorm:32968",
+      "nombre_farmaco": "clopidogrel",
+      "condicion_snomed_ref": "22298006",
+      "servicio": "Cardiología",
+      "dosis": { "valor": 75, "unidad": "mg",
+                 "frecuencia": "cada 24 horas", "via": "oral" },
+      "fecha_inicio": "2026-05-03" } ]
+}
+\end{Verbatim}
+
+\subsection{Enlaces con otras colecciones e índices}
+
+En \texttt{pacientes} no repetimos las variantes de cada gen ni los textos de las guías CPIC. Guardamos las referencias a \texttt{farmacogenes} y \texttt{farmacos}, y un campo para unir cada receta con su diagnóstico dentro del mismo paciente (Tabla~\ref{tab:enlaces-pacientes}).
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{|p{4.8cm}|p{3.6cm}|c|p{4.5cm}|}
+\hline
+\textbf{Campo en \texttt{pacientes}} & \textbf{Destino} & \textbf{Card.} & \textbf{Uso} \\ \hline
+\texttt{genotipos[].gen\_ref} & \texttt{farmacogenes.\_id} & N:1 & Completar el genotipo con la ficha del gen y sus alelos (T2 \texttt{q2} y T3). \\ \hline
+\texttt{prescripciones[].}\allowbreak\texttt{farmaco\_ref} & \texttt{farmacos.\_id} & N:1 & Buscar las recomendaciones CPIC del fármaco recetado (T2 \texttt{q1}, \texttt{q2} y \texttt{q3}). \\ \hline
+\texttt{prescripciones[].}\allowbreak\texttt{condicion\_snomed\_ref} & \texttt{condiciones[].code.}\allowbreak\texttt{coding[].code} & N:1 & Unir cada receta con el diagnóstico que la motiva en el mismo paciente (\texttt{q3}). \\ \hline
+\end{tabular}
+\caption{Enlaces de la colección \texttt{pacientes}.}
+\label{tab:enlaces-pacientes}
+\end{table}
+
+Aparte del índice primario \texttt{\_id\_}, el script de carga crea cuatro índices: \texttt{idx\_pacientes\_gen\_ref} sobre \texttt{genotipos.gen\_ref}, \texttt{idx\_pacientes\_farmaco\_ref} sobre \texttt{prescripciones.farmaco\_ref}, \texttt{idx\_pacientes\_prescripcion\_status} sobre \texttt{prescripciones.status} (para filtrar recetas activas) e \texttt{idx\_pacientes\_condicion\_codigo} sobre \texttt{condiciones.code.coding.code} (para agrupar por código SNOMED CT o CIE-10).
+
+\subsection{Generación y validación}
+
+Hemos montado la colección en tres pasos con los scripts del repositorio.
+
+Primero preparamos un catálogo de 18 diagnósticos en \texttt{docs/catalogo\_diagnosticos.json} (infarto agudo de miocardio, fibrilación auricular, hipercolesterolemia, cáncer colorrectal o depresión, entre otros). El script \texttt{src/t1/validar\_diagnosticos\_snomed.py} comprobó el 27/11/2026 los 18 códigos SNOMED CT y los 18 códigos CIE-10 contra \texttt{\$lookup} en \texttt{tx.fhir.org}. Ahí vimos que el código inicial de trombosis venosa profunda (\texttt{I82.4}) era de ICD-10-CM y lo cambiamos por \texttt{I80.2} de la CIE-10 de la OMS, quedando 18 de 18 válidos en los dos sistemas. Al cruzar sus fármacos con \texttt{pair\_view} de CPIC salieron 33 principios activos de nivel A y 15 genes.
+
+Después, \texttt{src/t1/generar\_pacientes.py} crea los 2.000 pacientes usando los perfiles de \texttt{docs/perfiles\_clinicos.json}, que emparejan cada diagnóstico con su servicio, fármaco, dosis y fechas. Para los genotipos, el script lee las frecuencias de cada población desde \texttt{farmacogenes} y sortea los diplotipos. Elegimos 2.000 pacientes para que salieran casos incluso en fenotipos poco frecuentes, como los metabolizadores lentos de DPYD o TPMT. La generación del 06/12/2026 se lanzó con semilla fija (\texttt{--n 2000 --semilla 2026 --fecha-referencia 2026-12-06}) para poder obtener los mismos datos si hace falta repetirla.
+
+En el muestreo aparecieron dos casos propios de los datos de CPIC:
+\begin{itemize}
+  \item Los 254 pacientes con warfarina no llevan genotipo de CYP4F2 ni de VKORC1 porque CPIC no publica tabla de diplotipos para esos genes (sí llevan CYP2C9).
+  \item CPIC no trae frecuencias para SLCO1B1 en población \texttt{Latino} (37 casos) ni para NUDT15 en \texttt{Sub-Saharan African} (2 casos); en vez de inventarlas, el script omite ese genotipo.
+\end{itemize}
+
+Por último, \texttt{src/t1/cargar\_pacientes.py} valida los datos antes y durante la carga. En local comprueba el esquema con \texttt{src/t1/validar\_contrato.py}, que no haya \texttt{\_id} repetidos y que cada \texttt{condicion\_snomed\_ref} esté en los diagnósticos SNOMED CT de ese paciente. En MongoDB Atlas crea la colección con el validador \texttt{\$jsonSchema} (\texttt{validationLevel: strict} y \texttt{validationAction: error}), de modo que el servidor rechaza cualquier documento que no cumpla el contrato.
+
+\subsection{Contenido cargado e integridad}
+
+Los 2.000 pacientes se cargaron en MongoDB Atlas el 06/12/2026. Cuando estuvieron las tres colecciones cargadas, \texttt{src/t1/comprobar\_integridad.py} (13/12/2026) comprobó que el validador de Atlas coincide con \texttt{schemas/pacientes.json}, que los cuatro índices están creados y que no hay campos vacíos, nulos ni de relleno. El documento más grande es \texttt{pac-1578} con 4,0 KB, muy por debajo del límite de 16 MB de MongoDB.
+
+La Tabla~\ref{tab:contenido-pacientes} resume lo cargado. Ningún enlace está roto: los 4.777 \texttt{genotipos[].gen\_ref} apuntan a 13 genes de \texttt{farmacogenes} y coinciden con CPIC en \texttt{simbolo\_gen}, \texttt{diplotipo}, \texttt{fenotipo} y \texttt{prioridad\_ehr}; los 3.462 \texttt{prescripciones[].farmaco\_ref} apuntan a 33 documentos de \texttt{farmacos} con el mismo \texttt{nombre\_farmaco}; y las 3.462 referencias \texttt{condicion\_snomed\_ref} coinciden con un diagnóstico SNOMED CT del mismo paciente.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{|p{8.8cm}|r|}
+\hline
+\textbf{Elemento en MongoDB Atlas} & \textbf{Total} \\ \hline
+Documentos de pacientes (todos con \texttt{active: true}) & 2.000 \\ \hline
+Diagnósticos (\texttt{condiciones[]}, media 1,73 por paciente) & 3.462 \\ \hline
+Códigos en \texttt{coding[]} (SNOMED CT y CIE-10 por diagnóstico) & 6.924 \\ \hline
+Genotipos (\texttt{genotipos[]}, en 13 genes) & 4.777 \\ \hline
+Prescripciones (\texttt{prescripciones[]}, en 33 fármacos de nivel A) & 3.462 \\ \hline
+Índices (\texttt{\_id\_} y 4 índices de enlace y filtro) & 5 \\ \hline
+\end{tabular}
+\caption{Contenido de la colección \texttt{pacientes} en MongoDB Atlas.}
+\label{tab:contenido-pacientes}
+\end{table}
+
+El reparto por sexo, población y estado de las recetas queda así:
+\begin{itemize}
+  \item Sexo (\texttt{gender}): 1.073 \texttt{female} (53,65~\%) y 927 \texttt{male} (46,35~\%).
+  \item Población (\texttt{poblacion}): 1.713 \texttt{European} (85,65~\%), 139 \texttt{Latino} (6,95~\%), 55 \texttt{Sub-Saharan African} (2,75~\%), 52 \texttt{East Asian} (2,60~\%) y 41 \texttt{Central/South Asian} (2,05~\%).
+  \item Estado de las prescripciones (\texttt{status}): 2.885 \texttt{active} (83,33~\%), 226 \texttt{completed} (6,53~\%), 182 \texttt{on-hold} (5,26~\%) y 169 \texttt{stopped} (4,88~\%).
+\end{itemize}
+
+\subsection{Fuentes y licencias}
+
+La estructura de \texttt{pacientes} sigue HL7 FHIR R4\footnote{\url{https://hl7.org/fhir/R4/}}, con licencia CC0 1.0 (dominio público). Las frecuencias, diplotipos, fenotipos y prioridades EHR vienen de la API de CPIC (CC0 1.0), los códigos de genes de HGNC (dominio público) y los códigos RxNorm de la tabla de fármacos de CPIC (vocabulario de la \emph{National Library of Medicine}). Los códigos de SNOMED CT se han comprobado en \texttt{tx.fhir.org} (uso académico en España como país miembro de SNOMED International a través del SNS) junto con la CIE-10 de la OMS.
