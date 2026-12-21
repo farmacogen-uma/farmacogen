@@ -68,7 +68,7 @@ PrescripcionDeRiesgo EquivalentTo:
 
 Tras las ampliaciones de las Tareas 49 y 50 (PR #94 y PR #105), `ontologia/ontologia.owl` reúne **68 individuos** (406 tripletas): 6 `Gen`, 8 `Alelo`, 12 `Fenotipo` (9 `FenotipoRiesgo` y 3 de riesgo bajo), 7 `Farmaco`, 10 `Recomendacion` (5 `RecEvitar`, 3 `RecomendacionCondicionada` y 2 generales), 6 `Diagnostico`, 9 `Paciente` y 10 `Prescripcion`.
 
-Como `paraPaciente` es inversa de `tienePrescripcion`, al ejecutar HermiT en Protégé 5.6 (exportado en `ontologia/ontologia_reasoned.owl`) se infieren **7 de las 10 prescripciones** como miembros de `PrescripcionDeRiesgo`:
+Como `paraPaciente` es inversa de `tienePrescripcion`, al ejecutar HermiT en Protégé 5.6 (exportado en `ontologia/ontologia_reasoned.owl`, 440 tripletas) se infieren **7 de las 10 prescripciones** como miembros de `PrescripcionDeRiesgo`:
 - `presc_pac0001_clopidogrel`, `presc_pac0470_clopidogrel`, `presc_pac0470_simvastatin`, `presc_pac0870_escitalopram`, `presc_pac0617_simvastatin`, `presc_pac0122_simvastatin` y `presc_caso_dpyd_fluorouracil`.
 - Quedan fuera `presc_control_clopidogrel` (metabolizador normal), `presc_pac0004_pantoprazole` (el pantoprazol no tiene recomendación de evitar) y `presc_caso_amitriptilina_amitriptyline` (su regla es `RecomendacionCondicionada`, disjunta de `RecEvitar`).
 
@@ -89,8 +89,11 @@ Los dos casos usan pacientes construidos a propósito (`pac_caso_dpyd` y `pac_ca
   2. **Demo 2** (11 filas): cruce de farmacogenes, códigos HGNC, alelos y fenotipos de prioridad EHR alta vinculados a `RecEvitar`.
   3. **Demo 3** (1 fila): recomendaciones condicionadas que se cumplen por completo en un paciente mediante doble negación `FILTER NOT EXISTS` (devuelve el caso de amitriptilina y deja fuera a `pac_caso_dpyd`).
   4. **Demo 4** (0 filas en `ontologia.owl`, 7 filas en `ontologia_reasoned.owl`): consulta directa de las inferencias de HermiT usando la clase `PrescripcionDeRiesgo` y la inversa `paraPaciente`, sin reescribir las condiciones de riesgo a mano.
-- `ontologia/consultas.txt`: batería de consultas `SELECT DISTINCT` del proyecto por parejas, ejecutable en Protégé 5.6 y con `src/t3/ejecutar_sparql.py`.
+- `ontologia/consultas.txt`: las 6 consultas `SELECT DISTINCT` del proyecto (dos por pareja), ejecutables en Protégé 5.6 y con `src/t3/ejecutar_sparql.py`:
+  - C1 y C2 (`farmacogenes`): 8 y 6 filas sobre `ontologia_reasoned.owl` (450 y 42 sobre el grafo de Atlas).
+  - C3 y C4 (`pacientes`): 7 y 6 filas sobre `ontologia_reasoned.owl` (71 y 18 sobre Atlas).
+  - C5 y C6 (`farmacos`): 15 y 4 filas sobre `ontologia_reasoned.owl` (156 y 4 sobre Atlas; C6 devuelve 0 filas sobre `ontologia.owl` sin razonar).
 - Reto RDFlib en `src/t3/`:
   - `src/t3/pacientes_a_turtle.py`: convierte `pacientes` en individuos de la ontología (muestra de 10 pacientes en `ontologia/pacientes_muestra.ttl`, 305 tripletas; 38.890 tripletas con los 2.000 pacientes de Atlas).
   - `src/t3/farmacos_a_turtle.py`: convierte `farmacogenes` y `farmacos` en individuos de la ontología (10.882 tripletas con Atlas).
-  - `src/t3/ejecutar_sparql.py`: une varios grafos `.owl`/`.ttl` y ejecuta las consultas de un fichero `.sparql` o `.txt` desde línea de comandos, con exportación opcional a CSV.
+  - `src/t3/ejecutar_sparql.py`: une varios grafos `.owl`/`.ttl` (49.630 tripletas sin duplicados al unir `ontologia_reasoned.owl`, `pacientes.ttl` y `farmacos.ttl`) y ejecuta las consultas de un fichero `.sparql` o `.txt` desde línea de comandos (las 6 consultas en menos de nueve segundos), con exportación opcional a CSV.
