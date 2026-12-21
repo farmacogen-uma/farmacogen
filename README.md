@@ -170,8 +170,8 @@ El bloque semántico traslada el núcleo de decisión farmacogenética a OWL 2 y
 
 ### Consultas SPARQL
 
-- `ontologia/consultas.txt`: consultas del proyecto preparadas con `SELECT DISTINCT` para Protégé 5.6 y RDFlib. Incluye actualmente las Consultas 1 y 2 (pareja `farmacogenes`, 8 y 6 filas) y las Consultas 3 y 4 (pareja `pacientes`, 7 y 6 filas), a falta de incorporar las Consultas 5 y 6 de la pareja `farmacos`.
-- `ontologia/consultas_demo.sparql`: consultas de demostración sobre el modelo OWL (recomendaciones de tipo `RecEvitar`, genes con prioridad EHR alta y reglas condicionadas resueltas mediante doble `FILTER NOT EXISTS`).
+- `ontologia/consultas.txt`: las 6 consultas oficiales del proyecto preparadas con `SELECT DISTINCT` para Protégé 5.6 y RDFlib. Incluye Consultas 1 y 2 (pareja `farmacogenes`: 8 y 6 filas sobre la ontología; 450 y 42 sobre el grafo de Atlas), Consultas 3 y 4 (pareja `pacientes`: 7 y 6 filas; 71 y 18 sobre Atlas) y Consultas 5 y 6 (pareja `farmacos`: 15 y 4 filas sobre `ontologia_reasoned.owl`; 156 y 4 sobre Atlas). La Consulta 6 consulta directamente la clase definida `PrescripcionDeRiesgo` y la propiedad inversa `paraPaciente` inferidas por HermiT, por lo que devuelve 0 filas sobre `ontologia.owl` sin razonar.
+- `ontologia/consultas_demo.sparql`: 4 consultas de demostración sobre el modelo OWL (recomendaciones `RecEvitar`, genes con prioridad EHR alta, reglas condicionadas resueltas con doble `FILTER NOT EXISTS` y consulta directa sobre `PrescripcionDeRiesgo` en `ontologia_reasoned.owl`).
 
 ### Reto RDFlib (exportación desde MongoDB y ejecución SPARQL)
 
@@ -190,11 +190,11 @@ Los tres scripts de `src/t3/` convierten las colecciones de MongoDB en grafos RD
    python src/t3/farmacos_a_turtle.py --salida data/rdf/farmacos.ttl
    ```
 
-3. Lanzar las consultas SPARQL sobre la ontología, sobre la versión razonada o sobre el grafo completo (49.772 tripletas al unir `pacientes.ttl` y `farmacos.ttl` junto con `ontologia.owl`):
+3. Lanzar las consultas SPARQL sobre la ontología razonada o sobre el grafo completo (49.630 tripletas únicas al unir `ontologia_reasoned.owl`, `pacientes.ttl` y `farmacos.ttl`, tras fusionar los individuos compartidos entre grafos):
    ```bash
-   python src/t3/ejecutar_sparql.py --grafo ontologia/ontologia.owl --consultas ontologia/consultas.txt
+   python src/t3/ejecutar_sparql.py --grafo ontologia/ontologia_reasoned.owl --consultas ontologia/consultas.txt
    python src/t3/ejecutar_sparql.py --grafo ontologia/ontologia_reasoned.owl --consultas ontologia/consultas_demo.sparql
-   python src/t3/ejecutar_sparql.py --grafo ontologia/ontologia.owl data/rdf/pacientes.ttl data/rdf/farmacos.ttl --consultas ontologia/consultas_demo.sparql
+   python src/t3/ejecutar_sparql.py --grafo ontologia/ontologia_reasoned.owl data/rdf/pacientes.ttl data/rdf/farmacos.ttl --consultas ontologia/consultas.txt --csv data/rdf/resultados_atlas
    ```
 
 El script `ejecutar_sparql.py` admite `--numero N` para ejecutar una sola consulta, `--max-filas` para limitar lo que se imprime por pantalla y `--csv CARPETA` para guardar los resultados completos en CSV.
@@ -229,9 +229,9 @@ Comandos útiles para verificar el contrato de T1, la integridad de MongoDB, las
 python src/t1/validar_contrato.py
 python src/t1/comprobar_integridad.py
 python src/t3/pacientes_a_turtle.py --entrada schemas/ejemplos/pacientes_ejemplo.json --salida data/rdf/ejemplo.ttl
-python src/t3/ejecutar_sparql.py --grafo ontologia/ontologia.owl --consultas ontologia/consultas.txt
+python src/t3/ejecutar_sparql.py --grafo ontologia/ontologia_reasoned.owl --consultas ontologia/consultas.txt
 python -m unittest discover -s tests -v
-isort src/t2 tests
+isort src/t2 src/t3 tests
 black src tests
 ```
 
@@ -243,12 +243,12 @@ Cada integrante trabajó en su colección dentro de una pareja y asumió además
 
 | Autor/a | Colección (T1) | Aportación principal (T1, T2, T3 y memoria) |
 | :--- | :--- | :--- |
-| Antonio Sánchez Doña (`antoniodoa9`) | `pacientes` (con Ana) | Coordinación del grupo, contrato `$jsonSchema`, validación SNOMED CT y CIE-10, carga de `pacientes`, vista `q2`, mantenimiento y pruebas de `ejecutar_consulta.py`, entregas T1 y T2, Consultas 3 y 4 de T3, capítulos de metodología, pacientes y conclusiones de la memoria y `README.md`. |
-| Ana María Pahontu (`annapahontu`) | `pacientes` (con Antonio) | Generador sintético de los 2.000 pacientes con frecuencias CPIC, enriquecimiento HGNC y carga de `farmacogenes`, vista `q2`, ontología OWL y versión razonada con HermiT (`ontologia.owl` y `ontologia_reasoned.owl`) y estado del arte de farmacogenómica. |
+| Antonio Sánchez Doña (`antoniodoa9`) | `pacientes` (con Ana) | Coordinación del grupo, contrato `$jsonSchema`, validación SNOMED CT y CIE-10, carga de `pacientes`, vista `q2`, mantenimiento y pruebas de `ejecutar_consulta.py`, entregas T1 y T2, Consultas 3 y 4 y optimización SPARQL de T3, figuras vectoriales, capítulos de metodología, pacientes y conclusiones de la memoria y `README.md`. |
+| Ana María Pahontu (`annapahontu`) | `pacientes` (con Antonio) | Generador sintético de los 2.000 pacientes con frecuencias CPIC, enriquecimiento HGNC y carga de `farmacogenes`, vista `q2`, ontología OWL y versión razonada con HermiT (`ontologia.owl` y `ontologia_reasoned.owl`), estado del arte de farmacogenómica y actualización del capítulo 6. |
 | Benjamín Cortés Fernández (`Benjitox`) | `farmacogenes` (con Nicolás) | Script y auditoría de integridad en Atlas, consulta y vista estadística `q3`, diapositivas de la exposición intermedia, Consultas 1 y 2 de T3 y sección de diseño de `farmacogenes` en la memoria. |
 | Nicolás Sánchez Alonso (`NicoSA03`) | `farmacogenes` (con Benjamín) | Descarga de `farmacogenes` desde CPIC, vista `q3`, scripts del reto RDFlib (`pacientes_a_turtle.py`, `farmacos_a_turtle.py` y `ejecutar_sparql.py`), Consultas 1 y 2 de T3, estado del arte de estándares clínicos y borrador del capítulo de ontología y SPARQL. |
-| Aixa Hamed Segura (`aixa-04`) | `farmacos` (con Javier) | Descarga, transformación, carga y documentación de `farmacos` desde CPIC y CIMA, vista del panel de alertas `q1`, plantilla de la memoria en LaTeX e introducción. |
-| Javier González Ortega (`JaviGonzOrt`) | `farmacos` (con Aixa) | Organización y repositorio inicial en GitHub, base de descarga y carga de `farmacos`, script genérico de T2 (`src/t2/ejecutar_consulta.py`) y panel de alertas `q1`. |
+| Aixa Hamed Segura (`aixa-04`) | `farmacos` (con Javier) | Descarga, transformación, carga y documentación de `farmacos` desde CPIC y CIMA, vista del panel de alertas `q1`, Consultas 5 y 6 de T3, plantilla y organización de la memoria en LaTeX, introducción y diseño de `farmacos`. |
+| Javier González Ortega (`JaviGonzOrt`) | `farmacos` (con Aixa) | Organización y repositorio inicial en GitHub, base de descarga y carga de `farmacos`, script genérico de T2 (`src/t2/ejecutar_consulta.py`), panel de alertas `q1`, Consultas 5 y 6 de T3 y capítulo 5 de la memoria. |
 
 ## 10. Flujo de trabajo en GitHub
 
