@@ -122,10 +122,10 @@ las recomendaciones de CPIC se expresan por fenotipo, no por diplotipo, y que el
 razonamiento sobre prescripciones de riesgo solo necesita saber qué fenotipo tiene
 el paciente para cada gen. El diplotipo concreto sigue disponible en la colección
 \texttt{pacientes} para quien lo necesite. Por la misma razón se han dejado en MongoDB
-los datos descriptivos que no intervienen al comprobar si una prescripción tiene alerta:
-las 1.963 variantes sobre GRCh38, las 2.949 frecuencias alélicas por población y las
-1.517 presentaciones comerciales de CIMA. Incorporarlos a OWL añadiría miles de literales
-sin utilidad para el razonador y haría el fichero mucho más pesado en Protégé.
+los datos que no intervienen al comprobar si una prescripción tiene alerta:
+las 1.963 variantes sobre GRCh38, las 2.949 frecuencias por población y las
+1.517 presentaciones de CIMA. Incorporarlos a OWL añadiría miles de literales
+que el razonador no usa y haría el fichero mucho más pesado en Protégé.
 
 \section{Propiedades}
 \label{sec:onto-propiedades}
@@ -452,7 +452,7 @@ sobre las colecciones cargadas en MongoDB Atlas el 21 de diciembre de 2026.
 \texttt{farmacos.ttl} & 21 genes, 1.377 alelos, 80 fenotipos (46 de riesgo), 72 fármacos y 48 recomendaciones (25 \texttt{RecEvitar}). & 10.882 \\ \hline
 \textbf{Grafo unido en RDFlib} & Unión sin duplicados de los tres ficheros (\texttt{+440}, \texttt{+38.724} y \texttt{+10.466}). & \textbf{49.630} \\ \hline
 \end{tabular}
-\caption{Grafos RDF generados desde MongoDB Atlas y grafo integrado en RDFlib.}
+\caption{Grafos RDF generados desde MongoDB Atlas y resultado al unirlos en RDFlib.}
 \label{tab:onto-grafos}
 \end{table}
 
@@ -548,8 +548,7 @@ determinan un fenotipo de prioridad alta al que se aplica una recomendación de 
 con el fármaco afectado. Sobre la ontología devuelve once filas, por ejemplo
 \texttt{CYP2C19}, \texttt{HGNC:2621}, \texttt{CYP2C19\_star2},
 \texttt{CYP2C19\_Poor\_Metabolizer} y \texttt{clopidogrel}, o la de \textit{DPYD} con el
-alelo \texttt{*2A} y el fluorouracilo. Sobre el grafo completo unido de Atlas devuelve
-1.484 filas.
+alelo \texttt{*2A} y el fluorouracilo. Sobre el grafo de Atlas devuelve 1.484 filas.
 
 \textbf{Demo 3.} Comprueba las recomendaciones condicionadas
 (sección~\ref{sec:onto-condicionadas}). Busca las prescripciones activas cuyo
@@ -845,9 +844,9 @@ filas correspondientes a los 18 diagnósticos SNOMED CT de la base de datos.
 
 \subsection{Consultas de la colección \texttt{farmacos}}
 
-Las dos consultas de la pareja de \texttt{farmacos} (Aixa y Javi) cierran el espacio de
-búsqueda cubriendo tanto el mapa completo de recomendaciones CPIC por fármaco como el
-aprovechamiento directo de las clases y propiedades inferidas por HermiT.
+Las dos consultas de la pareja de \texttt{farmacos} (Aixa y Javi) cubren el resto del
+modelo: el mapa de recomendaciones CPIC por fármaco y el uso directo de las inferencias
+de HermiT.
 
 \textbf{Consulta 5. Mapa farmacogenético de recomendaciones por fármaco.} Reúne en una
 sola tabla las recomendaciones directas (\texttt{aplicaAFenotipo}, distinguiendo entre
@@ -901,8 +900,8 @@ directas exportadas desde MongoDB (108 de tipo \texttt{Otra} y 44 de tipo \textt
 más las cuatro filas que generan las tres recomendaciones condicionadas de
 \texttt{ontologia\_reasoned.owl}.
 
-\textbf{Consulta 6. Prescripciones de riesgo inferidas por fármaco.} Demuestra el valor
-práctico del razonador consultando directamente la clase definida
+\textbf{Consulta 6. Prescripciones de riesgo inferidas por fármaco.} Muestra para qué
+sirve el razonador leyendo directamente la clase definida
 \texttt{PrescripcionDeRiesgo} y la propiedad inversa \texttt{paraPaciente}, sin repetir
 en SPARQL el cruce con \texttt{RecEvitar} ni con \texttt{FenotipoRiesgo}.
 
