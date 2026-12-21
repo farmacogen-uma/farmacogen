@@ -1,4 +1,4 @@
-# Consultas SPARQL de FarmacoGen (T3) sobre ontologia/ontologia.owl
+# Consultas SPARQL de FarmacoGen (T3) sobre ontologia/ontologia.owl y ontologia/ontologia_reasoned.owl
 # Prefijo: fg: <http://farmacogen.uma.es/ontologia#>
 # Todas usan SELECT DISTINCT para evitar filas duplicadas en Protégé 5.6.
 
@@ -84,13 +84,12 @@ WHERE {
        fg:aplicaAFenotipo ?fenotipo .
   ?farmaco fg:tieneRecomendacion ?rec ;
            fg:codigoRxNorm ?rxnorm .
-  ?prescripcion a fg:Prescripcion ;
-                fg:prescribeFarmaco ?farmaco ;
-                fg:estadoPrescripcion "active" ;
+  ?prescripcion fg:prescribeFarmaco ?farmaco ;
+                fg:estadoPrescripcion ?estado ;
                 fg:justificadaPor ?diagnostico .
+  FILTER(?estado = "active")
   ?diagnostico fg:codigoSNOMED ?snomed .
-  ?paciente a fg:Paciente ;
-            fg:tienePrescripcion ?prescripcion ;
+  ?paciente fg:tienePrescripcion ?prescripcion ;
             fg:tieneDiagnostico ?diagnostico ;
             fg:tieneFenotipo ?fenotipo .
 }
@@ -118,22 +117,26 @@ WHERE {
   ?diagnostico a fg:Diagnostico ;
                fg:codigoSNOMED ?snomed .
   OPTIONAL {
-    ?paciente a fg:Paciente ;
-              fg:tieneDiagnostico ?diagnostico .
-    OPTIONAL {
-      ?paciente fg:tienePrescripcion ?prescActiva .
-      ?prescActiva fg:justificadaPor ?diagnostico ;
-                   fg:estadoPrescripcion "active" .
+    {
+      ?paciente fg:tieneDiagnostico ?diagnostico .
     }
-    OPTIONAL {
-      ?paciente fg:tienePrescripcion ?prescRiesgo ;
-                fg:tieneFenotipo ?fenotipo .
-      ?prescRiesgo fg:justificadaPor ?diagnostico ;
-                   fg:estadoPrescripcion "active" ;
-                   fg:prescribeFarmaco ?farmaco .
-      ?farmaco fg:tieneRecomendacion ?rec .
+    UNION
+    {
+      ?prescActiva fg:justificadaPor ?diagnostico ;
+                   fg:estadoPrescripcion ?est1 .
+      FILTER(?est1 = "active")
+    }
+    UNION
+    {
       ?rec a fg:RecEvitar ;
            fg:aplicaAFenotipo ?fenotipo .
+      ?farmaco fg:tieneRecomendacion ?rec .
+      ?prescRiesgo fg:prescribeFarmaco ?farmaco ;
+                   fg:justificadaPor ?diagnostico ;
+                   fg:estadoPrescripcion ?est2 .
+      FILTER(?est2 = "active")
+      ?pacienteRiesgo fg:tienePrescripcion ?prescRiesgo ;
+                      fg:tieneFenotipo ?fenotipo .
     }
   }
 }

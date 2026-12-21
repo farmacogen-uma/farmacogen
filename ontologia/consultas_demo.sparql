@@ -9,19 +9,17 @@ PREFIX fg: <http://farmacogen.uma.es/ontologia#>
 
 SELECT DISTINCT ?paciente ?prescripcion ?farmaco ?rxnorm ?fenotipo ?snomed
 WHERE {
-  ?paciente a fg:Paciente ;
-            fg:tieneFenotipo ?fenotipo ;
-            fg:tienePrescripcion ?prescripcion .
-  ?fenotipo a fg:FenotipoRiesgo .
-  ?prescripcion a fg:Prescripcion ;
-                fg:estadoPrescripcion "active" ;
-                fg:prescribeFarmaco ?farmaco ;
-                fg:justificadaPor ?diagnostico .
-  ?diagnostico fg:codigoSNOMED ?snomed .
-  ?farmaco fg:codigoRxNorm ?rxnorm ;
-           fg:tieneRecomendacion ?rec .
   ?rec a fg:RecEvitar ;
        fg:aplicaAFenotipo ?fenotipo .
+  ?farmaco fg:tieneRecomendacion ?rec ;
+           fg:codigoRxNorm ?rxnorm .
+  ?prescripcion fg:prescribeFarmaco ?farmaco ;
+                fg:estadoPrescripcion ?estado ;
+                fg:justificadaPor ?diagnostico .
+  FILTER(?estado = "active")
+  ?diagnostico fg:codigoSNOMED ?snomed .
+  ?paciente fg:tienePrescripcion ?prescripcion ;
+            fg:tieneFenotipo ?fenotipo .
 }
 ORDER BY ?paciente
 
@@ -59,13 +57,13 @@ PREFIX fg: <http://farmacogen.uma.es/ontologia#>
 
 SELECT DISTINCT ?paciente ?prescripcion ?farmaco ?rec ?criterio
 WHERE {
-  ?paciente a fg:Paciente ;
-            fg:tienePrescripcion ?prescripcion .
-  ?prescripcion fg:estadoPrescripcion "active" ;
-                fg:prescribeFarmaco ?farmaco .
-  ?farmaco fg:tieneRecomendacion ?rec .
   ?rec a fg:RecomendacionCondicionada ;
        fg:criterioCPIC ?criterio .
+  ?farmaco fg:tieneRecomendacion ?rec .
+  ?prescripcion fg:prescribeFarmaco ?farmaco ;
+                fg:estadoPrescripcion ?estado .
+  FILTER(?estado = "active")
+  ?paciente fg:tienePrescripcion ?prescripcion .
   FILTER NOT EXISTS {
     ?rec fg:requiereFenotipo ?f .
     FILTER NOT EXISTS { ?paciente fg:tieneFenotipo ?f }
