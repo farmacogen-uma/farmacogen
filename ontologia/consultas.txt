@@ -140,6 +140,65 @@ WHERE {
 GROUP BY ?diagnostico ?snomed
 ORDER BY ?diagnostico
 
+# ======================================================================
+# Pareja farmacos (Aixa y Javi) - Consulta 5
+# Mapa farmacogenético de cada fármaco: sus recomendaciones CPIC, de qué
+# tipo son (Evitar, condicionada a varios fenotipos u otro ajuste), a qué
+# fenotipos se aplican, el gen al que pertenece cada fenotipo y su
+# prioridad EHR. Une en una sola tabla las recomendaciones directas
+# (aplicaAFenotipo) y las condicionadas (requiereFenotipo).
+# El gen se obtiene de los alelos que determinan el fenotipo; si la
+# ontología no tiene alelos de ese gen (CYP2D6), la columna queda vacía.
+#
+# Resultado esperado (15 filas):
+# amitriptyline | RxNorm:704    | RecC_Amitriptyline_Evitar_8737630 | Condicionada | CYP2C19 | CYP2C19_Normal_Metabolizer       | Normal/Routine/Low Risk
+# amitriptyline | RxNorm:704    | RecC_Amitriptyline_Evitar_8737630 | Condicionada |         | CYP2D6_Poor_Metabolizer          | Abnormal/Priority/High Risk
+# citalopram    | RxNorm:2556   | Rec_Citalopram_Estandar           | Otra         | CYP2C19 | CYP2C19_Normal_Metabolizer       | Normal/Routine/Low Risk
+# citalopram    | RxNorm:2556   | Rec_Citalopram_Evitar             | Evitar       | CYP2C19 | CYP2C19_Poor_Metabolizer         | Abnormal/Priority/High Risk
+# citalopram    | RxNorm:2556   | Rec_Citalopram_Evitar             | Evitar       | CYP2C19 | CYP2C19_Ultrarapid_Metabolizer   | Abnormal/Priority/High Risk
+# clopidogrel   | RxNorm:32968  | Rec_Clopidogrel_Evitar            | Evitar       | CYP2C19 | CYP2C19_Intermediate_Metabolizer | Abnormal/Priority/High Risk
+# clopidogrel   | RxNorm:32968  | Rec_Clopidogrel_Evitar            | Evitar       | CYP2C19 | CYP2C19_Poor_Metabolizer         | Abnormal/Priority/High Risk
+# escitalopram  | RxNorm:321988 | Rec_Escitalopram_Evitar           | Evitar       | CYP2C19 | CYP2C19_Poor_Metabolizer         | Abnormal/Priority/High Risk
+# escitalopram  | RxNorm:321988 | Rec_Escitalopram_Evitar           | Evitar       | CYP2C19 | CYP2C19_Ultrarapid_Metabolizer   | Abnormal/Priority/High Risk
+# fluorouracil  | RxNorm:4492   | RecC_Fluorouracil_Reducir_8738553 | Condicionada | DPYD    | DPYD_Intermediate_Metabolizer    | Abnormal/Priority/High Risk
+# fluorouracil  | RxNorm:4492   | RecC_Fluorouracil_Reducir_8738554 | Condicionada | DPYD    | DPYD_Intermediate_Metabolizer    | Abnormal/Priority/High Risk
+# fluorouracil  | RxNorm:4492   | Rec_Fluorouracil_Evitar           | Evitar       | DPYD    | DPYD_Poor_Metabolizer            | Abnormal/Priority/High Risk
+# pantoprazole  | RxNorm:40790  | Rec_Pantoprazole_Aumentar         | Otra         | CYP2C19 | CYP2C19_Ultrarapid_Metabolizer   | Abnormal/Priority/High Risk
+# simvastatin   | RxNorm:36567  | Rec_Simvastatin_Evitar            | Evitar       | SLCO1B1 | SLCO1B1_Decreased_Function       | Abnormal/Priority/High Risk
+# simvastatin   | RxNorm:36567  | Rec_Simvastatin_Evitar            | Evitar       | SLCO1B1 | SLCO1B1_Poor_Function            | Abnormal/Priority/High Risk
+# ======================================================================
+PREFIX fg: <http://farmacogen.uma.es/ontologia#>
+
+SELECT DISTINCT ?farmaco ?rxnorm ?recomendacion ?tipo ?gen ?fenotipo ?prioridad
+WHERE {
+  ?farmaco a fg:Farmaco ;
+           fg:codigoRxNorm ?rxnorm ;
+           fg:tieneRecomendacion ?recomendacion .
+  {
+    ?recomendacion a fg:RecomendacionCondicionada ;
+                   fg:requiereFenotipo ?fenotipo .
+    BIND("Condicionada" AS ?tipo)
+  }
+  UNION
+  {
+    ?recomendacion a fg:RecEvitar ;
+                   fg:aplicaAFenotipo ?fenotipo .
+    BIND("Evitar" AS ?tipo)
+  }
+  UNION
+  {
+    ?recomendacion fg:aplicaAFenotipo ?fenotipo .
+    FILTER NOT EXISTS { ?recomendacion a fg:RecEvitar . }
+    BIND("Otra" AS ?tipo)
+  }
+  OPTIONAL { ?fenotipo fg:prioridadEHR ?prioridad . }
+  OPTIONAL {
+    ?gen a fg:Gen ;
+         fg:tieneAlelo ?alelo .
+    ?alelo fg:determinaFenotipo ?fenotipo .
+  }
+}
+ORDER BY ?farmaco ?recomendacion ?fenotipo
 
 # ======================================================================
 # Pareja farmacos (Aixa y Javi) - Consulta 6
