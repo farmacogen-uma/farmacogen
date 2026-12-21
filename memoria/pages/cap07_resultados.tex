@@ -1,7 +1,142 @@
 % Capítulo de la memoria. Se carga desde 05-cuerpo.tex con \include para poder
 % compilar por capítulos con \includeonly (límite de 10 s de Overleaf gratis).
+% Capítulo 7 (Resultados): parte de Benji en la Tarea 57 (Issue #60).
+% Fuentes: docs/T1_integridad_resultados.md, capítulos 5 y 6, ontologia/consultas.txt y tests/.
 
 \chapter{Resultados}
 \label{chap:resultados}
 
-% Pendiente (Tarea 57, Issue #60 - Benji): añadir el capítulo de resultados (cifras, capturas y consultas).
+En este capítulo reunimos los resultados obtenidos en las tres fases del proyecto. Los capítulos anteriores explican cómo se ha construido cada parte; aquí nos centramos en lo que se ha conseguido con los datos reales cargados en MongoDB Atlas: la calidad de la base de datos (T1), lo que muestran las vistas HTML (T2), lo que aportan la ontología y las consultas SPARQL (T3) y las pruebas que comprueban el conjunto. Al final revisamos si se cumplen los objetivos planteados en la introducción.
+
+\section{Integridad y calidad de la base de datos (T1)}
+\label{sec:res-integridad}
+
+La calidad de la base de datos se ha comprobado con dos scripts de solo lectura. El primero, \path{src/t1/validar_contrato.py}, revisa los tres esquemas de \path{schemas/} y termina con \texttt{RESULTADO FINAL: OK} en las tres colecciones: cada una tiene cuatro niveles de anidamiento, su validador \texttt{\$jsonSchema} está activo en Atlas en modo estricto (\texttt{validationLevel: strict} y \texttt{validationAction: error}) y los ocho índices previstos están creados. El segundo, \path{src/t1/comprobar_integridad.py}, recorre todos los documentos cargados y da como resultado 23 comprobaciones OK, 9 INFO, 1 AVISO y 0 ERROR. El informe completo está en \path{docs/T1_integridad_resultados.md}.
+
+La Tabla~\ref{tab:res-volumen} resume el volumen de cada colección por niveles y el tamaño de su documento más grande, que en MongoDB no puede pasar de 16~MB.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|p{2.3cm}|r|p{7.6cm}|p{2.6cm}|}
+\hline
+\textbf{Colección} & \textbf{Docs.} & \textbf{Elementos anidados} & \textbf{Documento más grande} \\ \hline
+\texttt{farmacogenes} & 21 & 1.377 alelos, 1.963 variantes sobre GRCh38, 2.949 frecuencias y 112.880 diplotipos. & HGNC:10483 (RYR1), 8,05~MB \\ \hline
+\texttt{farmacos} & 72 & 90 interacciones PGx, 208 recomendaciones directas, 851 condicionadas (con 1.447 condiciones) y 1.517 presentaciones de CIMA. & RxNorm:704, 192,2~KB \\ \hline
+\texttt{pacientes} & 2.000 & 3.462 diagnósticos (6.924 códigos SNOMED CT y CIE-10), 4.777 genotipos y 3.462 prescripciones. & pac-1578, 4,0~KB \\ \hline
+\end{tabular}
+\caption{Volumen de las tres colecciones en MongoDB Atlas y tamaño del documento más grande de cada una.}
+\label{tab:res-volumen}
+\end{table}
+
+El documento más grande es el de RYR1, con 8,05~MB por sus 60.378 diplotipos, que queda por debajo de la mitad del límite de MongoDB. Los pacientes se generaron con la semilla 2026, por lo que la cohorte se puede volver a crear igual. Los 18 códigos SNOMED CT y los 18 códigos CIE-10 del catálogo de diagnósticos se comprobaron en \texttt{tx.fhir.org} y los 36 resultaron válidos (sección~\ref{sec:diseno-pacientes}).
+
+Lo más importante para la integración son los enlaces entre colecciones. La auditoría no encontró ningún enlace roto:
+
+\begin{itemize}
+    \item Las 90 interacciones de \texttt{farmacos} apuntan a genes que existen en \texttt{farmacogenes}, y el símbolo del gen coincide en los 90 casos.
+    \item Los 4.777 genotipos de \texttt{pacientes} enlazan con su gen y tienen un diplotipo, un fenotipo y una prioridad EHR que coinciden con la tabla de CPIC.
+    \item Las 3.462 recetas enlazan con un fármaco existente y con un diagnóstico SNOMED CT del propio paciente.
+\end{itemize}
+
+El único AVISO está justificado: 36 de las 208 recomendaciones directas traen el texto \texttt{"n/a"} en su implicación clínica. Es el texto original de CPIC en reglas del tipo \emph{No Recommendation}, por lo que lo hemos conservado tal cual en lugar de inventar un valor. Los avisos de tipo INFO corresponden a listas vacías que el contrato de datos permite, como los genes CYP4F2 y VKORC1, que no tienen tabla de diplotipos en CPIC.
+
+\section{Resultados clínicos de las vistas HTML (T2)}
+\label{sec:res-vistas}
+
+Las tres vistas HTML y sus capturas se describen en el Capítulo~\ref{chap:consultas-xslt}. Aquí resumimos sus cifras y lo que aportan a un servicio de farmacia. Las tres se generan desde MongoDB Atlas en pocos segundos, como recoge la Tabla~\ref{tab:res-vistas}.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|p{3.2cm}|p{8.0cm}|r|}
+\hline
+\textbf{Vista} & \textbf{Resultado principal} & \textbf{Tiempo} \\ \hline
+q1. Panel del farmacéutico & 2.885 prescripciones activas revisadas: 673 con alerta, 1.286 sin evaluar por completo y 926 con recomendación pero sin alerta. & 8,71~s \\ \hline
+q2. Ficha de \texttt{pac-0470} & 3 diagnósticos, 2 genotipos de prioridad alta (CYP2C19 \texttt{*1/*2} y SLCO1B1 \texttt{*1/*15}), 3 recetas activas y 5 alertas CPIC. & 1,53~s \\ \hline
+q3. Estadística del servicio & 655 de 2.000 pacientes (32,8~\%) y 760 de 3.462 prescripciones (22,0~\%) con alguna alerta. & 2,29~s \\ \hline
+\end{tabular}
+\caption{Resultados y tiempo de generación de las tres vistas HTML sobre MongoDB Atlas.}
+\label{tab:res-vistas}
+\end{table}
+
+En el panel q1, el farmacéutico no tiene que revisar las 2.885 recetas activas una a una: el sistema separa las 673 que necesitan atención. Además, marca aparte las 1.286 que dependen de reglas de CPIC con puntuación de actividad o con dos genes, para no dar una alerta que podría ser falsa (sección~\ref{sec:q1-t2}).
+
+La ficha q2 muestra el valor de unir las tres colecciones. La paciente \texttt{pac-0470} es una mujer con infarto agudo de miocardio, enfermedad por reflujo gastroesofágico e hipercolesterolemia. Toma clopidogrel, pantoprazol y simvastatina, y es metabolizadora intermedia de CYP2C19 y tiene función disminuida de SLCO1B1. En una sola página aparecen sus cinco alertas con la recomendación de CPIC correspondiente, algo que con los datos por separado obligaría a consultar varias fuentes (sección~\ref{sec:q2-t2}).
+
+La vista q3 da una visión del servicio completo. Los cinco fármacos con más alertas son omeprazol (208 de 367 recetas, 56,7~\%), pantoprazol (147 de 254, 57,9~\%), lansoprazol (83 de 141, 58,9~\%), escitalopram (81 de 139, 58,3~\%) y clopidogrel (75 de 146, 51,4~\%). Los cinco dependen de CYP2C19, lo que indica que un servicio que quisiera empezar con pocos genes sacaría el mayor beneficio genotipando este (sección~\ref{sec:q3-t2}).
+
+\section{Ontología OWL, razonador y consultas SPARQL (T3)}
+\label{sec:res-ontologia}
+
+La ontología \path{ontologia/ontologia.owl} tiene 406 tripletas, con 12 clases, 11 propiedades de objeto, 8 propiedades de datos y 68 individuos. Tras ejecutar el razonador HermiT en Protégé se guardó \path{ontologia/ontologia_reasoned.owl}, con 440 tripletas. El razonador clasifica por sí solo 7 de las 10 prescripciones como \texttt{PrescripcionDeRiesgo} y deja fuera los tres casos de control: \texttt{pac\_control}, \texttt{pac\_0004} y \texttt{pac\_caso\_amitriptilina} (sección~\ref{sec:onto-razonamiento}). Es decir, la regla clínica se escribe una vez en la ontología y no hace falta programarla en cada consulta.
+
+Con los scripts de RDFlib hemos llevado también los datos completos de Atlas a RDF (sección~\ref{sec:onto-rdflib}). La Tabla~\ref{tab:res-grafos} muestra el tamaño de cada grafo y el tiempo que tarda en generarse.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|p{4.6cm}|r|r|}
+\hline
+\textbf{Grafo} & \textbf{Tripletas} & \textbf{Tiempo} \\ \hline
+\texttt{pacientes.ttl} & 38.890 & 3,84~s \\ \hline
+\texttt{farmacos.ttl} & 10.882 & 12,04~s \\ \hline
+\texttt{ontologia\_reasoned.owl} & 440 & - \\ \hline
+Suma por separado & 50.212 & \\ \hline
+\textbf{Grafo unido sin duplicados} & \textbf{49.630} & \\ \hline
+\end{tabular}
+\caption{Grafos RDF generados desde MongoDB Atlas y resultado al unirlos en RDFlib.}
+\label{tab:res-grafos}
+\end{table}
+
+Al unir los tres ficheros quedan 582 tripletas menos que en la suma, porque algunos genes, fármacos y fenotipos aparecen en más de un fichero y RDF no guarda tripletas repetidas. Sobre este grafo unido se han ejecutado las seis consultas de \path{ontologia/consultas.txt}, dos por pareja. La Tabla~\ref{tab:res-sparql} compara las filas que devuelven sobre la ontología razonada y sobre los datos completos de Atlas.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|c|p{7.8cm}|r|r|}
+\hline
+\textbf{N.º} & \textbf{Consulta} & \textbf{Filas (OWL)} & \textbf{Filas (Atlas)} \\ \hline
+C1 & Alelos sin función y fenotipos de riesgo que determinan. & 8 & 450 \\ \hline
+C2 & Fenotipos y pacientes por gen y prioridad EHR. & 6 & 42 \\ \hline
+C3 & Prescripciones activas con alerta de evitar y su diagnóstico. & 7 & 71 \\ \hline
+C4 & Pacientes, recetas activas y alertas por diagnóstico SNOMED CT. & 6 & 18 \\ \hline
+C5 & Mapa de recomendaciones por fármaco (152 directas y 4 condicionadas en Atlas). & 15 & 156 \\ \hline
+C6 & Recetas de riesgo inferidas por HermiT, con paciente y diagnóstico. & 4 & 4 \\ \hline
+\end{tabular}
+\caption{Filas devueltas por las seis consultas SPARQL sobre \texttt{ontologia\_reasoned.owl} y sobre el grafo unido de Atlas (49.630 tripletas).}
+\label{tab:res-sparql}
+\end{table}
+
+Las seis consultas terminan en 8,88~s en total sobre las 49.630 tripletas, y las cuatro consultas de demostración (71, 1.484, 5 y 7 filas) en 1,98~s. La consulta C6 sirve como prueba del razonador: sobre \path{ontologia/ontologia.owl} sin razonar devuelve 0 filas y sobre la versión razonada devuelve 4, porque lee la clase \texttt{PrescripcionDeRiesgo} que solo existe después de pasar HermiT. Las consultas y su explicación detallada están en la sección~\ref{sec:onto-sparql}.
+
+\section{Pruebas automáticas y verificación global}
+\label{sec:res-pruebas}
+
+El repositorio tiene 57 pruebas automáticas con \texttt{unittest} en la carpeta \path{tests/}. Las 29 que no necesitan conexión pasan correctamente: 19 de la carga de fármacos, 6 del script genérico de T2 (\path{tests/test_ejecutar_consulta.py}) y 4 del formato de la consulta q1. Las otras 28 (\texttt{QueryTests}) se saltan si no hay un MongoDB local, porque comprueban la consulta q1 sobre una base de datos temporal que crean y borran en cada ejecución, sin tocar nunca Atlas. Todo el código Python sigue el formato de \texttt{black} e \texttt{isort} configurado en \path{pyproject.toml}.
+
+Antes de cerrar la memoria, el 21 de diciembre de 2026 repetimos la cadena completa T1, T2 y T3 de principio a fin (validación del contrato, auditoría de integridad, generación de las tres vistas, exportación a RDF y consultas SPARQL) sin ningún error. Por último, la Tabla~\ref{tab:res-objetivos} relaciona cada objetivo específico de la introducción con el resultado que lo cubre.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|c|p{5.0cm}|p{7.6cm}|}
+\hline
+\textbf{N.º} & \textbf{Objetivo} & \textbf{Resultado que lo cubre} \\ \hline
+1 & Base de datos documental con tres colecciones y reglas de validación. & Tres colecciones con cuatro niveles, \texttt{\$jsonSchema} estricto en Atlas y ocho índices (sección~\ref{sec:res-integridad}). \\ \hline
+2 & Integrar CPIC y CIMA con pacientes sintéticos manteniendo las referencias. & 0 enlaces rotos en 90 interacciones, 4.777 genotipos y 3.462 recetas. \\ \hline
+3 & Aplicar estándares e identificadores sanitarios y genómicos. & HL7 FHIR R4, SNOMED CT y CIE-10 (36 de 36 códigos válidos), HGNC, RxNorm, ATC y GRCh38. \\ \hline
+4 & Consultas que combinen las colecciones y vistas HTML con XSLT. & Panel de alertas, ficha del paciente y estadística del servicio (sección~\ref{sec:res-vistas}). \\ \hline
+5 & Ontología y consultas SPARQL. & Ontología con 12 clases y 68 individuos, 7 recetas inferidas por HermiT y 6 consultas sobre 49.630 tripletas (sección~\ref{sec:res-ontologia}). \\ \hline
+6 & Comprobar la coherencia de los datos y documentar el proceso. & Auditoría con 0 errores, 57 pruebas automáticas, verificación completa y documentación en \path{docs/}. \\ \hline
+\end{tabular}
+\caption{Cumplimiento de los objetivos específicos del proyecto.}
+\label{tab:res-objetivos}
+\end{table}
+
+Los seis objetivos quedan cubiertos. Las limitaciones que siguen abiertas, sobre todo las recomendaciones condicionadas de CPIC que todavía no se evalúan de forma automática, se recogen en el Capítulo~\ref{chap:conclusiones}.
