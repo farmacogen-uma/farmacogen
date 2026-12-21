@@ -20,7 +20,7 @@ La base de datos `farmacogen` se aloja en MongoDB (clúster compartido en Atlas)
 
 Los enlaces entre colecciones (`pacientes.genotipos.gen_ref` y `farmacos.interacciones_pgx.gen_ref` hacia `farmacogenes._id`, y `pacientes.prescripciones.farmaco_ref` hacia `farmacos._id`) cuentan con índices en MongoDB y se consultan mediante `$lookup`.
 
-![Modelo de datos entre las tres colecciones](docs/diagrama_modelo_datos.svg)
+![Modelo de datos entre las tres colecciones](docs/img/fig_modelo_datos.png)
 
 ## 3. Estructura del repositorio
 
@@ -162,6 +162,8 @@ La conversión a XML genera siempre un nodo raíz `<respuesta>`. Los elementos d
 
 El bloque semántico traslada el núcleo de decisión farmacogenética a OWL 2 y SPARQL dentro de `ontologia/` y `src/t3/`, con el espacio de nombres `http://farmacogen.uma.es/ontologia#` (prefijo `fg:`). El diseño completo se detalla en [docs/T3_modelo_ontologia.md](docs/T3_modelo_ontologia.md).
 
+![Ontología OWL de FarmacoGen](docs/img/fig_ontologia_owl.png)
+
 ### Ontología y razonamiento
 
 - `ontologia/ontologia.owl`: ontología en formato RDF/XML (406 tripletas). Define 12 clases (8 base: `Gen`, `Alelo`, `Fenotipo`, `Farmaco`, `Recomendacion`, `Paciente`, `Diagnostico`, `Prescripcion`; y 4 subclases: `FenotipoRiesgo`, `RecEvitar`, `RecomendacionCondicionada` y la clase definida `PrescripcionDeRiesgo`), 11 propiedades de objeto (con la pareja inversa `tienePrescripcion` y `paraPaciente`), 8 propiedades de datos y 68 individuos reales y casos de prueba (`CYP2C19`, `SLCO1B1`, `DPYD` y el caso multigénico de amitriptilina con `CYP2C19` y `CYP2D6`). `RecEvitar` y `RecomendacionCondicionada` son disjuntas.
@@ -201,7 +203,7 @@ El script `ejecutar_sparql.py` admite `--numero N` para ejecutar una sola consul
 
 ## 7. Memoria del proyecto en LaTeX
 
-La carpeta `memoria/` parte de la plantilla oficial de TFG de la ETSII (Universidad de Málaga) y organiza el documento en `memoria/main.tex`, los metadatos en `memoria/datos.tex`, la bibliografía `biblatex` en `memoria/references.bib` y los distintos apartados en `memoria/pages/`.
+La carpeta `memoria/` parte de la plantilla oficial de TFG de la ETSII (Universidad de Málaga) y organiza el documento en `memoria/main.tex`, los metadatos en `memoria/datos.tex`, los capítulos en `memoria/pages/` y la bibliografía `biblatex` en cuatro archivos por capítulo (`memoria/pages/*.bib`).
 
 ### Compilación en local
 
@@ -215,11 +217,11 @@ pdflatex main.tex
 pdflatex main.tex
 ```
 
-La primera pasada genera los archivos auxiliares, `biber` resuelve las citas de `references.bib` y las dos pasadas siguientes actualizan el índice y las referencias cruzadas para obtener `memoria/main.pdf`. Los archivos temporales de LaTeX están excluidos en `.gitignore`.
+La primera pasada genera los archivos auxiliares, `biber` resuelve las citas de `memoria/pages/*.bib` y las dos pasadas siguientes actualizan el índice y las referencias cruzadas para obtener `memoria/main.pdf`. Los archivos temporales de LaTeX están excluidos en `.gitignore`.
 
 ### Compilación en Overleaf
 
-Para trabajar en Overleaf basta subir el contenido de la carpeta `memoria/` en un proyecto nuevo y compilar con el motor **pdfLaTeX** (que ejecuta `biber` automáticamente al detectar `biblatex`).
+Para trabajar en Overleaf basta subir el contenido de la carpeta `memoria/` en un proyecto nuevo y compilar con el motor **pdfLaTeX** (que ejecuta `biber` automáticamente al detectar `biblatex`). En el plan gratuito (límite de 10 s por compilación), se puede descomentar la línea `\includeonly{...}` de `memoria/main.tex` para compilar un capítulo cada vez manteniendo la numeración del documento completo.
 
 ## 8. Comprobaciones, pruebas y formato
 
@@ -243,8 +245,8 @@ Cada integrante trabajó en su colección dentro de una pareja y asumió además
 
 | Autor/a | Colección (T1) | Aportación principal (T1, T2, T3 y memoria) |
 | :--- | :--- | :--- |
-| Antonio Sánchez Doña (`antoniodoa9`) | `pacientes` (con Ana) | Coordinación del grupo, contrato `$jsonSchema`, validación SNOMED CT y CIE-10, carga de `pacientes`, vista `q2`, mantenimiento y pruebas de `ejecutar_consulta.py`, entregas T1 y T2, Consultas 3 y 4 y optimización SPARQL de T3, figuras vectoriales, capítulos de metodología, pacientes y conclusiones de la memoria y `README.md`. |
-| Ana María Pahontu (`annapahontu`) | `pacientes` (con Antonio) | Generador sintético de los 2.000 pacientes con frecuencias CPIC, enriquecimiento HGNC y carga de `farmacogenes`, vista `q2`, ontología OWL y versión razonada con HermiT (`ontologia.owl` y `ontologia_reasoned.owl`), estado del arte de farmacogenómica y actualización del capítulo 6. |
+| Antonio Sánchez Doña (`antoniodoa9`) | `pacientes` (con Ana) | Coordinación del grupo, contrato `$jsonSchema`, validación SNOMED CT y CIE-10, carga de `pacientes`, vista `q2`, mantenimiento y pruebas de `ejecutar_consulta.py`, entregas T1, T2 y T3, Consultas 3 y 4 y optimización SPARQL de T3, figuras vectoriales, capítulos de metodología, pacientes, cierre del capítulo 6 y conclusiones de la memoria y `README.md`. |
+| Ana María Pahontu (`annapahontu`) | `pacientes` (con Antonio) | Generador sintético de los 2.000 pacientes con frecuencias CPIC, enriquecimiento HGNC y carga de `farmacogenes`, vista `q2`, ontología OWL y versión razonada con HermiT (`ontologia.owl` y `ontologia_reasoned.owl`), entrega T3, estado del arte de farmacogenómica y actualización del capítulo 6. |
 | Benjamín Cortés Fernández (`Benjitox`) | `farmacogenes` (con Nicolás) | Script y auditoría de integridad en Atlas, consulta y vista estadística `q3`, diapositivas de la exposición intermedia, Consultas 1 y 2 de T3 y sección de diseño de `farmacogenes` en la memoria. |
 | Nicolás Sánchez Alonso (`NicoSA03`) | `farmacogenes` (con Benjamín) | Descarga de `farmacogenes` desde CPIC, vista `q3`, scripts del reto RDFlib (`pacientes_a_turtle.py`, `farmacos_a_turtle.py` y `ejecutar_sparql.py`), Consultas 1 y 2 de T3, estado del arte de estándares clínicos y borrador del capítulo de ontología y SPARQL. |
 | Aixa Hamed Segura (`aixa-04`) | `farmacos` (con Javier) | Descarga, transformación, carga y documentación de `farmacos` desde CPIC y CIMA, vista del panel de alertas `q1`, Consultas 5 y 6 de T3, plantilla y organización de la memoria en LaTeX, introducción y diseño de `farmacos`. |
