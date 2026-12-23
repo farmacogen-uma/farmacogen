@@ -1,6 +1,6 @@
 {
   "descripcion": "Catálogo de perfiles clínicos para generar pacientes sintéticos coherentes. Cada perfil parte de uno de los 18 diagnósticos de docs/catalogo_diagnosticos.json (enlazado por su código SNOMED CT) y define edad típica, sexo, servicio que prescribe, comorbilidades frecuentes y pauta posológica estándar de cada fármaco.",
-  "metodo": "Generado con IA generativa (Claude, de Anthropic) el 2026-12-03 a partir de docs/catalogo_diagnosticos.json. Los pesos y las edades son orientativos y no proceden de estudios epidemiológicos. Las dosis son pautas habituales de adulto según ficha técnica, simplificadas a una sola pauta por fármaco. Los códigos SNOMED CT y CIE-10 los toma el generador de docs/catalogo_diagnosticos.json y los vuelve a validar contra tx.fhir.org.",
+  "metodo": "Generado con modelos de lenguaje el 2026-12-03 a partir de docs/catalogo_diagnosticos.json. Los pesos y las edades son orientativos y no proceden de estudios epidemiológicos. Las dosis son pautas habituales de adulto según ficha técnica, simplificadas a una sola pauta por fármaco. Los códigos SNOMED CT y CIE-10 los toma el generador de docs/catalogo_diagnosticos.json y los vuelve a validar contra tx.fhir.org.",
   "fecha_generacion": "2026-12-03",
   "poblaciones": [
     { "poblacion": "European", "peso": 0.86 },

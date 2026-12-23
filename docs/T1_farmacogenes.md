@@ -79,7 +79,7 @@ Igual que en el resto de colecciones, los conjuntos de tamaño variable se model
 | `_id_` | `_id` | Primario único | Resolver los `$lookup` desde `pacientes` y `farmacos` por código HGNC. |
 | `simbolo_unico` | `simbolo` | Único ascendente | Búsquedas por símbolo (ejemplo: `CYP2C19`) e impedir genes duplicados. |
 
-Consecuencia para T2: los documentos son grandes (RYR1 ocupa unos 7,9 MB por sus 60.378 diplotipos), así que en los `$lookup` hacia `farmacogenes` hay que proyectar solo los campos necesarios (por ejemplo `simbolo` y el diplotipo buscado con `$filter`) en lugar de traer el documento entero.
+Consecuencia para T2: los documentos son grandes (RYR1 ocupa 8,05 MB por sus 60.378 diplotipos), así que en los `$lookup` hacia `farmacogenes` hay que proyectar solo los campos necesarios (por ejemplo `simbolo` y el diplotipo buscado con `$filter`) en lugar de traer el documento entero.
 
 ## 5. Proceso de obtención, transformación y validación
 

@@ -21,12 +21,6 @@
 
 \clearpage
 
-\ifdef{\addacknowledgments}{
-    \thispagestyle{onlyfooter}
-    \input{pages/03-agradecimientos.tex}
-    \clearpage
-}{}
-
 \thispagestyle{onlyfooter}
 \input{pages/04-resumen.tex}
 
@@ -62,22 +56,5 @@
 \addcontentsline{toc}{chapter}{Bibliografía}
 \label{chapter:references}
 \printbibliography
-
-\ifdef{\addappendix}{
-    \clearpage
-    \thispagestyle{empty}
-
-    \vspace*{\fill}
-    \begin{center}
-        {\huge Apéndices}
-    \end{center}
-    \vspace*{\fill}
-
-    \appendix
-
-    \begin{appendices}
-        \input{pages/06-anexos.tex}
-    \end{appendices}
-}{}
 
 \end{document}

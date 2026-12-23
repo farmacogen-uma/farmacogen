@@ -184,8 +184,4 @@ con Atlas usando el comando normal de T2.
 
 ## Entrega
 
-El HTML de Atlas se ha generado y sus conteos están registrados arriba. El código
-corresponde a la tarea 32 / issue #35; la captura
-del HTML final también sirve para la tarea 39 y la presentación. Mantener el
-archivo XML como resultado local de diagnóstico y revisar con el grupo qué
-HTML/capturas se incluyen en la entrega. No añadir `.env` ni `data/raw/` al commit.
+El panel HTML sobre Atlas (`dist/q1.html`, 2.885 prescripciones activas) y sus capturas quedaron integrados en la entrega de T2 y en el Capítulo 5 de la memoria. El archivo XML intermedio y las salidas generadas en `dist/` quedan fuera del repositorio mediante `.gitignore`, igual que `.env` y `data/raw/`.
