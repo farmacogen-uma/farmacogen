@@ -1,13 +1,14 @@
 % Capítulo 6 (Ontología y consultas SPARQL, T3)
 % Parte de Nico en la Tarea 54, revisada por Ana. Actualizado por Ana con la Tarea 50
 % (recomendaciones condicionadas, caso DPYD y ontologia_reasoned.owl) y las consultas
-% de la pareja pacientes (Tarea 52). Actualizado por Nico con las consultas de la pareja
-% farmacos, la Demo 4 y el nuevo orden de patrones de las consultas 3 y 4 y de las
-% Demos 1 y 3, la figura de la ontología y las capturas de Protégé. Se incluye en la memoria con
-% \input{pages/ontologia_sparql.tex}, después del capítulo de consultas y vistas (T2).
+% de pacientes (Tarea 52), y completado con las consultas de farmacos, la Demo 4,
+% la optimización para RDFlib del PR #114, la figura de clases y las capturas de Protégé.
+% Se incluye en la memoria con \include{pages/ontologia_sparql}, después del capítulo
+% de consultas y vistas (T2).
 % Bibliografía: pages/ontologia_sparql.bib
-% Fuentes: ontologia/ontologia.owl, docs/T3_modelo_ontologia.md,
-% ontologia/consultas_demo.sparql, ontologia/consultas.txt y los scripts de src/t3/.
+% Fuentes: ontologia/ontologia.owl, ontologia/ontologia_reasoned.owl,
+% docs/T3_modelo_ontologia.md, ontologia/consultas_demo.sparql,
+% ontologia/consultas.txt y los scripts de src/t3/.
 
 \chapter{Ontología y consultas SPARQL}
 \label{chap:ontologia}
@@ -78,27 +79,18 @@ grafo y consultar juntos.
 
 La ontología tiene ocho clases base, agrupadas en tres bloques que se corresponden
 con las tres colecciones de MongoDB, y cuatro subclases que sirven para el razonamiento
-(Tabla~\ref{tab:onto-clases}). Cada clase base procede de un nivel concreto de los
+(Figura~\ref{fig:onto-clases} y Tabla~\ref{tab:onto-clases}). Cada clase base procede de un nivel concreto de los
 documentos, de modo que cada individuo se puede rastrear hasta su origen en la base
-de datos. La Figura~\ref{fig:onto-owl} muestra las clases, las subclases y las
-propiedades de objeto que las unen.
+de datos.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.97\textwidth]{images/fig_ontologia_owl.pdf}
-\caption{Clases, subclases y propiedades de objeto de \texttt{ontologia.owl}, incluida
-la clase inferida \texttt{PrescripcionDeRiesgo}.}
-\label{fig:onto-owl}
+\caption{Clases, subclases, propiedades de objeto y disjunción de \texttt{ontologia.owl}, incluida la clase inferida \texttt{PrescripcionDeRiesgo}.}
+\label{fig:onto-clases}
 \end{figure}
 
-La ontología no recoge todos los datos de MongoDB. Las 1.963 variantes sobre GRCh38 y
-las 2.949 frecuencias por población de \texttt{farmacogenes}, y las 1.517
-presentaciones de CIMA de \texttt{farmacos}, se quedan en la base de datos porque no
-intervienen al decidir si una prescripción tiene alerta: pasarlas a OWL solo añadiría
-miles de literales que el razonador no usa y haría el fichero mucho más pesado en
-Protégé.
-
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -129,7 +121,11 @@ directamente con su fenotipo mediante \texttt{tieneFenotipo}. La razón es que t
 las recomendaciones de CPIC se expresan por fenotipo, no por diplotipo, y que el
 razonamiento sobre prescripciones de riesgo solo necesita saber qué fenotipo tiene
 el paciente para cada gen. El diplotipo concreto sigue disponible en la colección
-\texttt{pacientes} para quien lo necesite.
+\texttt{pacientes} para quien lo necesite. Por la misma razón se han dejado en MongoDB
+los datos que no intervienen al comprobar si una prescripción tiene alerta:
+las 1.963 variantes sobre GRCh38, las 2.949 frecuencias por población y las
+1.517 presentaciones de CIMA. Incorporarlos a OWL añadiría miles de literales
+que el razonador no usa y haría el fichero mucho más pesado en Protégé.
 
 \section{Propiedades}
 \label{sec:onto-propiedades}
@@ -138,7 +134,7 @@ Las relaciones entre individuos se expresan con once propiedades de objeto
 (Tabla~\ref{tab:onto-propiedades-objeto}). Todas declaran su dominio y su rango, lo
 que permite a Protégé y a HermiT detectar enlaces entre clases equivocadas.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -166,7 +162,7 @@ Los valores simples se guardan con ocho propiedades de datos, todas con rango
 identificación son los mismos que las claves primarias de MongoDB, lo que hace de
 puente entre la ontología y la base de datos.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -222,9 +218,9 @@ conocimiento que no está escrito en los datos y que aporta el razonador.
 
 Con los individuos de la ontología (sección~\ref{sec:onto-individuos}), HermiT
 encuentra la ontología consistente y clasifica como \texttt{PrescripcionDeRiesgo} siete
-de las diez prescripciones (Tabla~\ref{tab:onto-inferencias}).
+de las diez prescripciones (Tabla~\ref{tab:onto-inferencias} y Figura~\ref{fig:onto-protege-clases}).
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -257,29 +253,6 @@ disjunta de \texttt{RecEvitar}, así que el razonador no la marca aunque el paci
 tenga un fenotipo de riesgo (metabolizador lento de CYP2D6). Ese caso se comprueba con
 SPARQL, como se explica en la sección~\ref{sec:onto-condicionadas}.
 
-La Figura~\ref{fig:onto-protege-clases} muestra el resultado en Protégé 5.6 con HermiT
-activo: el árbol de clases, la definición de \texttt{PrescripcionDeRiesgo} y sus siete
-instancias inferidas. En la Figura~\ref{fig:onto-protege-individuo} se ve una de esas
-prescripciones, que recibe del razonador el tipo \texttt{PrescripcionDeRiesgo} y la
-propiedad \texttt{paraPaciente} (en amarillo, porque son inferencias).
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\textwidth]{images/cap_protege_clases_hermit.png}
-\caption{Árbol de clases, definición de \texttt{PrescripcionDeRiesgo} y las siete
-instancias inferidas por HermiT en Protégé 5.6.}
-\label{fig:onto-protege-clases}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\textwidth]{images/cap_protege_individuo_inferido.png}
-\caption{Individuo \texttt{presc\_pac0470\_clopidogrel} después de ejecutar HermiT:
-aparecen el tipo \texttt{PrescripcionDeRiesgo} y la propiedad inversa
-\texttt{paraPaciente pac\_0470}.}
-\label{fig:onto-protege-individuo}
-\end{figure}
-
 \textbf{Limitación del modelo.} La definición pide que el fármaco tenga alguna
 recomendación de evitar y que el paciente tenga algún fenotipo de riesgo, pero no
 obliga a que esa recomendación se aplique precisamente a ese fenotipo. Un paciente
@@ -299,9 +272,24 @@ El resultado del razonamiento se guarda en \texttt{ontologia/ontologia\_reasoned
 exportado desde Protégé 5.6 después de ejecutar HermiT. Contiene la ontología original
 más los axiomas inferidos (440 tripletas frente a las 406 de \texttt{ontologia.owl}),
 entre ellos la pertenencia de las siete prescripciones a \texttt{PrescripcionDeRiesgo}
-y los enlaces \texttt{paraPaciente} deducidos de la propiedad inversa. Así las
+y los enlaces \texttt{paraPaciente} deducidos de la propiedad inversa
+(Figura~\ref{fig:onto-protege-individuo}). Así las
 consultas SPARQL se pueden ejecutar sobre las inferencias sin volver a lanzar el
 razonador.
+
+\begin{figure}[H]
+\centering
+\fbox{\includegraphics[width=0.95\textwidth]{images/cap_protege_clases_hermit.png}}
+\caption{Árbol de clases, definición de \texttt{PrescripcionDeRiesgo} y las siete instancias inferidas por HermiT en Protégé 5.6 sobre \texttt{ontologia.owl}.}
+\label{fig:onto-protege-clases}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\fbox{\includegraphics[width=0.95\textwidth]{images/cap_protege_individuo_inferido.png}}
+\caption{Individuo \texttt{presc\_pac0470\_clopidogrel} en Protégé 5.6 tras ejecutar HermiT: en amarillo aparecen el tipo inferido \texttt{PrescripcionDeRiesgo} y la propiedad inversa \texttt{paraPaciente pac\_0470}.}
+\label{fig:onto-protege-individuo}
+\end{figure}
 
 \subsection{Recomendaciones condicionadas}
 \label{sec:onto-condicionadas}
@@ -351,7 +339,7 @@ falta porque la deficiencia completa de DPD es muy rara y la cohorte sintética,
 generada con las frecuencias reales de CPIC, no contiene ningún metabolizador lento de
 DPYD con una fluoropirimidina activa.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -391,7 +379,7 @@ pequeña. El reto RDF del proyecto consiste en generar el grafo completo directa
 desde la base de datos, con todos los pacientes, genes y fármacos, y poder ejecutar
 sobre él cualquier consulta SPARQL. Se ha resuelto con tres scripts de Python en
 \texttt{src/t3/}, escritos con las mismas normas que el resto del repositorio
-(\texttt{argparse}, credenciales de MongoDB en \texttt{.env}, Black e isort):
+(\texttt{argparse}, credenciales de MongoDB en \texttt{.env}, Black e \texttt{isort -{}-profile black}):
 
 \begin{itemize}
     \item \texttt{pacientes\_a\_turtle.py} convierte la colección \texttt{pacientes}.
@@ -414,7 +402,7 @@ consultas no encontrarían.
 La Tabla~\ref{tab:onto-correspondencia} resume cómo se transforma cada parte de los
 documentos. Los literales se escriben sin tipo, igual que en la ontología.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -450,23 +438,30 @@ revisarla a mano.
 \subsection{Resultados sobre los datos de MongoDB Atlas}
 
 La Tabla~\ref{tab:onto-grafos} recoge el resultado de ejecutar los dos conversores
-sobre las colecciones cargadas en MongoDB Atlas el 19 de diciembre de 2026.
+sobre las colecciones cargadas en MongoDB Atlas el 21 de diciembre de 2026.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{|p{4.6cm}|p{7.6cm}|r|}
 \hline
 \textbf{Grafo} & \textbf{Contenido} & \textbf{Tripletas} \\ \hline
-\texttt{pacientes.ttl} & 2.000 pacientes y 3.462 prescripciones, con sus diagnósticos y fenotipos. & 38.890 \\ \hline
+\texttt{ontologia\_reasoned.owl} & Esquema OWL, 68 individuos y axiomas inferidos por HermiT. & 440 \\ \hline
+\texttt{pacientes.ttl} & 2.000 pacientes y 3.462 prescripciones, con 18 diagnósticos y 45 fenotipos. & 38.890 \\ \hline
 \texttt{farmacos.ttl} & 21 genes, 1.377 alelos, 80 fenotipos (46 de riesgo), 72 fármacos y 48 recomendaciones (25 \texttt{RecEvitar}). & 10.882 \\ \hline
+\textbf{Grafo unido en RDFlib} & Unión sin duplicados de los tres ficheros (\texttt{+440}, \texttt{+38.724} y \texttt{+10.466}). & \textbf{49.630} \\ \hline
 \end{tabular}
-\caption{Grafos RDF generados desde MongoDB Atlas.}
+\caption{Grafos RDF generados desde MongoDB Atlas y resultado al unirlos en RDFlib.}
 \label{tab:onto-grafos}
 \end{table}
 
-Los grafos completos no se guardan en el repositorio, porque se pueden regenerar en
+Por separado los tres ficheros suman 50.212 tripletas, pero al unirlos en un solo grafo
+de RDFlib quedan 49.630 porque varios genes, fármacos y fenotipos se repiten entre
+ficheros y RDF no almacena tripletas duplicadas. Frente al prototipo inicial mostrado en
+la exposición del 16 de diciembre (121.834 tripletas al volcar todos los campos de
+\texttt{pacientes}), esta versión final alinea ambos exportadores con las clases y
+propiedades de \texttt{ontologia.owl}. Los grafos completos no se guardan en el repositorio, porque se pueden regenerar en
 cualquier momento con los scripts y la carpeta \texttt{data/rdf/} está en
 \texttt{.gitignore}. Sí se guarda una muestra, \texttt{ontologia/pacientes\_muestra.ttl},
 con los diez primeros pacientes (305 tripletas), para poder abrirla en Protégé junto
@@ -498,20 +493,26 @@ El script \texttt{ejecutar\_sparql.py} ejecuta todas las consultas de uno de est
 ficheros con RDFlib. Separa las consultas por sus líneas \texttt{PREFIX}, usa los
 comentarios de cada una como título, une en un solo grafo los ficheros que se le
 indiquen (por defecto, solo la ontología) y muestra cada resultado como una tabla.
-También puede ejecutar una sola consulta (\texttt{--numero}) y guardar los resultados
+También puede ejecutar una sola consulta (\texttt{-{}-numero}) y guardar los resultados
 en CSV. Así, la misma consulta se puede probar primero sobre los individuos de la
-ontología y después sobre el grafo completo de los 2.000 pacientes:
+ontología razonada y después sobre el grafo completo de los 2.000 pacientes:
 
-\begin{Verbatim}[fontsize=\small, frame=single]
-python src/t3/ejecutar_sparql.py
-    --grafo ontologia/ontologia.owl data/rdf/pacientes.ttl data/rdf/farmacos.ttl
-    --consultas ontologia/consultas_demo.sparql
+\begin{Verbatim}[fontsize=\footnotesize, frame=single]
+python src/t3/ejecutar_sparql.py \
+    --grafo ontologia/ontologia_reasoned.owl data/rdf/pacientes.ttl \
+            data/rdf/farmacos.ttl \
+    --consultas ontologia/consultas.txt --csv data/rdf/resultados_atlas
 \end{Verbatim}
 
-Al escribir las consultas hay que tener en cuenta un detalle de RDFlib: un literal
-con tipo \texttt{xsd:string} y uno sin tipo no se consideran iguales al comparar. Por
-eso los filtros sobre textos comparan con \texttt{STR()}, que funciona en los dos
-casos.
+Al escribir las consultas hay que tener en cuenta dos detalles de RDFlib: por un lado,
+un literal con tipo \texttt{xsd:string} y uno sin tipo no se consideran iguales al comparar,
+de modo que los filtros sobre textos pueden usar \texttt{STR()} cuando convenga; por otro,
+RDFlib evalúa los patrones en el orden en que están escritos y tarda mucho más cuando se
+encadenan varios \texttt{OPTIONAL} o se escribe el literal \texttt{\textquotedbl active\textquotedbl} inline al
+inicio del patrón. Reordenando las consultas para empezar por \texttt{RecEvitar}, usando
+\texttt{FILTER(?estado = \textquotedbl active\textquotedbl)} y agrupando ramas en un único \texttt{OPTIONAL} con
+\texttt{UNION}, las seis consultas sobre las 49.630 tripletas de Atlas terminan en menos
+de nueve segundos (y las cuatro demos, en menos de dos segundos).
 
 \subsection{Consultas de demostración}
 
@@ -542,25 +543,22 @@ ORDER BY ?paciente
 \end{Verbatim}
 
 Sobre la ontología devuelve siete filas, las mismas siete prescripciones que clasifica
-HermiT (Tabla~\ref{tab:onto-inferencias}). El paciente de control no aparece.
+HermiT (Tabla~\ref{tab:onto-inferencias}), y el paciente de control no aparece. El orden
+de los patrones es deliberado: en su primera versión empezaba por todos los pacientes con
+todos sus fenotipos y, sobre el grafo completo, RDFlib no terminaba tras más de cinco
+minutos, porque resuelve los patrones prácticamente en el orden en que están escritos.
+La versión actual empieza por las recomendaciones \texttt{RecEvitar}, que son pocas, y
+baja desde ellas hasta el fármaco, la prescripción y el paciente; así devuelve sobre el
+grafo unido de Atlas (49.630 tripletas) 71 filas (69 pacientes distintos) en menos de un
+segundo. El mismo criterio se ha aplicado a la Demo~3 y a las consultas 3 y 4
+(sección~\ref{sec:onto-grafo-completo}).
 
 \textbf{Demo 2.} Recorre la parte genética del modelo: para cada gen, los alelos que
 determinan un fenotipo de prioridad alta al que se aplica una recomendación de evitar,
 con el fármaco afectado. Sobre la ontología devuelve once filas, por ejemplo
 \texttt{CYP2C19}, \texttt{HGNC:2621}, \texttt{CYP2C19\_star2},
-\texttt{CYP2C19\_Poor\_Metabolizer} y \texttt{clopidogrel}, o la de DPYD con el
-alelo \texttt{*2A} y el fluorouracilo. Sobre el grafo completo
-devuelve 1.484 filas.
-
-El orden de los patrones de la Demo~1 es deliberado. En su primera versión empezaba
-por todos los pacientes con todos sus fenotipos y, sobre el grafo completo, RDFlib no
-terminaba tras más de cinco minutos, porque resuelve los patrones prácticamente en el
-orden en que están escritos. La versión actual empieza por las recomendaciones
-\texttt{RecEvitar}, que son pocas, y baja desde ellas hasta el fármaco, la
-prescripción y el paciente. Con ese orden devuelve las mismas siete filas sobre la
-ontología y, sobre el grafo completo, 71 filas (69 pacientes distintos) en menos de un
-segundo. El mismo criterio se ha aplicado a la Demo~3 y a las consultas 3 y 4
-(sección~\ref{sec:onto-grafo-completo}).
+\texttt{CYP2C19\_Poor\_Metabolizer} y \texttt{clopidogrel}, o la de \textit{DPYD} con el
+alelo \texttt{*2A} y el fluorouracilo. Sobre el grafo unido de Atlas devuelve 1.484 filas.
 
 \textbf{Demo 3.} Comprueba las recomendaciones condicionadas
 (sección~\ref{sec:onto-condicionadas}). Busca las prescripciones activas cuyo
@@ -596,19 +594,19 @@ fluorouracilo, ya que es metabolizador lento y las reglas condicionadas del
 fluorouracilo exigen el metabolizador intermedio. Su prescripción ya la detectan
 HermiT y la Demo~1 a través de \texttt{Rec\_Fluorouracil\_Evitar}.
 
-Sobre el grafo completo, que solo contiene las tres reglas condicionadas de la
+Sobre el grafo unido de Atlas, que solo contiene las tres reglas condicionadas de la
 ontología, la Demo~3 devuelve cinco filas. Además del caso construido, aparecen dos
 pacientes reales de la cohorte con amitriptilina (\texttt{pac\_0048} y
-\texttt{pac\_0564}) que cumplen la regla de CYP2D6 y CYP2C19, y el paciente
-\texttt{pac\_1557}, que recibe fluorouracilo y es metabolizador intermedio de DPYD.
-Este último aparece dos veces, una por cada regla del metabolizador intermedio,
-porque las dos exigen el mismo fenotipo y la ontología no guarda la puntuación de
-actividad que las distingue (1,5 o 1,0).
+\texttt{pac\_0564}) que cumplen la regla de \textit{CYP2D6} y \textit{CYP2C19}, y el paciente
+\texttt{pac\_1557}, que recibe fluorouracilo y es metabolizador intermedio de \textit{DPYD}.
+Este último aparece dos veces, una por cada regla del metabolizador intermedio, porque
+las dos exigen el mismo fenotipo y la ontología no guarda la puntuación de actividad que
+las distingue (1,5 o 1,0).
 
 \textbf{Demo 4.} Muestra lo que aporta el razonador. Consulta directamente la clase
-definida \texttt{PrescripcionDeRiesgo} y la propiedad \texttt{paraPaciente}, que
-HermiT ha deducido a partir de su inversa, sin repetir el cruce con
-\texttt{RecEvitar} y \texttt{FenotipoRiesgo} que hacen la Demo~1 y la Consulta~3.
+definida \texttt{PrescripcionDeRiesgo} y la propiedad \texttt{paraPaciente}, que HermiT
+ha deducido a partir de su inversa, sin repetir el cruce manual con \texttt{RecEvitar}
+ni con \texttt{FenotipoRiesgo} que hacen la Demo~1 y la Consulta~3.
 
 \begin{Verbatim}[fontsize=\small, frame=single]
 PREFIX fg: <http://farmacogen.uma.es/ontologia#>
@@ -625,9 +623,9 @@ WHERE {
 ORDER BY ?paciente ?farmaco
 \end{Verbatim}
 
-Sobre \texttt{ontologia\_reasoned.owl} devuelve siete filas, las siete
-prescripciones de la Tabla~\ref{tab:onto-inferencias} clasificadas como de riesgo.
-Sobre \texttt{ontologia.owl} devuelve cero filas, porque en ese fichero ninguna
+Sobre \texttt{ontologia\_reasoned.owl} devuelve siete filas, las siete prescripciones de
+la Tabla~\ref{tab:onto-inferencias} clasificadas como de riesgo. Sobre
+\texttt{ontologia.owl} sin razonar devuelve cero filas, porque en ese fichero ninguna
 prescripción está declarada como \texttt{PrescripcionDeRiesgo} ni tiene
 \texttt{paraPaciente}: esos hechos solo existen después de razonar.
 
@@ -664,7 +662,7 @@ un solo alelo sin función ya basta para un fenotipo de riesgo: el alelo
 \texttt{*1/*2}). Lo mismo ocurre con el alelo \texttt{*2A} de DPYD, que aparece en
 el metabolizador lento y en el intermedio.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -706,7 +704,7 @@ GROUP BY ?gen ?prioridad
 ORDER BY ?gen ?prioridad
 \end{Verbatim}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -766,7 +764,7 @@ WHERE {
 ORDER BY ?paciente ?farmaco
 \end{Verbatim}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -785,28 +783,26 @@ ORDER BY ?paciente ?farmaco
 \label{tab:onto-consulta3}
 \end{table}
 
-Devuelve siete filas (Tabla~\ref{tab:onto-consulta3}), que coinciden con las siete
+Devuelve siete filas (Tabla~\ref{tab:onto-consulta3} y Figura~\ref{fig:onto-protege-c3}), que coinciden con las siete
 prescripciones que HermiT clasifica como \texttt{PrescripcionDeRiesgo}. El paciente
 \texttt{pac\_0470} aparece dos veces porque tiene dos alertas distintas, una por
-CYP2C19 con el clopidogrel y otra por SLCO1B1 con la simvastatina. La
-Figura~\ref{fig:onto-protege-c3} muestra la misma consulta en la pestaña SPARQL de
-Protégé 5.6.
+\textit{CYP2C19} con el clopidogrel y otra por \textit{SLCO1B1} con la simvastatina.
+Sobre el grafo unido de Atlas devuelve 71 filas (69 pacientes distintos).
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{images/cap_protege_sparql_c3.png}
-\caption{Consulta 3 en Protégé 5.6 sobre \texttt{ontologia.owl} con HermiT activo
-(siete alertas activas con su diagnóstico SNOMED CT).}
+\fbox{\includegraphics[width=0.95\textwidth]{images/cap_protege_sparql_c3.png}}
+\caption{Ejecución de la Consulta 3 en Protégé 5.6 sobre \texttt{ontologia.owl} con HermiT activo (siete alertas activas con su diagnóstico SNOMED CT).}
 \label{fig:onto-protege-c3}
 \end{figure}
 
 \textbf{Consulta 4. Resumen clínico por diagnóstico.} Para cada diagnóstico SNOMED CT
 cuenta cuántos pacientes lo tienen, cuántas prescripciones activas justifica y cuántas
-de ellas generan una alerta según el fenotipo del paciente. Las tres cuentas se
-calculan en tres bloques independientes unidos con \texttt{UNION} dentro de un
+de ellas generan una alerta según el fenotipo del paciente. Las tres cuentas se calculan
+en tres bloques independientes unidos con \texttt{UNION} dentro de un único
 \texttt{OPTIONAL}, de modo que salen también los diagnósticos sin prescripciones o sin
-alertas, con un recuento de cero, y RDFlib no tiene que combinar cada paciente con
-cada una de sus prescripciones.
+alertas con recuento cero, y RDFlib evita encadenar \texttt{OPTIONAL} anidados y combinar
+cada paciente con cada una de sus prescripciones.
 
 \begin{Verbatim}[fontsize=\small, frame=single]
 PREFIX fg: <http://farmacogen.uma.es/ontologia#>
@@ -819,9 +815,7 @@ WHERE {
   ?diagnostico a fg:Diagnostico ;
                fg:codigoSNOMED ?snomed .
   OPTIONAL {
-    {
-      ?paciente fg:tieneDiagnostico ?diagnostico .
-    }
+    { ?paciente fg:tieneDiagnostico ?diagnostico . }
     UNION
     {
       ?prescActiva fg:justificadaPor ?diagnostico ;
@@ -846,7 +840,7 @@ GROUP BY ?diagnostico ?snomed
 ORDER BY ?diagnostico
 \end{Verbatim}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -866,23 +860,25 @@ Trastorno depresivo mayor & 370143000 & 2 & 2 & 1 \\ \hline
 
 La Tabla~\ref{tab:onto-consulta4} da una idea de dónde se concentran las alertas.
 Todas las prescripciones activas para la hipercolesterolemia tienen alerta, porque los
-tres pacientes con simvastatina tienen un fenotipo de riesgo de SLCO1B1. En el infarto
+tres pacientes con simvastatina tienen un fenotipo de riesgo de \textit{SLCO1B1}. En el infarto
 hay tres prescripciones de clopidogrel y solo dos generan alerta, porque la tercera es
 la del paciente de control. Las cifras sumadas de la última columna dan siete, las
-mismas prescripciones de la consulta~3.
+mismas prescripciones de la consulta~3. Sobre el grafo unido de Atlas devuelve las 18
+filas correspondientes a los 18 diagnósticos SNOMED CT de la base de datos.
 
 \subsection{Consultas de la colección \texttt{farmacos}}
 
 Las dos consultas de la pareja de \texttt{farmacos} (Aixa y Javi) parten de los
-fármacos. La primera resume el conocimiento de CPIC que guarda la ontología y la
-segunda se apoya en las inferencias del razonador.
+fármacos: la primera resume el mapa de recomendaciones CPIC que guarda la ontología y
+la segunda se apoya directamente en las inferencias del razonador HermiT.
 
-\textbf{Consulta 5. Mapa farmacogenético de cada fármaco.} Para cada fármaco lista
-sus recomendaciones, de qué tipo son, a qué fenotipos se aplican, el gen de cada
-fenotipo y su prioridad EHR. Reúne en una sola tabla las recomendaciones directas
-(\texttt{aplicaAFenotipo}) y las condicionadas (\texttt{requiereFenotipo}) con tres
-bloques \texttt{UNION}, y usa \texttt{BIND} para etiquetar cada fila como Evitar,
-Condicionada u Otra.
+\textbf{Consulta 5. Mapa farmacogenético de recomendaciones por fármaco.} Reúne en una
+sola tabla las recomendaciones directas (\texttt{aplicaAFenotipo}, distinguiendo entre
+\texttt{RecEvitar} y el resto) y las condicionadas (\texttt{requiereFenotipo}) de cada
+fármaco con tres bloques \texttt{UNION}, y usa \texttt{BIND} para etiquetar cada fila
+como \texttt{Evitar}, \texttt{Condicionada} u \texttt{Otra}, junto con el fenotipo, su
+prioridad EHR y el gen al que pertenece. Cuando un gen no tiene alelos cargados en la
+ontología (\textit{CYP2D6}), la columna del gen queda vacía gracias al \texttt{OPTIONAL}.
 
 \begin{Verbatim}[fontsize=\small, frame=single]
 PREFIX fg: <http://farmacogen.uma.es/ontologia#>
@@ -920,10 +916,22 @@ WHERE {
 ORDER BY ?farmaco ?recomendacion ?fenotipo
 \end{Verbatim}
 
-\begin{table}[htbp]
+Sobre la ontología devuelve 15 filas que abarcan los siete fármacos modelados
+(Tabla~\ref{tab:onto-consulta5}): nueve corresponden a recomendaciones \texttt{Evitar},
+cuatro a \texttt{Condicionada} (dos fenotipos para la regla de amitriptilina y dos
+reglas de reducción de dosis para fluorouracilo) y dos a \texttt{Otra} (dosis estándar
+de citalopram y aumento de dosis de pantoprazol). En la fila del metabolizador lento de
+\textit{CYP2D6} la columna del gen queda vacía porque el gen se obtiene a través de los
+alelos que determinan el fenotipo y la ontología no tiene alelos de \textit{CYP2D6}.
+Sobre el grafo unido de Atlas devuelve 156 filas: 152 de recomendaciones directas
+exportadas desde MongoDB (108 de tipo \texttt{Otra} y 44 de tipo \texttt{Evitar}) más
+las cuatro filas que generan las tres recomendaciones condicionadas de
+\texttt{ontologia\_reasoned.owl}.
+
+\begin{table}[H]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{|l|l|l|l|l|}
 \hline
 \textbf{Fármaco} & \textbf{Recomendación} & \textbf{Tipo} & \textbf{Gen} & \textbf{Fenotipo} \\ \hline
@@ -943,23 +951,16 @@ pantoprazol & \texttt{Rec\_Pantoprazole\_Aumentar} & Otra & CYP2C19 & \texttt{CY
 simvastatina & \texttt{Rec\_Simvastatin\_Evitar} & Evitar & SLCO1B1 & \texttt{SLCO1B1\_Decreased\_Function} \\ \hline
 simvastatina & \texttt{Rec\_Simvastatin\_Evitar} & Evitar & SLCO1B1 & \texttt{SLCO1B1\_Poor\_Function} \\ \hline
 \end{tabular}
-\caption{Resultado de la consulta 5 sobre la ontología. Todos los fenotipos tienen
-prioridad \emph{Abnormal/Priority/High Risk} salvo los dos metabolizadores normales de
-CYP2C19, que tienen \emph{Normal/Routine/Low Risk}.}
+\caption{Resultado de la consulta 5 sobre la ontología. Todos los fenotipos tienen prioridad \emph{Abnormal/Priority/High Risk} salvo los dos metabolizadores normales de \textit{CYP2C19}, que tienen \emph{Normal/Routine/Low Risk}.}
 \label{tab:onto-consulta5}
 \end{table}
 
-Devuelve quince filas (Tabla~\ref{tab:onto-consulta5}). La regla de la amitriptilina
-ocupa dos filas, una por cada fenotipo que exige. En la del metabolizador lento de
-CYP2D6 la columna del gen queda vacía, porque el gen se obtiene a través de los alelos
-que determinan el fenotipo y la ontología no tiene alelos de CYP2D6. Sobre el grafo
-completo devuelve 156 filas.
-
-\textbf{Consulta 6. Prescripciones de riesgo por fármaco.} Para cada fármaco cuenta
-cuántas prescripciones ha clasificado HermiT como \texttt{PrescripcionDeRiesgo},
+\textbf{Consulta 6. Prescripciones de riesgo inferidas por fármaco.} Para cada fármaco
+cuenta cuántas prescripciones ha clasificado HermiT como \texttt{PrescripcionDeRiesgo},
 cuántos pacientes distintos las tienen y cuántos diagnósticos SNOMED CT distintos las
-justifican. Igual que la Demo~4, no repite el cruce con \texttt{RecEvitar} ni con
-\texttt{FenotipoRiesgo}, sino que usa lo que ya ha deducido el razonador.
+justifican. Igual que la Demo~4, lee directamente la clase definida
+\texttt{PrescripcionDeRiesgo} y la propiedad inversa \texttt{paraPaciente}, sin repetir
+en SPARQL el cruce con \texttt{RecEvitar} ni con \texttt{FenotipoRiesgo}.
 
 \begin{Verbatim}[fontsize=\small, frame=single]
 PREFIX fg: <http://farmacogen.uma.es/ontologia#>
@@ -982,7 +983,15 @@ GROUP BY ?farmaco ?rxnorm
 ORDER BY DESC(?prescDeRiesgo) ?farmaco
 \end{Verbatim}
 
-\begin{table}[htbp]
+Sobre \texttt{ontologia.owl} sin razonar devuelve cero filas, porque ni
+\texttt{PrescripcionDeRiesgo} ni \texttt{paraPaciente} están escritas a mano. Sobre
+\texttt{ontologia\_reasoned.owl} devuelve los cuatro fármacos afectados y las siete
+prescripciones clasificadas por HermiT (Tabla~\ref{tab:onto-consulta6} y
+Figura~\ref{fig:onto-protege-c6}). Para probarla en Protégé 5.6 hay que abrir
+\texttt{ontologia\_reasoned.owl} desde cero, de modo que la pestaña SPARQL vea los
+axiomas inferidos.
+
+\begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -998,59 +1007,51 @@ fluorouracilo & RxNorm:4492 & 1 & 1 & 1 \\ \hline
 \label{tab:onto-consulta6}
 \end{table}
 
-Sobre \texttt{ontologia\_reasoned.owl} devuelve cuatro filas
-(Tabla~\ref{tab:onto-consulta6}), que suman las siete prescripciones de riesgo de la
-Demo~4. Como esta, devuelve cero filas sobre \texttt{ontologia.owl}, que no contiene
-las inferencias. Para probarla en Protégé 5.6 hay que abrir
-\texttt{ontologia\_reasoned.owl} desde cero, de modo que la pestaña SPARQL vea los
-axiomas inferidos (Figura~\ref{fig:onto-protege-c6}).
-
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=\textwidth]{images/cap_protege_sparql_c6.png}
-\caption{Consulta 6 en Protégé 5.6 sobre \texttt{ontologia\_reasoned.owl}, leyendo
-directamente \texttt{PrescripcionDeRiesgo} (cuatro fármacos y siete prescripciones).}
+\fbox{\includegraphics[width=0.95\textwidth]{images/cap_protege_sparql_c6.png}}
+\caption{Ejecución de la Consulta 6 en Protégé 5.6 sobre \texttt{ontologia\_reasoned.owl} leyendo directamente \texttt{PrescripcionDeRiesgo} y \texttt{paraPaciente} (cuatro fármacos y siete prescripciones).}
 \label{fig:onto-protege-c6}
 \end{figure}
 
 \subsection{Ejecución sobre el grafo completo}
 \label{sec:onto-grafo-completo}
 
-Todas las consultas se han ejecutado también con \texttt{ejecutar\_sparql.py} sobre
+Todas las consultas se han ejecutado también mediante \texttt{ejecutar\_sparql.py} sobre
 la unión de \texttt{ontologia\_reasoned.owl} y los dos grafos generados desde MongoDB
 Atlas: 49.630 tripletas en total, menos que la suma de los tres ficheros
 (440 + 38.890 + 10.882 = 50.212) porque varios genes, fármacos y fenotipos se repiten
-entre ellos y RDF no guarda tripletas duplicadas. La Tabla~\ref{tab:onto-grafo-completo} recoge el número de filas.
+entre ellos y RDF no almacena tripletas duplicadas. La Tabla~\ref{tab:onto-grafo-completo}
+compara el número de filas de las cuatro demos y las seis consultas en ambos entornos.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{|l|c|c|}
+\begin{tabular}{|l|l|p{6.6cm}|r|r|}
 \hline
-\textbf{Consulta} & \textbf{Filas sobre la ontología} & \textbf{Filas sobre el grafo completo} \\ \hline
-Demo 1 & 7 & 71 \\ \hline
-Demo 2 & 11 & 1.484 \\ \hline
-Demo 3 & 1 & 5 \\ \hline
-Demo 4 & 7 & 7 \\ \hline
-Consulta 1 & 8 & 450 \\ \hline
-Consulta 2 & 6 & 42 \\ \hline
-Consulta 3 & 7 & 71 \\ \hline
-Consulta 4 & 6 & 18 \\ \hline
-Consulta 5 & 15 & 156 \\ \hline
-Consulta 6 & 4 & 4 \\ \hline
+\textbf{Consulta} & \textbf{Bloque} & \textbf{Resumen} & \textbf{OWL} & \textbf{Atlas} \\ \hline
+Demo 1 & Demo & Alertas activas con \texttt{RecEvitar} sobre el fenotipo del paciente. & 7 & 71 \\ \hline
+Demo 2 & Demo & Genes, alelos y fenotipos de riesgo vinculados a \texttt{RecEvitar}. & 11 & 1.484 \\ \hline
+Demo 3 & Demo & Reglas \texttt{RecomendacionCondicionada} cumplidas por completo. & 1 & 5 \\ \hline
+Demo 4 & Demo & Prescripciones inferidas leyendo \texttt{PrescripcionDeRiesgo}. & 7 & 7 \\ \hline
+Consulta 1 & Farmacogenes & Alelos sin función y \texttt{FenotipoRiesgo} asociados. & 8 & 450 \\ \hline
+Consulta 2 & Farmacogenes & Fenotipos y pacientes por gen y prioridad EHR. & 6 & 42 \\ \hline
+Consulta 3 & Pacientes & Prescripciones activas con alerta \texttt{RecEvitar} y diagnóstico. & 7 & 71 \\ \hline
+Consulta 4 & Pacientes & Pacientes, recetas activas y alertas por diagnóstico SNOMED CT. & 6 & 18 \\ \hline
+Consulta 5 & Fármacos & Mapa de recomendaciones directas y condicionadas por fármaco. & 15 & 156 \\ \hline
+Consulta 6 & Fármacos & Recetas de riesgo, pacientes y diagnósticos desde HermiT. & 4 & 4 \\ \hline
 \end{tabular}
-\caption{Filas de cada consulta sobre la ontología y sobre el grafo completo
-(\texttt{ontologia\_reasoned.owl}, \texttt{pacientes.ttl} y \texttt{farmacos.ttl}).}
+\caption{Comparativa de resultados de las demos y las seis consultas de \texttt{ontologia/consultas.txt} sobre \texttt{ontologia\_reasoned.owl} (440 tripletas) y sobre el grafo unido de Atlas (49.630 tripletas).}
 \label{tab:onto-grafo-completo}
 \end{table}
 
-Con el orden de patrones actual, ninguna consulta tarda más de unos segundos en
-RDFlib: las seis consultas de \texttt{consultas.txt} tardan menos de nueve segundos y
-las cuatro demos, unos dos. La Demo~4 y la Consulta~6 devuelven sobre el grafo completo
-las mismas filas que sobre la ontología, porque RDFlib lee las inferencias ya guardadas
-en \texttt{ontologia\_reasoned.owl} pero no ejecuta un razonador sobre los 2.000
-pacientes exportados: para que sus prescripciones entraran en
+Con el orden de patrones actual, ninguna consulta tarda más de unos segundos en RDFlib:
+las seis consultas de \texttt{consultas.txt} completan la ejecución en 8,88~s sobre las
+49.630 tripletas y las cuatro demos, en 1,98~s. La Demo~4 y la Consulta~6 devuelven sobre
+el grafo completo las mismas filas que sobre la ontología, porque RDFlib lee las
+inferencias ya guardadas en \texttt{ontologia\_reasoned.owl} pero no ejecuta un razonador
+OWL sobre los 2.000 pacientes exportados: para que sus prescripciones entraran en
 \texttt{PrescripcionDeRiesgo} habría que pasar antes el grafo por HermiT.
 
 \section{Limitaciones y posibles mejoras}

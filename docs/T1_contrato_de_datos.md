@@ -4,7 +4,7 @@ Documento técnico de referencia del modelo de datos para la base de datos **`fa
 
 ## 1. Diagrama del modelo de datos
 
-![Modelo de datos de FarmacoGen con 3 colecciones y 4 niveles de anidamiento](diagrama_modelo_datos.svg)
+![Modelo de datos de FarmacoGen con 3 colecciones y 4 niveles de anidamiento](img/fig_modelo_datos.png)
 
 ## 2. Resumen de niveles de anidamiento (4 niveles en cada colección)
 

@@ -45,19 +45,22 @@ Esta separación permite modificar las consultas o las hojas de estilo sin alter
 
 El componente central de esta fase es \texttt{src/t2/ejecutar\_consulta.py}, desarrollado en Python. Su principal característica es que no contiene consultas MongoDB ni hojas XSLT específicas incorporadas en el código, sino que recibe los archivos necesarios mediante argumentos de línea de comandos.
 
-Para ello, utiliza la biblioteca \texttt{argparse}, con cuatro parámetros principales:
+Para ello, utiliza la biblioteca \texttt{argparse}, con seis parámetros (tres obligatorios y tres opcionales):
 
 \begin{itemize}
-	\item \texttt{--consulta}: ruta del archivo que contiene
+	\item \texttt{-c}, \texttt{--consulta} (obligatorio): ruta del archivo que contiene
 	la consulta MongoDB.
 	
-	\item \texttt{--xslt}: hoja de estilo XSLT que se aplicará
+	\item \texttt{-x}, \texttt{--xslt} (obligatorio): hoja de estilo XSLT que se aplicará
 	sobre los resultados.
 	
-	\item \texttt{--salida}: ruta del archivo HTML generado.
+	\item \texttt{-o}, \texttt{--salida} (obligatorio): ruta del archivo HTML generado.
 	
-	\item \texttt{--xml}: parámetro opcional que permite
-	guardar el documento XML intermedio.
+	\item \texttt{--xml} (opcional): ruta para guardar el documento XML intermedio.
+	
+	\item \texttt{--bd} (opcional): nombre de la base de datos a consultar; si se omite, se usa la indicada en \texttt{MONGODB\_URI} o \texttt{farmacogen}.
+	
+	\item \texttt{--env} (opcional): ruta al archivo de credenciales (por defecto \texttt{.env}), que se carga con \texttt{override=True} para priorizar el fichero indicado sobre posibles variables previas del terminal y facilitar el cambio entre MongoDB Atlas y una instancia local.
 \end{itemize}
 
 Cada archivo de consulta contiene un objeto JSON con dos claves:
@@ -69,7 +72,7 @@ La conexión con MongoDB se realiza mediante \texttt{pymongo}. La cadena de cone
 
 Una vez ejecutada la consulta, el script transforma los resultados en XML mediante \texttt{lxml.etree}. Para mantener una estructura uniforme entre las tres vistas, se estableció una convención común: el elemento raíz es \texttt{<respuesta>} y cada documento o elemento de una lista se representa mediante un nodo \texttt{<item>}.
 
-Los nombres de los campos también se procesan para garantizar que sean etiquetas XML válidas. Los caracteres no permitidos se sustituyen y, cuando un nombre comienza por un dígito, se añade un prefijo válido.
+Los nombres de los campos también se procesan para asegurar que sean etiquetas XML válidas: se eliminan guiones bajos iniciales (por ejemplo, \texttt{\_id} pasa a \texttt{id}), se sustituyen caracteres no permitidos y se añade un prefijo cuando una clave comienza por un dígito o por \texttt{xml}. Además, se serializan los tipos especiales de MongoDB y Python (\texttt{ObjectId}, fechas ISO, booleanos y nulos) y se filtran caracteres de control no admitidos por XML 1.0.
 
 Finalmente, el programa carga la hoja XSLT indicada, aplica la transformación y escribe el HTML resultante. La conexión con MongoDB se cierra mediante un bloque \texttt{finally}, incluso cuando se produce algún error durante el procesamiento.
 
@@ -148,7 +151,14 @@ Sobre los datos cargados en MongoDB Atlas se analizaron 2.885 prescripciones act
 	\item \textbf{926 prescripciones con recomendación sin alerta:} disponen de información farmacogenética, pero no presentan una alerta para el perfil evaluado.
 \end{itemize}
 
-La suma de los tres grupos corresponde a las 2.885 prescripciones activas analizadas.
+La suma de los tres grupos corresponde a las 2.885 prescripciones activas analizadas. Al incluir el detalle completo de todas ellas y sus recomendaciones desplegables en una página autónoma, el archivo \texttt{q1.html} ocupa 4,68\,MB (a partir de un XML intermedio de 6,17\,MB) y se genera desde MongoDB Atlas en menos de diez segundos. La Figura~\ref{fig:vista-q1} muestra el panel resultante en el navegador.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.97\textwidth]{images/cap_q1.png}
+\caption{Panel de alertas farmacogenéticas generado por la consulta \texttt{q1} y la hoja \texttt{xslt/q1.xsl}, con resumen superior y filtros sobre las 2.885 prescripciones activas.}
+\label{fig:vista-q1}
+\end{figure}
 
 La distinción entre alertas y casos sin evaluación completa es especialmente importante. Algunas recomendaciones de CPIC dependen de varios genes o de información adicional que no puede reducirse a una comparación directa entre un medicamento y un fenotipo.
 
@@ -182,7 +192,14 @@ La ficha reúne tres diagnósticos, tres prescripciones activas y cinco alertas 
 
 Las alertas incluyen la evidencia y las recomendaciones de CPIC, con enlaces a las guías correspondientes.
 
-Esta vista demuestra cómo la integración de las tres colecciones permite obtener una representación unificada del paciente, combinando información clínica, genética y farmacológica.
+Esta vista demuestra cómo la integración de las tres colecciones permite obtener una representación unificada del paciente, combinando información clínica, genética y farmacológica. La Figura~\ref{fig:vista-q2} muestra la ficha generada para \texttt{pac-0470}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.97\textwidth]{images/cap_q2.png}
+\caption{Ficha farmacogenética del paciente \texttt{pac-0470} generada por la consulta \texttt{q2} y la hoja \texttt{xslt/q2.xsl}.}
+\label{fig:vista-q2}
+\end{figure}
 
 
 \subsection{Consulta 3: estadísticas del servicio de farmacia}
@@ -206,7 +223,7 @@ Entre los medicamentos con mayor número de alertas destacan el omeprazol, el pa
 
 La Tabla~\ref{tab:alertas-farmacos-t2} recoge los resultados de los ocho medicamentos destacados en la consulta.
 
-\begin{table}[htbp]
+\begin{table}[H]
 	\centering
 	\small
 	\begin{tabular}{lrrr}
@@ -231,7 +248,14 @@ La Tabla~\ref{tab:alertas-farmacos-t2} recoge los resultados de los ocho medicam
 	\label{tab:alertas-farmacos-t2}
 \end{table}
 
-Los resultados muestran que determinados grupos terapéuticos concentran una proporción elevada de alertas en la población simulada, especialmente los inhibidores de la bomba de protones y algunos antidepresivos.
+Los resultados muestran que determinados grupos terapéuticos concentran una proporción elevada de alertas en la población simulada, especialmente los inhibidores de la bomba de protones y algunos antidepresivos. La Figura~\ref{fig:vista-q3} presenta la vista de estadísticas del servicio generada con estos datos.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.97\textwidth]{images/cap_q3.png}
+\caption{Vista de estadísticas del servicio de farmacia generada por la consulta \texttt{q3} y la hoja \texttt{xslt/q3.xsl}.}
+\label{fig:vista-q3}
+\end{figure}
 
 Debe tenerse en cuenta que la consulta q1 analiza únicamente las 2.885 prescripciones activas, mientras que q3 considera las 3.462 prescripciones registradas, independientemente de su estado.
 
@@ -263,7 +287,7 @@ Las tres consultas se han ejecutado sobre las colecciones de MongoDB Atlas, gene
 
 La Tabla~\ref{tab:resumen-t2} resume las funcionalidades y resultados principales.
 
-\begin{table}[htbp]
+\begin{table}[H]
 	\centering
 	\small
 	\begin{tabular}{p{1.2cm}p{3.1cm}p{6.2cm}}
@@ -279,7 +303,7 @@ La Tabla~\ref{tab:resumen-t2} resume las funcionalidades y resultados principale
 		q2 &
 		Ficha del paciente &
 		Cinco alertas CPIC y dos genotipos de riesgo
-		en el paciente pac-0470. \\
+		en el paciente \texttt{pac-0470}. \\
 		q3 &
 		Estadísticas del servicio &
 		655 pacientes (32,8\,\%) y 760 prescripciones
@@ -313,5 +337,3 @@ Por último, las consultas se han evaluado sobre una población sintética. Por 
 Como posibles mejoras se plantea ampliar el tratamiento de las recomendaciones condicionadas, incorporar mecanismos de actualización automática y desarrollar una interfaz web conectada directamente a MongoDB.
 
 En conjunto, T2 demuestra la utilidad de combinar MongoDB, Python, XML y XSLT para transformar datos farmacogenéticos heterogéneos en información estructurada y accesible para su revisión.
-
-% Pendiente (Tarea 53, Issue #56 - Javi): añadir el capítulo de T2 (script genérico, consultas y hojas XSLT).
