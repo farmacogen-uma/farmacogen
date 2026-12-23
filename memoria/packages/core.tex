@@ -7,8 +7,14 @@
 \usepackage{array}
 \usepackage{float}
 \usepackage{xurl}
-\usepackage{hyperref}
-\hypersetup{hidelinks}
+\usepackage[unicode]{hyperref}
+\hypersetup{
+  hidelinks,
+  pdftitle={FarmacoGen: prototipo de integración de datos farmacogenómicos para farmacia hospitalaria},
+  pdfauthor={Antonio Sánchez Doña, Ana María Pahontu, Benjamín Cortés Fernández, Nicolás Sánchez Alonso, Aixa Hamed Segura y Javier González Ortega},
+  pdfsubject={Estándares de Datos Abiertos e Integración de Datos (UMA, curso 2026-2027)},
+  pdfkeywords={farmacogenómica, integración de datos, MongoDB, HL7 FHIR, web semántica}
+}
 \usepackage{bookmark}
 \usepackage{emptypage}
 
@@ -26,7 +32,6 @@
             uniquename=init,
             maxbibnames=4,
             articletitle=true]{biblatex}
-% \addbibresource{references.bib}
 \addbibresource{pages/introduccion_farmacogen.bib}
 \addbibresource{pages/estado_arte_estandares_clinicos.bib}
 \addbibresource{pages/estado_arte_farmacogenomica.bib}
@@ -34,6 +39,9 @@
 \DefineBibliographyStrings{spanish}{
   presentedat = {presentado en~}
 }
+\setcounter{biburllcpenalty}{7000}
+\setcounter{biburlucpenalty}{8000}
+\setcounter{biburlnumpenalty}{8000}
 
 % Fancy header and footer
 \usepackage{fancyvrb}

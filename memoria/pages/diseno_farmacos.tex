@@ -31,19 +31,19 @@ El documento tiene cuatro niveles de anidamiento: el fármaco (nivel 1), la list
 \begin{table}[H]
 \centering
 \small
-\begin{tabular}{|c|>{\raggedright\arraybackslash}p{4.8cm}|>{\raggedright\arraybackslash}p{8.0cm}|}
+\begin{tabular}{|c|>{\raggedright\arraybackslash}p{5.4cm}|>{\raggedright\arraybackslash}p{7.4cm}|}
 \hline
 \textbf{Nivel} & \textbf{Campo} & \textbf{Contenido y restricciones} \\ \hline
 1 & \texttt{\_id} & Código RxNorm con patrón \texttt{\^{}RxNorm:[0-9]+\$}. Clave primaria. \\ \hline
 1 & \texttt{nombre} & Nombre del principio activo según CPIC. \\ \hline
 2--3 & \texttt{atc} y \texttt{atc.jerarquia} & Código ATC completo y sus cuatro niveles (\path{grupo_anatomico}, \path{subgrupo_terapeutico}, \path{subgrupo_farmacologico} y \path{subgrupo_quimico}), cada uno con su patrón. \\ \hline
 2 & \texttt{identificadores} & DrugBank (patrón \texttt{\^{}DB[0-9]+\$}), ClinPGx y VTM de SNOMED CT. El objeto es obligatorio y sus tres campos, opcionales. \\ \hline
-2 & \path{interacciones_pgx[]} & Al menos una interacción, con \path{gen_ref} (patrón \texttt{\^{}HGNC:[0-9]+\$}), \path{simbolo_gen}, \path{nivel_cpic} y \path{estado_recomendaciones}. \\ \hline
-3 & \path{interacciones_pgx[].recomendaciones[]} & Reglas de un solo gen: \texttt{fenotipo}, \texttt{poblacion}, \texttt{implicacion}, \texttt{accion} y \texttt{clasificacion}. \\ \hline
-4 & \path{...recomendaciones[].guia} & Guía CPIC de origen: \path{id_cpic}, \texttt{nombre} y \texttt{url}. \\ \hline
-2 & \path{recomendaciones_condicionadas[]} & Reglas que exigen varios criterios a la vez, con su \path{id_cpic}, acción, clasificación y guía. Puede estar vacía. \\ \hline
-3 & \path{recomendaciones_condicionadas[].condiciones[]} & Criterios de la regla, que deben cumplirse todos: gen, \path{tipo_criterio} (\texttt{fenotipo}, \texttt{actividad} o \path{estado_alelico}) y \texttt{valor}. \\ \hline
-2 & \path{presentaciones_es[]} & Medicamentos de CIMA: \texttt{nregistro}, \texttt{nombre}, \texttt{laboratorio}, \texttt{via} y \texttt{forma}. Puede estar vacía. \\ \hline
+2 & \texttt{interacciones\_pgx[]} & Al menos una interacción, con \path{gen_ref} (patrón \texttt{\^{}HGNC:[0-9]+\$}), \path{simbolo_gen}, \path{nivel_cpic} y \path{estado_recomendaciones}. \\ \hline
+3 & \texttt{interacciones\_pgx[].}\allowbreak\texttt{recomendaciones[]} & Reglas de un solo gen: \texttt{fenotipo}, \texttt{poblacion}, \texttt{implicacion}, \texttt{accion} y \texttt{clasificacion}. \\ \hline
+4 & \texttt{...recomendaciones[]}\allowbreak\texttt{.guia} & Guía CPIC de origen: \path{id_cpic}, \texttt{nombre} y \texttt{url}. \\ \hline
+2 & \texttt{recomendaciones\_}\allowbreak\texttt{condicionadas[]} & Reglas que exigen varios criterios a la vez, con su \path{id_cpic}, acción, clasificación y guía. Puede estar vacía. \\ \hline
+3 & \texttt{recomendaciones\_}\allowbreak\texttt{condicionadas[].}\allowbreak\texttt{condiciones[]} & Criterios de la regla, que deben cumplirse todos: gen, \path{tipo_criterio} (\texttt{fenotipo}, \texttt{actividad} o \path{estado_alelico}) y \texttt{valor}. \\ \hline
+2 & \texttt{presentaciones\_es[]} & Medicamentos de CIMA: \texttt{nregistro}, \texttt{nombre}, \texttt{laboratorio}, \texttt{via} y \texttt{forma}. Puede estar vacía. \\ \hline
 2 & \texttt{fuente} & Trazabilidad: nombre de la fuente, URL y fecha de descarga (\texttt{AAAA-MM-DD}). \\ \hline
 \end{tabular}
 \caption{Campos principales de la colección \texttt{farmacos}.}
@@ -52,7 +52,7 @@ El documento tiene cuatro niveles de anidamiento: el fármaco (nivel 1), la list
 
 El campo \path{estado_recomendaciones} explica en cada interacción por qué hay o no hay recomendaciones simples: \texttt{disponible} si CPIC publica reglas por fenotipo, \path{solo_condicionadas} si todas sus reglas dependen de varios criterios a la vez y \path{sin_tabla_cpic} si CPIC no publica filas para ese par. Con un \texttt{oneOf}, el esquema obliga a que la lista de recomendaciones tenga elementos en el primer caso y a que esté vacía y acompañada de un \path{motivo_sin_recomendaciones} en los otros dos. Así una lista vacía nunca se confunde con la ausencia de riesgo.
 
-Hemos tomado el principio activo como unidad del documento, y no cada medicamento comercial, para no repetir toda la información farmacogenética en cada marca o presentación: todos los medicamentos con el mismo principio activo van juntos en \path{presentaciones_es}. Las recomendaciones condicionadas se guardan una sola vez y con todos sus criterios juntos, en lugar de repartirlas entre los genes como si fueran alternativas, porque una regla que exige, por ejemplo, un fenotipo de CYP2D6 \emph{y} otro de CYP2C19 cambia de significado si se separa.
+Hemos tomado el principio activo como unidad del documento, y no cada medicamento comercial, para no repetir toda la información farmacogenética en cada marca o presentación: todos los medicamentos con el mismo principio activo van juntos en \path{presentaciones_es}. Las recomendaciones condicionadas se guardan una sola vez y con todos sus criterios juntos, en lugar de repartirlas entre los genes como si fueran alternativas, porque una regla que exige, por ejemplo, un fenotipo de \textit{CYP2D6} \emph{y} otro de \textit{CYP2C19} cambia de significado si se separa.
 
 A continuación se muestra un extracto real del documento del clopidogrel cargado el 12/12/2026, reducido a una de sus 24 recomendaciones y uno de sus 36 medicamentos de CIMA.
 
@@ -100,12 +100,12 @@ La Tabla~\ref{tab:enlaces-farmacos} recoge los enlaces en los que participa la c
 \begin{table}[H]
 \centering
 \small
-\begin{tabular}{|>{\raggedright\arraybackslash}p{5.4cm}|>{\raggedright\arraybackslash}p{3.0cm}|c|>{\raggedright\arraybackslash}p{4.0cm}|}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{5.2cm}|>{\raggedright\arraybackslash}p{3.5cm}|c|>{\raggedright\arraybackslash}p{3.7cm}|}
 \hline
 \textbf{Campo de origen} & \textbf{Destino} & \textbf{Card.} & \textbf{Uso} \\ \hline
-\path{pacientes.prescripciones[].farmaco_ref} & \path{farmacos._id} & N:1 & Encontrar el fármaco de cada receta y sus recomendaciones. \\ \hline
-\path{farmacos.interacciones_pgx[].gen_ref} & \path{farmacogenes._id} & N:1 & Relacionar cada interacción con su gen. \\ \hline
-\path{farmacos.recomendaciones_condicionadas[].condiciones[].gen_ref} & \path{farmacogenes._id} & N:1 & Relacionar cada criterio de una regla condicionada con su gen. \\ \hline
+\texttt{pacientes.}\allowbreak\texttt{prescripciones[].}\allowbreak\texttt{farmaco\_ref} & \texttt{farmacos.\_id} & N:1 & Encontrar el fármaco de cada receta y sus recomendaciones. \\ \hline
+\texttt{farmacos.}\allowbreak\texttt{interacciones\_pgx[].}\allowbreak\texttt{gen\_ref} & \texttt{farmacogenes.\_id} & N:1 & Relacionar cada interacción con su gen. \\ \hline
+\texttt{farmacos.recomendaciones\_}\allowbreak\texttt{condicionadas[].}\allowbreak\texttt{condiciones[].gen\_ref} & \texttt{farmacogenes.\_id} & N:1 & Relacionar cada criterio de una regla condicionada con su gen. \\ \hline
 \end{tabular}
 \caption{Enlaces de la colección \texttt{farmacos}.}
 \label{tab:enlaces-farmacos}
@@ -115,7 +115,7 @@ Además del índice primario \texttt{\_id\_}, que resuelve los \texttt{\$lookup}
 
 \subsection{Obtención, transformación y validación}
 
-La colección se construye en tres pasos, todos reproducibles con los scripts del repositorio.
+La colección se construye en tres pasos que se pueden repetir con los scripts del repositorio.
 
 \textbf{Descarga.} El script \path{src/t1/descargar_farmacos_cpic.py} pide a la API de CPIC los pares gen y fármaco de nivel A y, para esos fármacos y genes, las tablas de fármacos, genes, recomendaciones y guías, con paginación y un orden estable. Después consulta CIMA por cada código ATC completo, filtrando medicamentos comercializados con un único principio activo. Las respuestas se guardan sin transformar en \path{data/raw/farmacos/} junto con un fichero de metadatos con las fechas, los filtros y los recuentos; si la descarga no termina, no se acepta para el paso siguiente.
 
@@ -125,7 +125,7 @@ La colección se construye en tres pasos, todos reproducibles con los scripts de
 
 \textbf{Decisiones sobre los datos reales.} Al trabajar con los datos de CPIC aparecieron casos que obligaron a tomar decisiones:
 \begin{itemize}
-  \item La warfarina conserva sus tres interacciones (CYP2C9, CYP4F2 y VKORC1) con el estado \path{sin_tabla_cpic}, porque CPIC no publica filas de recomendación para ella: su guía usa un algoritmo de dosificación. No se inventan instrucciones de dosis. Lo mismo ocurre con pitolisant y CYP2D6 y con irinotecán y UGT1A1.
+  \item La warfarina conserva sus tres interacciones (\textit{CYP2C9}, \textit{CYP4F2} y \textit{VKORC1}) con el estado \path{sin_tabla_cpic}, porque CPIC no publica filas de recomendación para ella: su guía usa un algoritmo de dosificación. No se inventan instrucciones de dosis. Lo mismo ocurre con pitolisant y \textit{CYP2D6} y con irinotecán y \textit{UGT1A1}.
   \item Las reglas de abacavir, alopurinol y oxcarbazepina dependen del estado de un alelo HLA (por ejemplo \texttt{*57:01 positive}) y se guardan como reglas simples con ese literal, el mismo que usan los genotipos de \texttt{pacientes}.
   \item Se excluyen seis fármacos sin RxNorm numérico o sin ATC completo y doce recomendaciones cuya clasificación en CPIC es \texttt{n/a}, un valor que el contrato no admite. No se les asigna ninguna clasificación por defecto.
   \item El resultado \texttt{No Result} se conserva cuando forma parte de una regla publicada y no se trata como un comodín.
@@ -155,7 +155,7 @@ Fármacos recetados en \texttt{pacientes} que están en la colección & 33 de 33
 \label{tab:contenido-farmacos}
 \end{table}
 
-El documento más grande es el de la amitriptilina (\texttt{RxNorm:704}), con 192,2 KB por sus 206 reglas condicionadas que combinan CYP2D6 y CYP2C19, muy por debajo del límite de 16 MB. Doce fármacos tienen la lista de medicamentos de CIMA vacía, porque las consultas por su ATC no devolvieron ningún medicamento comercializado de un solo principio activo; el contrato lo admite y no significa que el fármaco no se use en España.
+El documento más grande es el de la amitriptilina (\texttt{RxNorm:704}), con 192,2 KB por sus 206 reglas condicionadas que combinan \textit{CYP2D6} y \textit{CYP2C19}, muy por debajo del límite de 16 MB. Doce fármacos tienen la lista de medicamentos de CIMA vacía, porque las consultas por su ATC no devolvieron ningún medicamento comercializado de un solo principio activo; el contrato lo admite y no significa que el fármaco no se use en España.
 
 El único aviso del script de integridad señala 36 implicaciones con el texto \texttt{n/a}. Todas proceden literalmente de CPIC y corresponden a reglas con clasificación \emph{No Recommendation}, así que se han conservado tal cual en lugar de inventar un texto.
 

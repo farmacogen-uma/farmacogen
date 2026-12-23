@@ -27,7 +27,7 @@ públicas de CPIC\footnote{\url{https://api.cpicpgx.org/v1/}} y del
 
 \textbf{Identificación del gen (HGNC).} La clave primaria \texttt{\_id} es el
 identificador oficial de HGNC con el formato \texttt{HGNC:<número>}, por ejemplo
-\texttt{HGNC:2621} para CYP2C19. El símbolo, el nombre oficial y la banda
+\texttt{HGNC:2621} para \textit{CYP2C19}. El símbolo, el nombre oficial y la banda
 citogenética se toman de la API REST de HGNC, que es la autoridad internacional en
 nomenclatura de genes humanos. También se guardan los identificadores cruzados de
 Ensembl y UniProt.
@@ -56,7 +56,7 @@ principales. El esquema completo está en \texttt{schemas/farmacogenes.json}, y
 todos sus objetos fijan \texttt{additionalProperties: false}, de modo que no se
 admite ningún campo que no esté en el contrato.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \small
 \begin{tabular}{|c|p{5.2cm}|p{7.6cm}|}
@@ -83,7 +83,7 @@ nombres de campo fijos, nunca como claves con el nombre del alelo o de la
 población. Así las consultas de T2 pueden usar \texttt{\$unwind},
 \texttt{\$lookup} y \texttt{\$filter} de la misma forma en todos los genes.
 
-A continuación se muestra un extracto real del documento de CYP2C19, reducido a
+A continuación se muestra un extracto real del documento de \textit{CYP2C19}, reducido a
 un alelo, una población y un diplotipo para que se pueda leer.
 
 \begin{Verbatim}[fontsize=\small, frame=single]
@@ -122,7 +122,7 @@ Tabla~\ref{tab:enlaces-farmacogenes}. Al unir siempre por el código HGNC, y nun
 por el nombre del gen escrito como texto libre, los enlaces no dependen de cómo se
 escriba el gen en cada fuente.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \small
 \begin{tabular}{|p{5.9cm}|c|p{6.2cm}|}
@@ -139,13 +139,13 @@ La colección tiene dos índices: el primario sobre \texttt{\_id}, que resuelve 
 \texttt{\$lookup} desde \texttt{pacientes} y \texttt{farmacos}, y el índice único
 \texttt{simbolo\_unico}, que permite buscar por símbolo (por ejemplo
 \texttt{CYP2C19}) e impide cargar un gen dos veces. Como algunos documentos son
-grandes (RYR1 ocupa unos 7,9 MB por sus 60.378 diplotipos), en los
+grandes (\textit{RYR1} ocupa 8,05~MB por sus 60.378 diplotipos), en los
 \texttt{\$lookup} hacia esta colección se proyectan solo los campos necesarios en
 lugar del documento entero.
 
 \subsection{Obtención, transformación y validación}
 
-La colección se construye en tres etapas, todas reproducibles con los scripts del
+La colección se construye en tres etapas, todas repetibles con los scripts del
 repositorio.
 
 \textbf{Descarga.} El script \texttt{src/t1/descargar\_farmacogenes\_cpic.py}
@@ -171,14 +171,14 @@ documento que incumpla el contrato.
 \textbf{Decisiones sobre los datos reales.} Durante la carga aparecieron casos que
 obligaron a tomar decisiones de diseño:
 \begin{itemize}
-  \item CPIC no publica tabla de diplotipos para CYP4F2 y VKORC1, aunque son genes
+  \item CPIC no publica tabla de diplotipos para \textit{CYP4F2} y \textit{VKORC1}, aunque son genes
   de nivel A para la warfarina. Se cargan con sus alelos y variantes reales, la
   lista de diplotipos vacía y el campo \texttt{estado\_diplotipos} con el valor
   \texttt{no\_publicada\_en\_cpic}. Así la colección tiene los 21 genes completos y ningún enlace desde
   \texttt{farmacos} queda roto.
-  \item Algunas variantes no tienen rsID en dbSNP, sobre todo en G6PD, RYR1 y
-  MT-RNR1. Se cargan sin ese campo y se identifican por su HGVS y su posición.
-  \item Los alelos de HLA-A y HLA-B (por ejemplo \texttt{*57:01}) se definen por
+  \item Algunas variantes no tienen rsID en dbSNP, sobre todo en \textit{G6PD}, \textit{RYR1} y
+  \textit{MT-RNR1}. Se cargan sin ese campo y se identifican por su HGVS y su posición.
+  \item Los alelos de \textit{HLA-A} y \textit{HLA-B} (por ejemplo \texttt{*57:01}) se definen por
   tipado y no por variantes puntuales, así que su lista de variantes está vacía.
   \item La función del alelo y la prioridad clínica se guardan con los textos
   originales de CPIC. Cuando CPIC no da valor se escribe \texttt{Unknown function}
@@ -193,7 +193,7 @@ ese día, y el script de integridad del proyecto la dio por válida: 21 document
 En total hay 1.377 alelos, 1.963 variantes (230 sin rsID) y 112.880 diplotipos, con
 33 fenotipos distintos de CPIC y frecuencias para 9 grupos biogeográficos.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \small
 \begin{tabular}{|l|l|c|r|r|r|}
@@ -222,7 +222,7 @@ UGT1A1 & HGNC:12530 & chr2 & 9 & 10 & 45 \\
 VKORC1 & HGNC:23663 & chr16 & 2 & 1 & 0 \\ \hline
 \textbf{Total} & & & \textbf{1.377} & \textbf{1.963} & \textbf{112.880} \\ \hline
 \end{tabular}
-\caption{Contenido de la colección \texttt{farmacogenes} por gen. CYP4F2 y VKORC1
+\caption{Contenido de la colección \texttt{farmacogenes} por gen. \textit{CYP4F2} y \textit{VKORC1}
 tienen 0 diplotipos porque CPIC no publica su tabla.}
 \label{tab:contenido-farmacogenes}
 \end{table}

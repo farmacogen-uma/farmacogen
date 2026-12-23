@@ -46,6 +46,7 @@ La Tabla~\ref{tab:esquema-pacientes} recoge los campos de \texttt{schemas/pacien
 
 Igual que en las otras dos colecciones, las listas de tamaño variable (diagnósticos, genotipos y prescripciones) usan subdocumentos con nombres de campo fijos, nunca nombres de gen o de fármaco como clave. Así se pueden crear índices sobre los enlaces y usar \texttt{\$unwind} y \texttt{\$lookup} en las consultas de T2.
 
+\clearpage
 A continuación se muestra un extracto del paciente \texttt{pac-0001} de \path{schemas/ejemplos/pacientes_ejemplo.json}, dejado en un diagnóstico, un genotipo y una receta para que se lea bien.
 
 \begin{Verbatim}[fontsize=\small, frame=single]
@@ -99,12 +100,12 @@ En \texttt{pacientes} no repetimos las variantes de cada gen ni los textos de la
 \begin{table}[H]
 \centering
 \small
-\begin{tabular}{|>{\raggedright\arraybackslash}p{4.8cm}|>{\raggedright\arraybackslash}p{3.6cm}|c|>{\raggedright\arraybackslash}p{4.5cm}|}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{5.0cm}|>{\raggedright\arraybackslash}p{3.8cm}|c|>{\raggedright\arraybackslash}p{4.1cm}|}
 \hline
 \textbf{Campo en \texttt{pacientes}} & \textbf{Destino} & \textbf{Card.} & \textbf{Uso} \\ \hline
-\path{genotipos[].gen_ref} & \path{farmacogenes._id} & N:1 & Completar el genotipo con la ficha del gen y sus alelos (T2 \texttt{q2} y T3). \\ \hline
-\path{prescripciones[].farmaco_ref} & \path{farmacos._id} & N:1 & Buscar las recomendaciones CPIC del fármaco recetado (T2 \texttt{q1}, \texttt{q2} y \texttt{q3}). \\ \hline
-\path{prescripciones[].condicion_snomed_ref} & \path{condiciones[].code.coding[].code} & N:1 & Unir cada receta con el diagnóstico que la motiva en el mismo paciente (\texttt{q3}). \\ \hline
+\texttt{genotipos[].gen\_ref} & \texttt{farmacogenes.\_id} & N:1 & Completar el genotipo con la ficha del gen y sus alelos (T2 \texttt{q2} y T3). \\ \hline
+\texttt{prescripciones[].}\allowbreak\texttt{farmaco\_ref} & \texttt{farmacos.\_id} & N:1 & Buscar las recomendaciones CPIC del fármaco recetado (T2 \texttt{q1}, \texttt{q2} y \texttt{q3}). \\ \hline
+\texttt{prescripciones[].}\allowbreak\texttt{condicion\_snomed\_ref} & \texttt{condiciones[].}\allowbreak\texttt{code.coding[].}\allowbreak\texttt{code} & N:1 & Unir cada receta con el diagnóstico que la motiva en el mismo paciente (\texttt{q3}). \\ \hline
 \end{tabular}
 \caption{Enlaces de la colección \texttt{pacientes}.}
 \label{tab:enlaces-pacientes}
@@ -118,12 +119,12 @@ Hemos montado la colección en tres pasos con los scripts del repositorio.
 
 Primero preparamos un catálogo de 18 diagnósticos en \path{docs/catalogo_diagnosticos.json} (infarto agudo de miocardio, fibrilación auricular, hipercolesterolemia, cáncer colorrectal o depresión, entre otros). El script \path{src/t1/validar_diagnosticos_snomed.py} comprobó el 27/11/2026 los 18 códigos SNOMED CT y los 18 códigos CIE-10 contra \texttt{\$lookup} en \texttt{tx.fhir.org}. Ahí vimos que el código inicial de trombosis venosa profunda (\texttt{I82.4}) era de ICD-10-CM y lo cambiamos por \texttt{I80.2} de la CIE-10 de la OMS, quedando 18 de 18 válidos en los dos sistemas. Al cruzar sus fármacos con \texttt{pair\_view} de CPIC salieron 33 principios activos de nivel A y 15 genes.
 
-Después, \path{src/t1/generar_pacientes.py} crea los 2.000 pacientes usando los perfiles de \path{docs/perfiles_clinicos.json}, que emparejan cada diagnóstico con su servicio, fármaco, dosis y fechas. Para los genotipos, el script lee las frecuencias de cada población desde \texttt{farmacogenes} y sortea los diplotipos. Elegimos 2.000 pacientes para que salieran casos incluso en fenotipos poco frecuentes, como los metabolizadores lentos de DPYD o TPMT. La generación del 06/12/2026 se lanzó con semilla fija (\texttt{-{}-n 2000 -{}-semilla 2026 -{}-fecha-referencia 2026-12-06}) para poder obtener los mismos datos si hace falta repetirla.
+Después, \path{src/t1/generar_pacientes.py} crea los 2.000 pacientes usando los perfiles de \path{docs/perfiles_clinicos.json}, que emparejan cada diagnóstico con su servicio, fármaco, dosis y fechas. Para los genotipos, el script lee las frecuencias de cada población desde \texttt{farmacogenes} y sortea los diplotipos. Elegimos 2.000 pacientes para que salieran casos incluso en fenotipos poco frecuentes, como los metabolizadores lentos de \textit{DPYD} o \textit{TPMT}. La generación del 06/12/2026 se lanzó con semilla fija (\texttt{-{}-n 2000 -{}-semilla 2026 -{}-fecha-referencia 2026-12-06}) para poder obtener los mismos datos si hace falta repetirla.
 
 En el muestreo aparecieron dos casos propios de los datos de CPIC:
 \begin{itemize}
-  \item Los 254 pacientes con warfarina no llevan genotipo de CYP4F2 ni de VKORC1 porque CPIC no publica tabla de diplotipos para esos genes (sí llevan CYP2C9).
-  \item CPIC no trae frecuencias para SLCO1B1 en población \texttt{Latino} (37 casos) ni para NUDT15 en \texttt{Sub-Saharan African} (2 casos); en vez de inventarlas, el script omite ese genotipo.
+  \item Los 254 pacientes con warfarina no llevan genotipo de \textit{CYP4F2} ni de \textit{VKORC1} porque CPIC no publica tabla de diplotipos para esos genes (sí llevan \textit{CYP2C9}).
+  \item CPIC no trae frecuencias para \textit{SLCO1B1} en población \texttt{Latino} (37 casos) ni para \textit{NUDT15} en \texttt{Sub-Saharan African} (2 casos); en vez de inventarlas, el script omite ese genotipo.
 \end{itemize}
 
 Por último, \path{src/t1/cargar_pacientes.py} valida los datos antes y durante la carga. En local comprueba el esquema con \path{src/t1/validar_contrato.py}, que no haya \texttt{\_id} repetidos y que cada \path{condicion_snomed_ref} esté en los diagnósticos SNOMED CT de ese paciente. En MongoDB Atlas crea la colección con el validador \texttt{\$jsonSchema} (\texttt{validationLevel: strict} y \texttt{validationAction: error}), de modo que el servidor rechaza cualquier documento que no cumpla el contrato.

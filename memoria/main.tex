@@ -21,12 +21,6 @@
 
 \clearpage
 
-\ifdef{\addacknowledgments}{
-    \thispagestyle{onlyfooter}
-    \input{pages/03-agradecimientos.tex}
-    \clearpage
-}{}
-
 \thispagestyle{onlyfooter}
 \input{pages/04-resumen.tex}
 
@@ -34,7 +28,7 @@
 
 \renewcommand{\contentsname}{Índice de contenidos}
 \setcounter{tocdepth}{2}
-\tableofcontents
+{\setlength{\parskip}{0pt}\linespread{0.95}\selectfont\tableofcontents}
 
 \clearpage
 
@@ -62,22 +56,5 @@
 \addcontentsline{toc}{chapter}{Bibliografía}
 \label{chapter:references}
 \printbibliography
-
-\ifdef{\addappendix}{
-    \clearpage
-    \thispagestyle{empty}
-
-    \vspace*{\fill}
-    \begin{center}
-        {\huge Apéndices}
-    \end{center}
-    \vspace*{\fill}
-
-    \appendix
-
-    \begin{appendices}
-        \input{pages/06-anexos.tex}
-    \end{appendices}
-}{}
 
 \end{document}

@@ -2,36 +2,36 @@
 
 \section{Contexto y motivación}
 
-La respuesta a un medicamento puede variar entre pacientes. Parte de esta variabilidad está relacionada con diferencias genéticas que afectan al metabolismo o a la acción de determinados fármacos. La farmacogenómica estudia estas relaciones y permite incorporar la información genética a la interpretación de la respuesta al tratamiento. Para facilitar su aplicación, el \textit{Clinical Pharmacogenetics Implementation Consortium} (CPIC) elabora guías que relacionan los resultados genéticos con recomendaciones de prescripción basadas en la evidencia \cite{relling2011cpic}.
+La respuesta a un medicamento puede variar mucho de una persona a otra, y parte de esa variación viene de diferencias genéticas que cambian cómo el organismo metaboliza o responde a ciertos fármacos. La farmacogenómica estudia esas relaciones para adaptar el tratamiento a cada paciente. Con ese fin, el \textit{Clinical Pharmacogenetics Implementation Consortium} (CPIC) publica guías que enlazan resultados genéticos con recomendaciones de prescripción basadas en evidencia clínica \cite{relling2011cpic}.
 
-Un ejemplo es la relación entre el gen \textit{CYP2C19} y el clopidogrel. Este antiagregante requiere una transformación metabólica para producir su efecto, en la que participa la enzima codificada por dicho gen. Determinadas variantes reducen esta activación y pueden disminuir la respuesta al tratamiento. La guía de CPIC contempla recomendaciones según el fenotipo del paciente y la indicación clínica, lo que muestra la necesidad de interpretar conjuntamente la información genética y el contexto de la prescripción \cite{lee2022clopidogrel}.
+Un caso conocido es el del gen \textit{CYP2C19} y el clopidogrel. Este antiagregante necesita activarse en el hígado mediante la enzima que codifica ese gen; algunas variantes reducen esa activación y hacen que el medicamento pierda efecto. La guía de CPIC propone alternativas según el fenotipo del paciente y el motivo clínico de la receta, lo que muestra que hay que mirar a la vez la genética y el contexto de la prescripción \cite{lee2022clopidogrel}.
 
-Desde la perspectiva de la integración de datos, el problema consiste en relacionar tres tipos de información: los resultados genéticos del paciente, los medicamentos prescritos y el conocimiento recogido en las guías farmacogenéticas. Estos datos pueden proceder de fuentes distintas y utilizar estructuras, identificadores y terminologías diferentes. Disponer de ellos por separado no garantiza que puedan relacionarse de forma correcta. Por ello, el proyecto plantea una representación común que permita identificar las entidades, conservar la procedencia de la información y consultar sus relaciones.
+El problema técnico de fondo es cómo enlazar tres fuentes que suelen vivir separadas: los resultados genéticos del paciente, sus medicamentos prescritos y las guías farmacogenéticas. Cada una usa formatos, códigos y vocabularios distintos, y tenerlas por separado no basta para cruzarlas bien. Por eso hace falta un modelo común que identifique cada entidad con códigos estándar, conserve de dónde sale cada dato y permita consultar sus relaciones.
 
-En este contexto surge \textbf{FarmacoGen}, un prototipo académico orientado a la revisión de prescripciones por parte de un servicio de farmacia hospitalaria. Su propósito es reunir información clínica sintética y conocimiento farmacogenético de fuentes públicas para facilitar la consulta de recomendaciones asociadas al perfil genético de un paciente. El caso de uso permite aplicar los contenidos de la asignatura de Estándares de Datos Abiertos e Integración de Datos a un problema del ámbito sanitario.
+Con esa idea nace \textbf{FarmacoGen}, un prototipo académico pensado para ayudar a un servicio de farmacia hospitalaria a revisar recetas frente al perfil genético del paciente. El trabajo reúne historias sintéticas y conocimiento farmacogenético de fuentes abiertas para aplicar los contenidos de Estándares de Datos Abiertos e Integración de Datos a un problema sanitario real.
 
 \section{Objetivos}
 
 \subsection{Objetivo general}
 
-Diseñar y desarrollar un prototipo de integración de datos farmacogenéticos que relacione pacientes, farmacogenes y fármacos mediante identificadores y estructuras normalizadas, y permita consultar recomendaciones relevantes para la revisión de prescripciones.
+Diseñar y construir un prototipo de integración de datos farmacogenéticos que relacione pacientes, farmacogenes y fármacos con identificadores estándar y permita consultar qué recetas conviene revisar según el perfil genético.
 
 \subsection{Objetivos específicos}
 
 \begin{enumerate}
-    \item Diseñar una base de datos documental con tres colecciones relacionadas, \texttt{pacientes}, \texttt{farmacogenes} y \texttt{farmacos}, definiendo sus campos, sus niveles de anidamiento y sus reglas de validación.
-    \item Integrar información farmacogenética de CPIC y datos de medicamentos de CIMA con pacientes sintéticos, manteniendo las referencias entre las entidades y la trazabilidad de las fuentes.
-    \item Aplicar estándares e identificadores del ámbito sanitario y genómico, tomando como referencia HL7 FHIR para la estructura clínica y terminologías como SNOMED CT, HGNC, RxNorm y ATC para representar las entidades del proyecto.
-    \item Desarrollar consultas que combinen las colecciones y presentar sus resultados en vistas HTML mediante transformaciones XML y XSLT, incluyendo un panel de alertas, una ficha farmacogenética del paciente y una vista de estadísticas del servicio.
-    \item Representar el dominio mediante una ontología y consultas SPARQL que permitan explorar las relaciones entre pacientes, genes, fármacos y recomendaciones.
-    \item Comprobar la coherencia de los datos y documentar el proceso para facilitar su revisión y reproducción.
+    \item Diseñar una base de datos documental con tres colecciones relacionadas (\texttt{pacientes}, \texttt{farmacogenes} y \texttt{farmacos}), con sus campos, niveles de anidamiento y reglas de validación.
+    \item Unir datos farmacogenéticos de CPIC y medicamentos de CIMA con pacientes sintéticos, manteniendo los enlaces entre colecciones y guardando el origen de cada dato.
+    \item Usar estándares e identificadores sanitarios y genómicos: HL7 FHIR para la parte clínica y terminologías como SNOMED CT, CIE-10, HGNC, RxNorm y ATC.
+    \item Escribir consultas que crucen las tres colecciones y mostrar sus salidas en páginas HTML mediante XML y XSLT: un panel de alertas, una ficha de paciente y una vista de estadísticas del servicio.
+    \item Representar el dominio en una ontología OWL y diseñar consultas SPARQL para explorar las relaciones entre pacientes, genes, fármacos y recomendaciones.
+    \item Comprobar que los datos no tienen errores ni enlaces rotos y documentar el proceso para que cualquiera pueda revisarlo y repetirlo.
 \end{enumerate}
 
 \section{Alcance del proyecto}
 
-FarmacoGen se plantea como una demostración de integración y consulta de datos. El diseño combina información de referencia procedente de fuentes públicas con registros de pacientes sintéticos, de modo que el caso de uso pueda estudiarse sin incorporar información personal de pacientes reales.
+FarmacoGen es una prueba de integración y consulta de datos. Combina fuentes públicas reales con registros de pacientes sintéticos, de modo que se puede trabajar sobre un caso clínico realista sin utilizar datos personales de personas reales.
 
-El alcance comprende el modelado documental, la consulta y visualización de los datos y su representación semántica. Las alertas previstas se basan en las recomendaciones recogidas en las fuentes seleccionadas; el trabajo no incluye una validación clínica de su uso ni una evaluación de resultados terapéuticos. La evaluación del prototipo se centra en la estructura de los datos, la coherencia de sus relaciones y el funcionamiento de las consultas. La Figura~\ref{fig:arquitectura} ofrece una vista general de las fuentes externas, la base de datos documental y las dos salidas del sistema.
+El proyecto cubre la base de datos documental, las consultas con transformación a HTML y la parte semántica. Las alertas se basan en las guías públicas descargadas; no se ha probado en un entorno hospitalario real ni evalúa resultados en pacientes. La comprobación del prototipo se centra en el esquema de los datos, la ausencia de enlaces rotos y el funcionamiento de las consultas. La Figura~\ref{fig:arquitectura} resume las fuentes externas, la base de datos y las dos salidas del sistema.
 
 \begin{figure}[H]
 \centering
@@ -46,11 +46,11 @@ El alcance comprende el modelado documental, la consulta y visualización de los
 Tras esta introducción, el resto del documento se organiza en siete capítulos:
 
 \begin{itemize}
-    \item El Capítulo~\ref{chap:estado-arte} revisa el estado del arte sobre estándares clínicos (HL7 FHIR, SNOMED CT y CIE) y recursos farmacogenómicos de referencia (CPIC, PharmVar y HGNC).
-    \item El Capítulo~\ref{chap:metodologia} explica el reparto de tareas del equipo, la planificación, el flujo de trabajo en GitHub, el contrato de datos y las herramientas empleadas.
-    \item El Capítulo~\ref{chap:diseno-bd} detalla el diseño, la carga y la validación de las tres colecciones de MongoDB (\texttt{farmacogenes}, \texttt{farmacos} y \texttt{pacientes}).
+    \item El Capítulo~\ref{chap:estado-arte} revisa los estándares clínicos (HL7 FHIR, SNOMED CT y CIE) y los recursos farmacogenómicos de referencia (CPIC, PharmVar y HGNC).
+    \item El Capítulo~\ref{chap:metodologia} explica el reparto de tareas del equipo, la planificación, el trabajo en GitHub, el contrato de datos y las herramientas usadas.
+    \item El Capítulo~\ref{chap:diseno-bd} detalla el diseño, la carga y la comprobación de las tres colecciones de MongoDB (\texttt{farmacogenes}, \texttt{farmacos} y \texttt{pacientes}).
     \item El Capítulo~\ref{chap:consultas-xslt} describe el script genérico en Python, los pipelines de agregación de MongoDB y las hojas XSLT que generan las tres vistas HTML.
     \item El Capítulo~\ref{chap:ontologia} recoge la ontología OWL, el razonamiento con HermiT, las consultas SPARQL y la exportación desde MongoDB con RDFlib.
-    \item El Capítulo~\ref{chap:resultados} reúne los resultados de integridad, las cifras de alertas y las salidas obtenidas en las fases T1, T2 y T3.
-    \item El Capítulo~\ref{chap:conclusiones} resume las conclusiones del trabajo, sus limitaciones actuales y las posibles líneas de mejora futura.
+    \item El Capítulo~\ref{chap:resultados} reúne las cifras de calidad, las alertas detectadas y las salidas obtenidas en T1, T2 y T3.
+    \item El Capítulo~\ref{chap:conclusiones} resume las conclusiones, las limitaciones actuales y las posibles mejoras futuras.
 \end{itemize}

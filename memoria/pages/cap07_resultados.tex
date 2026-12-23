@@ -22,7 +22,7 @@ La Tabla~\ref{tab:res-volumen} resume el volumen de cada colección por niveles 
 \begin{tabular}{|p{2.3cm}|r|p{7.6cm}|p{2.6cm}|}
 \hline
 \textbf{Colección} & \textbf{Docs.} & \textbf{Elementos anidados} & \textbf{Documento más grande} \\ \hline
-\texttt{farmacogenes} & 21 & 1.377 alelos, 1.963 variantes sobre GRCh38, 2.949 frecuencias y 112.880 diplotipos. & HGNC:10483 (RYR1), 8,05~MB \\ \hline
+\texttt{farmacogenes} & 21 & 1.377 alelos, 1.963 variantes sobre GRCh38, 2.949 frecuencias y 112.880 diplotipos. & HGNC:10483 (\textit{RYR1}), 8,05~MB \\ \hline
 \texttt{farmacos} & 72 & 90 interacciones PGx, 208 recomendaciones directas, 851 condicionadas (con 1.447 condiciones) y 1.517 presentaciones de CIMA. & RxNorm:704, 192,2~KB \\ \hline
 \texttt{pacientes} & 2.000 & 3.462 diagnósticos (6.924 códigos SNOMED CT y CIE-10), 4.777 genotipos y 3.462 prescripciones. & pac-1578, 4,0~KB \\ \hline
 \end{tabular}
@@ -30,7 +30,7 @@ La Tabla~\ref{tab:res-volumen} resume el volumen de cada colección por niveles 
 \label{tab:res-volumen}
 \end{table}
 
-El documento más grande es el de RYR1, con 8,05~MB por sus 60.378 diplotipos, que queda por debajo de la mitad del límite de MongoDB. Los pacientes se generaron con la semilla 2026, por lo que la cohorte se puede volver a crear igual. Los 18 códigos SNOMED CT y los 18 códigos CIE-10 del catálogo de diagnósticos se comprobaron en \texttt{tx.fhir.org} y los 36 resultaron válidos (sección~\ref{sec:diseno-pacientes}).
+El documento más grande es el de \textit{RYR1}, con 8,05~MB por sus 60.378 diplotipos, que queda por debajo de la mitad del límite de MongoDB. Los pacientes se generaron con la semilla 2026, por lo que la cohorte se puede volver a crear igual. Los 18 códigos SNOMED CT y los 18 códigos CIE-10 del catálogo de diagnósticos se comprobaron en \texttt{tx.fhir.org} y los 36 resultaron válidos (sección~\ref{sec:diseno-pacientes}).
 
 Lo más importante para la integración son los enlaces entre colecciones. La auditoría no encontró ningún enlace roto:
 
@@ -40,7 +40,7 @@ Lo más importante para la integración son los enlaces entre colecciones. La au
     \item Las 3.462 recetas enlazan con un fármaco existente y con un diagnóstico SNOMED CT del propio paciente.
 \end{itemize}
 
-El único AVISO está justificado: 36 de las 208 recomendaciones directas traen el texto \texttt{"n/a"} en su implicación clínica. Es el texto original de CPIC en reglas del tipo \emph{No Recommendation}, por lo que lo hemos conservado tal cual en lugar de inventar un valor. Los avisos de tipo INFO corresponden a listas vacías que el contrato de datos permite, como los genes CYP4F2 y VKORC1, que no tienen tabla de diplotipos en CPIC.
+El único AVISO está justificado: 36 de las 208 recomendaciones directas traen el texto \texttt{"n/a"} en su implicación clínica. Es el texto original de CPIC en reglas del tipo \emph{No Recommendation}, por lo que lo hemos conservado tal cual en lugar de inventar un valor. Los avisos de tipo INFO corresponden a listas vacías que el contrato de datos permite, como los genes \textit{CYP4F2} y \textit{VKORC1}, que no tienen tabla de diplotipos en CPIC.
 
 \section{Resultados clínicos de las vistas HTML (T2)}
 \label{sec:res-vistas}
@@ -55,7 +55,7 @@ Las tres vistas HTML y sus capturas se describen en el Capítulo~\ref{chap:consu
 \hline
 \textbf{Vista} & \textbf{Resultado principal} & \textbf{Tiempo} \\ \hline
 q1. Panel del farmacéutico & 2.885 prescripciones activas revisadas: 673 con alerta, 1.286 sin evaluar por completo y 926 con recomendación pero sin alerta. & 8,71~s \\ \hline
-q2. Ficha de \texttt{pac-0470} & 3 diagnósticos, 2 genotipos de prioridad alta (CYP2C19 \texttt{*1/*2} y SLCO1B1 \texttt{*1/*15}), 3 recetas activas y 5 alertas CPIC. & 1,53~s \\ \hline
+q2. Ficha de \texttt{pac-0470} & 3 diagnósticos, 2 genotipos de prioridad alta (\textit{CYP2C19} \texttt{*1/*2} y \textit{SLCO1B1} \texttt{*1/*15}), 3 recetas activas y 5 alertas CPIC. & 1,53~s \\ \hline
 q3. Estadística del servicio & 655 de 2.000 pacientes (32,8~\%) y 760 de 3.462 prescripciones (22,0~\%) con alguna alerta. & 2,29~s \\ \hline
 \end{tabular}
 \caption{Resultados y tiempo de generación de las tres vistas HTML sobre MongoDB Atlas.}
@@ -64,9 +64,9 @@ q3. Estadística del servicio & 655 de 2.000 pacientes (32,8~\%) y 760 de 3.462 
 
 En el panel q1, el farmacéutico no tiene que revisar las 2.885 recetas activas una a una: el sistema separa las 673 que necesitan atención. Además, marca aparte las 1.286 que dependen de reglas de CPIC con puntuación de actividad o con dos genes, para no dar una alerta que podría ser falsa (sección~\ref{sec:q1-t2}).
 
-La ficha q2 muestra el valor de unir las tres colecciones. La paciente \texttt{pac-0470} es una mujer con infarto agudo de miocardio, enfermedad por reflujo gastroesofágico e hipercolesterolemia. Toma clopidogrel, pantoprazol y simvastatina, y es metabolizadora intermedia de CYP2C19 y tiene función disminuida de SLCO1B1. En una sola página aparecen sus cinco alertas con la recomendación de CPIC correspondiente, algo que con los datos por separado obligaría a consultar varias fuentes (sección~\ref{sec:q2-t2}).
+La ficha q2 muestra el valor de unir las tres colecciones. La paciente \texttt{pac-0470} es una mujer con infarto agudo de miocardio, enfermedad por reflujo gastroesofágico e hipercolesterolemia. Toma clopidogrel, pantoprazol y simvastatina, y es metabolizadora intermedia de \textit{CYP2C19} y tiene función disminuida de \textit{SLCO1B1}. En una sola página aparecen sus cinco alertas con la recomendación de CPIC correspondiente, algo que con los datos por separado obligaría a consultar varias fuentes (sección~\ref{sec:q2-t2}).
 
-La vista q3 da una visión del servicio completo. Los cinco fármacos con más alertas son omeprazol (208 de 367 recetas, 56,7~\%), pantoprazol (147 de 254, 57,9~\%), lansoprazol (83 de 141, 58,9~\%), escitalopram (81 de 139, 58,3~\%) y clopidogrel (75 de 146, 51,4~\%). Los cinco dependen de CYP2C19, lo que indica que un servicio que quisiera empezar con pocos genes sacaría el mayor beneficio genotipando este (sección~\ref{sec:q3-t2}).
+La vista q3 da una visión del servicio completo. Los cinco fármacos con más alertas son omeprazol (208 de 367 recetas, 56,7~\%), pantoprazol (147 de 254, 57,9~\%), lansoprazol (83 de 141, 58,9~\%), escitalopram (81 de 139, 58,3~\%) y clopidogrel (75 de 146, 51,4~\%). Los cinco dependen de \textit{CYP2C19}, lo que indica que un servicio que quisiera empezar con pocos genes sacaría el mayor beneficio genotipando este (sección~\ref{sec:q3-t2}).
 
 \section{Ontología OWL, razonador y consultas SPARQL (T3)}
 \label{sec:res-ontologia}
@@ -108,7 +108,7 @@ C4 & Pacientes, recetas activas y alertas por diagnóstico SNOMED CT. & 6 & 18 \
 C5 & Mapa de recomendaciones por fármaco (152 directas y 4 condicionadas en Atlas). & 15 & 156 \\ \hline
 C6 & Recetas de riesgo inferidas por HermiT, con paciente y diagnóstico. & 4 & 4 \\ \hline
 \end{tabular}
-\caption{Filas devueltas por las seis consultas SPARQL sobre \texttt{ontologia\_reasoned.owl} y sobre el grafo unido de Atlas (49.630 tripletas).}
+\caption[Filas devueltas por las seis consultas SPARQL sobre la ontología razonada y el grafo de Atlas.]{Filas devueltas por las seis consultas SPARQL sobre \texttt{ontologia\_reasoned.owl} y sobre el grafo unido de Atlas (49.630 tripletas).}
 \label{tab:res-sparql}
 \end{table}
 

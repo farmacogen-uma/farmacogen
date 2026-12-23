@@ -114,18 +114,17 @@ La colección \texttt{pacientes} de FarmacoGen sigue la estructura de HL7 FHIR R
 pacientes sintéticos. La Tabla~\ref{tab:ea-fhir-farmacogen} resume qué estándar
 utiliza cada parte del documento.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \small
-\begin{tabular}{p{3.2cm}p{3.2cm}p{7cm}}
+\begin{tabular}{|p{3.2cm}|p{3.7cm}|p{6.5cm}|}
 \hline
 \textbf{Campo} & \textbf{Recurso FHIR R4} & \textbf{Codificación} \\
 \hline
-Documento raíz & \texttt{Patient} & Sexo administrativo con el vocabulario de FHIR. \\
-\texttt{condiciones} & \texttt{Condition} & \texttt{CodeableConcept} con SNOMED CT obligatorio y CIE-10 de la OMS. \\
-\texttt{genotipos} & \texttt{Observation} & Gen con identificador HGNC; diplotipo, fenotipo y prioridad según CPIC. \\
-\texttt{prescripciones} & \texttt{MedicationRequest} & Fármaco con RxNorm y referencia al diagnóstico SNOMED CT que la justifica. \\
-\hline
+Documento raíz & \texttt{Patient} & Sexo administrativo con el vocabulario de FHIR. \\ \hline
+\texttt{condiciones} & \texttt{Condition} & \texttt{CodeableConcept} con SNOMED CT obligatorio y CIE-10 de la OMS. \\ \hline
+\texttt{genotipos} & \texttt{Observation} & Gen con identificador HGNC; diplotipo, fenotipo y prioridad según CPIC. \\ \hline
+\texttt{prescripciones} & \texttt{MedicationRequest} & Fármaco con RxNorm y referencia al diagnóstico SNOMED CT que la justifica. \\ \hline
 \end{tabular}
 \caption{Uso de los estándares clínicos en la colección \texttt{pacientes}.}
 \label{tab:ea-fhir-farmacogen}

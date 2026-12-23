@@ -7,27 +7,27 @@
 \chapter{Metodología}
 \label{chap:metodologia}
 
-FarmacoGen se ha desarrollado entre seis estudiantes durante ocho semanas, del 23 de noviembre de 2026 al 20 de enero de 2027. Como el trabajo combina una base de datos documental, consultas con XML y XSLT, una ontología OWL con SPARQL y una memoria en formato TFG, necesitábamos una forma de organizarnos que dejara avanzar a varias personas a la vez sin pisarnos ni romper el código de los demás. En este capítulo recogemos cómo repartimos el trabajo, cómo planificamos las entregas, qué reglas seguimos en GitHub y qué herramientas hemos usado.
+FarmacoGen se planificó entre seis estudiantes a lo largo de ocho semanas, del 23 de noviembre de 2026 al 20 de enero de 2027 (fecha oficial de cierre de la memoria). Como el trabajo combina una base de datos documental, consultas con XML y XSLT, una ontología OWL con SPARQL y una memoria en formato TFG, necesitábamos una forma de organizarnos que dejara avanzar a varias personas a la vez sin pisarnos ni romper el código de los demás. Gracias a ese trabajo en paralelo, tras la presentación del 16 de diciembre logramos adelantar la entrega de T3 y cerrar la memoria el 23 de diciembre de 2026, antes del parón de Navidad y de los exámenes de enero. En este capítulo recogemos cómo repartimos el trabajo, cómo planificamos las entregas, qué reglas seguimos en GitHub y qué herramientas hemos usado.
 
 \section{Organización del equipo y reparto}
 \label{sec:met-equipo}
 
 Dividimos el grupo en tres parejas, una por cada colección de MongoDB. Cada pareja se ha encargado de principio a fin de su colección en T1 (descarga o generación, carga y documentación), de una de las tres vistas HTML en T2 y de dos de las seis consultas SPARQL en T3. Además, cada integrante asumió una tarea transversal para que ninguna parte del proyecto quedara sin dueño. La Tabla~\ref{tab:met-reparto} resume ese reparto.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \small
 \begin{tabular}{|>{\raggedright\arraybackslash}p{4.0cm}|>{\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}p{7.1cm}|}
 \hline
-\textbf{Integrante} & \textbf{Colección (T1) y vista (T2)} & \textbf{Papel transversal} \\ \hline
-Antonio Sánchez Doña & \texttt{pacientes} y vista \texttt{q2} & Coordinación, calendario, contrato de datos, issues, \texttt{README.md} y entregas. \\ \hline
-Ana María Pahontu & \texttt{pacientes} y vista \texttt{q2} & Modelo de la ontología OWL en Protégé y versión razonada (T3). \\ \hline
-Benjamín Cortés Fernández & \texttt{farmacogenes} y vista \texttt{q3} & Comprobación de integridad de la base de datos y presentación intermedia. \\ \hline
-Nicolás Sánchez Alonso & \texttt{farmacogenes} y vista \texttt{q3} & Reto de T3 con RDFlib (grafo desde MongoDB y ejecutor SPARQL). \\ \hline
-Aixa Hamed Segura & \texttt{farmacos} y vista \texttt{q1} & Maquetación e integración de la memoria en LaTeX y Overleaf. \\ \hline
-Javier González Ortega & \texttt{farmacos} y vista \texttt{q1} & Script genérico de T2 y creación de la organización y el repositorio en GitHub. \\ \hline
+\textbf{Integrante} & \textbf{Colección (T1) y vista (T2)} & \textbf{Papel transversal y capítulos de memoria} \\ \hline
+Antonio Sánchez Doña & \texttt{pacientes} y vista \texttt{q2} & Coordinación, contrato de datos, issues, \texttt{README.md}, entregas y capítulos 3, 4 (\texttt{pacientes}), 6 y 8. \\ \hline
+Ana María Pahontu & \texttt{pacientes} y vista \texttt{q2} & Modelo de la ontología OWL y versión razonada en Protégé (T3) y capítulos 2 (farmacogenómica) y 6. \\ \hline
+Benjamín Cortés Fernández & \texttt{farmacogenes} y vista \texttt{q3} & Auditoría de integridad de la base de datos, presentación intermedia y capítulos 4 (\texttt{farmacogenes}) y 7. \\ \hline
+Nicolás Sánchez Alonso & \texttt{farmacogenes} y vista \texttt{q3} & Reto de T3 con RDFlib (exportación desde MongoDB y SPARQL) y capítulos 2 (estándares clínicos) y 6. \\ \hline
+Aixa Hamed Segura & \texttt{farmacos} y vista \texttt{q1} & Maquetación e integración de la memoria en LaTeX y Overleaf y capítulos 1, 4 (\texttt{farmacos}) y 8. \\ \hline
+Javier González Ortega & \texttt{farmacos} y vista \texttt{q1} & Script genérico de T2, creación del repositorio en GitHub y capítulo 5. \\ \hline
 \end{tabular}
-\caption{Reparto de colecciones, vistas y responsabilidades transversales en el equipo.}
+\caption{Reparto de colecciones, vistas, responsabilidades transversales y redacción de la memoria en el equipo.}
 \label{tab:met-reparto}
 \end{table}
 
@@ -56,12 +56,12 @@ Al empezar el 23 de noviembre redactamos una propuesta común y un calendario de
 \label{tab:met-hitos}
 \end{table}
 
-Para comparar lo previsto al inicio con el avance real, la Figura~\ref{fig:gantt} muestra el diagrama de Gantt por fases elaborado a partir del calendario compartido y de las fechas reales de cierre de issues y Pull Requests en GitHub hasta el 20 de diciembre de 2026.
+Para comparar lo previsto al inicio con la ejecución real, la Figura~\ref{fig:gantt} muestra el diagrama de Gantt por fases elaborado a partir del calendario compartido y de las fechas reales de cierre de issues, Pull Requests y entregas hasta el cierre de la memoria el 23 de diciembre de 2026. Como las clases terminaban el 16 de diciembre y en enero comienzan los exámenes, el equipo optó por completar T3 y la memoria antes del parón navideño, manteniendo el tramo posterior como margen de revisión hasta el cierre oficial del 20 de enero de 2027.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.97\textwidth]{images/fig_gantt_planificacion.pdf}
-\caption{Diagrama de Gantt previsto frente al avance real de FarmacoGen (corte a 20 de diciembre de 2026), elaborado a partir del calendario inicial y del historial de issues y Pull Requests en GitHub.}
+\caption{Diagrama de Gantt previsto frente a la ejecución real de FarmacoGen, elaborado a partir del calendario inicial y del historial de issues, Pull Requests y entregas en GitHub.}
 \label{fig:gantt}
 \end{figure}
 
@@ -70,7 +70,7 @@ Para seguir el día a día pasamos las tareas del calendario a 60 issues en GitH
 \section{Flujo de trabajo en GitHub}
 \label{sec:met-flujo}
 
-Creamos la organización \texttt{farmacogen-uma} en GitHub para que el repositorio \texttt{farmacogen} no dependiera de ninguna cuenta personal. Durante T1 y T2 el repositorio se mantuvo privado para evitar filtrar credenciales o borradores, y el 18 de diciembre pasó a ser público una vez comprobado que no contenía datos sensibles.
+Creamos la organización \texttt{farmacogen-uma} en GitHub para que el repositorio público (\url{https://github.com/farmacogen-uma/farmacogen}) no dependiera de ninguna cuenta personal. Durante T1 y T2 el repositorio se mantuvo privado para evitar filtrar credenciales o borradores, y el 18 de diciembre pasó a ser público una vez comprobado que no contenía datos sensibles.
 
 Para evitar conflictos al trabajar seis personas a la vez acordamos cinco reglas:
 \begin{enumerate}
@@ -78,7 +78,7 @@ Para evitar conflictos al trabajar seis personas a la vez acordamos cinco reglas
   \item Todo cambio entra mediante Pull Request ligado a su issue (\texttt{Closes \#N} o \texttt{Refs \#N}) y necesita la revisión y aprobación de otra persona del equipo antes de fusionarse. Al pasar el repositorio a público activamos además una regla de protección sobre \texttt{main} que exige al menos una aprobación, junto con el borrado automático de ramas tras la fusión.
   \item Nunca se suben credenciales ni descargas pesadas. El archivo \texttt{.gitignore} excluye \texttt{.env}, el entorno virtual \texttt{.venv/}, los datos descargados en \texttt{data/raw/}, los grafos generados en \texttt{data/rdf/} y las salidas HTML en \texttt{dist/}. En el repositorio solo va la plantilla \texttt{.env.example} y los scripts que descargan o generan los datos.
   \item El código Python se escribe con comentarios en español, recibe sus opciones por consola con \texttt{argparse} (sin rutas, consultas ni contraseñas escritas en el código) y se formatea con \texttt{black} e \texttt{isort} según \texttt{pyproject.toml} (longitud máxima de 88 caracteres).
-  \item La memoria sigue la plantilla de TFG de la Universidad de Málaga dentro de la carpeta \texttt{memoria/} y en un proyecto de Overleaf. Para no editar todos el mismo archivo a la vez, cada responsable o pareja sube su capítulo o sección como un fichero \texttt{.tex} aparte en \texttt{memoria/pages/} mediante Pull Request, y la coordinadora de la memoria los enlaza en \texttt{05-cuerpo.tex} con \texttt{\textbackslash input}.
+  \item La memoria sigue la plantilla de TFG de la Universidad de Málaga dentro de la carpeta \texttt{memoria/} y en un proyecto de Overleaf. Para no editar todos el mismo archivo a la vez, cada responsable o pareja sube su capítulo o sección como un fichero \texttt{.tex} aparte en \texttt{memoria/pages/} mediante Pull Request, y la coordinadora de la memoria los enlaza en \texttt{05-cuerpo.tex} con \texttt{\textbackslash include} (lo que permite compilar capítulo a capítulo con \texttt{\textbackslash includeonly} en Overleaf gratuito).
 \end{enumerate}
 
 \section{Contrato de datos y control de calidad}
@@ -86,7 +86,7 @@ Para evitar conflictos al trabajar seis personas a la vez acordamos cinco reglas
 
 El mayor riesgo en un proyecto de integración hecho en grupo es que cada pareja nombre los campos a su manera y luego los \texttt{\$lookup} no encajen. Para evitarlo, antes de escribir los scripts de carga definimos un contrato común en la carpeta \texttt{schemas/} con tres archivos en formato \texttt{\$jsonSchema} de MongoDB (\texttt{farmacogenes.json}, \texttt{farmacos.json} y \texttt{pacientes.json}) y sus documentos de ejemplo en \texttt{schemas/ejemplos/}.
 
-Cada colección se diseñó con cuatro niveles de anidamiento, con \texttt{additionalProperties: false} y con listas de subdocumentos en lugar de claves dinámicas. Cuando durante la carga aparecieron casos reales de CPIC que no cabían en la versión inicial (los genes CYP4F2 y VKORC1 sin tabla de diplotipos, y las recomendaciones condicionadas a dos genes o a puntuación de actividad), el cambio del contrato se propuso y revisó en un Pull Request específico (PR~\#82) para que las tres parejas mantuvieran el mismo esquema.
+Cada colección se diseñó con cuatro niveles de anidamiento, con \texttt{additionalProperties: false} y con listas de subdocumentos en lugar de claves dinámicas. Cuando durante la carga aparecieron casos reales de CPIC que no cabían en la versión inicial (los genes \textit{CYP4F2} y \textit{VKORC1} sin tabla de diplotipos, y las recomendaciones condicionadas a dos genes o a puntuación de actividad), el cambio del contrato se propuso y revisó en un Pull Request específico (PR~\#82) para que las tres parejas mantuvieran el mismo esquema.
 
 Las comprobaciones de calidad se repartieron en cuatro capas:
 \begin{itemize}

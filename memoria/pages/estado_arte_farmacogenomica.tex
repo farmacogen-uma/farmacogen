@@ -11,7 +11,7 @@ respuesta a los fármacos, tanto en su eficacia como en su toxicidad. Tras déca
 investigación, se han identificado variantes en unos 20 genes que afectan a unos 80
 medicamentos y que ya tienen utilidad en la práctica clínica \cite{relling2015pgx}.
 Para que un resultado genético llegue a cambiar una prescripción no basta con
-conocer la variante, sino que hace falta saber cómo se llama de forma inequívoca,
+conocer la variante, sino que hace falta saber cómo se llama sin ambigüedad,
 qué efecto tiene sobre la función de la proteína y qué debe hacer el clínico ante
 ese efecto. Del mismo modo que en los estándares clínicos de la
 Sección~\ref{sec:ea-estandares-clinicos}, estas necesidades se reparten entre tres
@@ -62,7 +62,7 @@ hacer pruebas de genotipo o fenotipo de la deficiencia de dihidropirimidina
 deshidrogenasa antes de iniciar el tratamiento con fluorouracilo, capecitabina o
 tegafur \cite{aemps2020dpd}.
 
-Todo el contenido de CPIC se publica también como datos estructurados en una API
+Todo el contenido de CPIC se publica también en formato de tablas en una API
 pública de estilo REST, con tablas de genes, alelos, diplotipos, fármacos y
 recomendaciones \cite{cpicapi}. Esta API es la fuente principal de los datos reales
 de FarmacoGen.
@@ -135,17 +135,16 @@ datos reales del proyecto y proceden de la API de CPIC, enriquecida con la API R
 de HGNC. La Tabla~\ref{tab:ea-farmacogenomica} resume qué aporta cada fuente y dónde
 se guarda.
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \small
-\begin{tabular}{p{2.2cm}p{5.6cm}p{6.6cm}}
+\begin{tabular}{|p{2.2cm}|p{5.6cm}|p{6.6cm}|}
 \hline
 \textbf{Fuente} & \textbf{Qué aporta} & \textbf{Dónde se usa en FarmacoGen} \\
 \hline
-HGNC & Identificador estable, símbolo, nombre y banda cromosómica del gen. & Clave \texttt{\_id} de \texttt{farmacogenes} (por ejemplo \texttt{HGNC:2621}) y campos \texttt{gen\_ref} de \texttt{pacientes} y \texttt{farmacos}. \\
-PharmVar & Nomenclatura de alelos estrella y variantes que los definen. & Nombres de \texttt{alelos[]} y sus \texttt{variantes[]} en \texttt{farmacogenes}, tal como los distribuye CPIC. \\
-CPIC & Función de los alelos, frecuencias por población, tabla de diplotipo a fenotipo, nivel de evidencia y recomendaciones. & Campos \texttt{funcion}, \texttt{frecuencias[]} y \texttt{diplotipos[]} de \texttt{farmacogenes} e \texttt{interacciones\_pgx[]} de \texttt{farmacos}. \\
-\hline
+HGNC & Identificador estable, símbolo, nombre y banda cromosómica del gen. & Clave \texttt{\_id} de \texttt{farmacogenes} (por ejemplo \texttt{HGNC:2621}) y campos \texttt{gen\_ref} de \texttt{pacientes} y \texttt{farmacos}. \\ \hline
+PharmVar & Nomenclatura de alelos estrella y variantes que los definen. & Nombres de \texttt{alelos[]} y sus \texttt{variantes[]} en \texttt{farmacogenes}, tal como los distribuye CPIC. \\ \hline
+CPIC & Función de los alelos, frecuencias por población, tabla de diplotipo a fenotipo, nivel de evidencia y recomendaciones. & Campos \texttt{funcion}, \texttt{frecuencias[]} y \texttt{diplotipos[]} de \texttt{farmacogenes} e \texttt{interacciones\_pgx[]} de \texttt{farmacos}. \\ \hline
 \end{tabular}
 \caption{Uso de los recursos de farmacogenómica en FarmacoGen.}
 \label{tab:ea-farmacogenomica}
