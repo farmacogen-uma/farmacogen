@@ -1,4 +1,4 @@
-# T2 — Consulta 1: panel de alertas del farmacéutico
+# T2 - Consulta 1: panel de alertas del farmacéutico
 
 La consulta une `pacientes`, `farmacos` y `farmacogenes` para revisar las
 prescripciones activas de pacientes cuyo registro está activo. Devuelve una fila
