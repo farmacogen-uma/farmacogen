@@ -4,154 +4,81 @@
 \chapter{Consultas y vistas HTML}
 \label{chap:consultas-xslt}
 
-La segunda fase del proyecto (T2) tiene como objetivo explotar la información almacenada en MongoDB y presentar los resultados mediante vistas HTML orientadas al servicio de farmacia hospitalaria. Mientras que la primera fase se centra en la integración y validación de los datos, esta etapa permite consultar conjuntamente la información clínica, genética y farmacológica para identificar prescripciones que requieren revisión.
+La segunda fase del proyecto (T2) consiste en consultar los datos guardados en MongoDB y mostrar los resultados en páginas HTML pensadas para un servicio de farmacia hospitalaria. Mientras que T1 se centra en diseñar y cargar la base de datos, aquí se cruzan la información clínica, genética y farmacológica para localizar qué prescripciones conviene revisar.
 
-Para ello, se ha desarrollado un sistema que combina consultas de agregación de MongoDB, un script genérico en Python y transformaciones XSLT 1.0. Las consultas relacionan las tres colecciones del proyecto, mientras que el script convierte los resultados a XML y aplica hojas de estilo que generan páginas HTML.
-
-Se han implementado tres vistas complementarias: un panel de alertas farmacogenéticas, una ficha individual de paciente y una página de estadísticas del servicio de farmacia. Todas comparten una estructura de presentación común, aunque cada una responde a una necesidad de consulta diferente.
-
+Para conseguirlo hemos combinado tres piezas: consultas de agregación de MongoDB en ficheros de texto, un script genérico en Python que pasa los resultados a XML y hojas de estilo XSLT 1.0 que generan las páginas HTML. En total hemos construido tres vistas distintas (un panel de alertas, la ficha de una paciente y la estadística del servicio) con una presentación común.
 
 \section{Arquitectura y flujo de procesamiento}
 \label{sec:arquitectura-t2}
 
-La arquitectura de T2 separa el acceso a los datos, su transformación y su presentación. El proceso comienza con una consulta de agregación sobre MongoDB Atlas y termina con la generación de una página HTML que puede abrirse directamente en un navegador.
-
-El flujo de procesamiento consta de cuatro etapas:
+En T2 el acceso a los datos, la transformación y la presentación van por separado. El proceso empieza con una consulta de agregación sobre MongoDB Atlas y termina generando un fichero HTML que se abre en cualquier navegador sin necesidad de servidor web. El recorrido tiene cuatro pasos:
 
 \begin{enumerate}
-	\item \textbf{Ejecución de la consulta.}
-	Se lee un archivo de texto que contiene la colección de
-	MongoDB y el pipeline de agregación que debe ejecutarse.
-	
-	\item \textbf{Obtención de resultados.}
-	El script Python establece la conexión con MongoDB mediante
-	\texttt{pymongo} y recupera los documentos resultantes.
-	
-	\item \textbf{Conversión a XML.}
-	Los documentos BSON, representados como estructuras de
-	Python, se serializan en un árbol XML utilizando
-	\texttt{lxml.etree}.
-	
-	\item \textbf{Transformación XSLT.}
-	Una hoja de estilo XSLT 1.0 procesa el XML y genera
-	la página HTML correspondiente.
+	\item Se abre un fichero de texto que indica la colección de MongoDB y el pipeline de agregación.
+	\item El script de Python conecta mediante \texttt{pymongo} y recoge los documentos resultantes.
+	\item Los documentos BSON leídos en Python se convierten a un árbol XML con \texttt{lxml.etree}.
+	\item Una hoja XSLT 1.0 procesa ese XML y escribe la página HTML final.
 \end{enumerate}
 
-Esta separación permite modificar las consultas o las hojas de estilo sin alterar el funcionamiento del ejecutor. Además, el uso de XML como formato intermedio facilita la aplicación de tecnologías estándar de transformación de documentos.
-
+Al mantener separadas estas piezas se puede cambiar una consulta o retocar el diseño de una hoja XSLT sin tocar el código de Python.
 
 \section{Script genérico de ejecución}
 \label{sec:script-generico-t2}
 
-El componente central de esta fase es \texttt{src/t2/ejecutar\_consulta.py}, desarrollado en Python. Su principal característica es que no contiene consultas MongoDB ni hojas XSLT específicas incorporadas en el código, sino que recibe los archivos necesarios mediante argumentos de línea de comandos.
-
-Para ello, utiliza la biblioteca \texttt{argparse}, con seis parámetros (tres obligatorios y tres opcionales):
+El script central es \texttt{src/t2/ejecutar\_consulta.py}. No lleva dentro ninguna consulta de MongoDB ni ninguna hoja XSLT concreta, sino que recibe las rutas por línea de comandos con \texttt{argparse} mediante seis opciones (tres obligatorias y tres opcionales):
 
 \begin{itemize}
-	\item \texttt{-c}, \texttt{--consulta} (obligatorio): ruta del archivo que contiene
-	la consulta MongoDB.
-	
-	\item \texttt{-x}, \texttt{--xslt} (obligatorio): hoja de estilo XSLT que se aplicará
-	sobre los resultados.
-	
-	\item \texttt{-o}, \texttt{--salida} (obligatorio): ruta del archivo HTML generado.
-	
-	\item \texttt{--xml} (opcional): ruta para guardar el documento XML intermedio.
-	
-	\item \texttt{--bd} (opcional): nombre de la base de datos a consultar; si se omite, se usa la indicada en \texttt{MONGODB\_URI} o \texttt{farmacogen}.
-	
-	\item \texttt{--env} (opcional): ruta al archivo de credenciales (por defecto \texttt{.env}), que se carga con \texttt{override=True} para priorizar el fichero indicado sobre posibles variables previas del terminal y facilitar el cambio entre MongoDB Atlas y una instancia local.
+	\item \texttt{-c}, \texttt{-{}-consulta} (obligatorio): ruta al fichero de texto con la consulta de MongoDB.
+	\item \texttt{-x}, \texttt{-{}-xslt} (obligatorio): hoja XSLT que se aplica al XML.
+	\item \texttt{-o}, \texttt{-{}-salida} (obligatorio): ruta donde se guarda el HTML generado.
+	\item \texttt{-{}-xml} (opcional): ruta para guardar también el XML intermedio en disco.
+	\item \texttt{-{}-bd} (opcional): nombre de la base de datos; si se omite, toma la indicada en \texttt{MONGODB\_URI} o \texttt{farmacogen}.
+	\item \texttt{-{}-env} (opcional): ruta al fichero de credenciales (por defecto \texttt{.env}), cargado con \texttt{override=True} para que prevalezca sobre posibles variables previas de la terminal y permita alternar sin problemas entre Atlas y una instancia local.
 \end{itemize}
 
-Cada archivo de consulta contiene un objeto JSON con dos claves:
-\texttt{coleccion}, que identifica la colección sobre la que se ejecuta la operación, y \texttt{pipeline}, que contiene la secuencia de etapas de agregación.
+Cada fichero de consulta es un objeto JSON con dos claves: \texttt{coleccion} (sobre qué colección corre la agregación) y \texttt{pipeline} (la lista de etapas). Así el mismo programa ejecuta cualquier consulta sin cambiar el código fuente.
 
-De esta forma, el mismo programa puede ejecutar consultas diferentes sin modificar su código fuente.
-
-La conexión con MongoDB se realiza mediante \texttt{pymongo}. La cadena de conexión se obtiene de la variable \texttt{MONGODB\_URI}, cargada desde el archivo \texttt{.env} mediante \texttt{python-dotenv}. Esto evita almacenar credenciales directamente en el código y permite utilizar distintas instancias de MongoDB.
-
-Una vez ejecutada la consulta, el script transforma los resultados en XML mediante \texttt{lxml.etree}. Para mantener una estructura uniforme entre las tres vistas, se estableció una convención común: el elemento raíz es \texttt{<respuesta>} y cada documento o elemento de una lista se representa mediante un nodo \texttt{<item>}.
-
-Los nombres de los campos también se procesan para asegurar que sean etiquetas XML válidas: se eliminan guiones bajos iniciales (por ejemplo, \texttt{\_id} pasa a \texttt{id}), se sustituyen caracteres no permitidos y se añade un prefijo cuando una clave comienza por un dígito o por \texttt{xml}. Además, se serializan los tipos especiales de MongoDB y Python (\texttt{ObjectId}, fechas ISO, booleanos y nulos) y se filtran caracteres de control no admitidos por XML 1.0.
-
-Finalmente, el programa carga la hoja XSLT indicada, aplica la transformación y escribe el HTML resultante. La conexión con MongoDB se cierra mediante un bloque \texttt{finally}, incluso cuando se produce algún error durante el procesamiento.
-
-Esta implementación permite reutilizar el ejecutor con distintas colecciones, consultas y transformaciones, y facilita tanto el mantenimiento como las pruebas del sistema.
-
+La conexión con MongoDB se hace con \texttt{pymongo}, leyendo \texttt{MONGODB\_URI} desde \texttt{.env} mediante \texttt{python-dotenv} para no escribir credenciales en el código. Después, el script serializa los documentos a XML con \texttt{lxml.etree} siguiendo una convención común a las tres vistas: el elemento raíz es \texttt{<respuesta>} y cada documento o elemento de una lista entra en un nodo \texttt{<item>}. Los nombres de los campos se limpian para que sean etiquetas XML válidas (por ejemplo, \texttt{\_id} pasa a \texttt{id}, se sustituyen caracteres no válidos y se añade un prefijo si una clave empieza por dígito o por \texttt{xml}), se convierten tipos de MongoDB y Python (\texttt{ObjectId}, fechas ISO, booleanos y nulos) y se filtran caracteres de control no permitidos en XML 1.0. Por último, se aplica la hoja XSLT, se guarda el HTML y se cierra la conexión en un bloque \texttt{finally} aunque salte algún error.
 
 \section{Consultas de agregación en MongoDB}
 \label{sec:consultas-mongodb-t2}
 
-Las tres consultas se almacenan en archivos independientes dentro de la carpeta \texttt{consultas/}. Cada archivo define un pipeline de agregación que permite filtrar, relacionar y resumir la información de MongoDB.
-
-Entre los operadores utilizados destacan:
+Las tres consultas están guardadas aparte dentro de \texttt{consultas/}. Cada una define un pipeline de agregación para filtrar, cruzar y resumir los documentos usando sobre todo cuatro operadores:
 
 \begin{itemize}
-	\item \texttt{\$match}: selecciona los documentos que
-	cumplen determinadas condiciones, como el identificador
-	de un paciente o el estado de una prescripción.
-	
-	\item \texttt{\$lookup}: relaciona documentos de
-	diferentes colecciones mediante los identificadores
-	HGNC y RxNorm.
-	
-	\item \texttt{\$project}: selecciona los campos necesarios
-	para la consulta y evita recuperar información que no
-	se utilizará.
-	
-	\item \texttt{\$facet}: permite ejecutar varias
-	agregaciones sobre los mismos datos, obteniendo
-	diferentes estadísticas en una sola consulta.
+	\item \texttt{\$match}: filtra documentos según una condición, como el identificador de un paciente o el estado de una prescripción.
+	\item \texttt{\$lookup}: cruza documentos de colecciones distintas mediante los códigos HGNC y RxNorm.
+	\item \texttt{\$project}: selecciona solo los campos que hacen falta en las etapas siguientes.
+	\item \texttt{\$facet}: calcula varias agrupaciones en paralelo sobre el mismo flujo de datos para sacar varias estadísticas en una sola consulta.
 \end{itemize}
 
-Los enlaces entre colecciones se realizan mediante identificadores normalizados. Las prescripciones de \texttt{pacientes} apuntan a \texttt{farmacos} mediante \texttt{farmaco\_ref}, mientras que los genotipos y las interacciones farmacogenéticas utilizan \texttt{gen\_ref} para identificar los genes correspondientes.
-
-Esto permite relacionar la prescripción de un paciente con su fenotipo y las recomendaciones de CPIC, sin depender de comparaciones entre nombres escritos como texto libre.
-
+Los enlaces entre colecciones se apoyan siempre en códigos estándar: las recetas de \texttt{pacientes} apuntan a \texttt{farmacos} mediante \texttt{farmaco\_ref}, y tanto los genotipos como las interacciones de fármacos usan \texttt{gen\_ref} para apuntar a \texttt{farmacogenes}. De este modo se cruzan recetas, fenotipos y guías CPIC sin depender de nombres escritos como texto libre.
 
 \subsection{Optimización de las consultas}
 
-Durante el desarrollo se detectaron problemas de rendimiento relacionados con el tamaño de algunos documentos de la colección \texttt{farmacogenes}.
+Durante las pruebas surgieron problemas de memoria por el tamaño de algunos documentos de \texttt{farmacogenes}. El mayor es el gen \textit{RYR1}, que ocupa 8,05\,MB por sus 347 alelos y 60.378 diplotipos. Al hacer \texttt{\$lookup} sin recortar campos, MongoDB arrastraba documentos completos a los resultados intermedios y las ordenaciones superaban el límite de 32\,MB de memoria del plan gratuito de Atlas.
 
-El caso más significativo es el gen \textit{RYR1}, cuyo documento ocupa aproximadamente 8,05 MB debido a sus 347 alelos y 60.378 diplotipos.
-
-Al realizar operaciones \texttt{\$lookup} sin limitar los campos recuperados, MongoDB podía incorporar repetidamente documentos de gran tamaño a los resultados intermedios. Esto provocaba que determinadas operaciones de ordenación superaran el límite de memoria de 32 MB del entorno gratuito de MongoDB Atlas.
-
-Para resolverlo, se introdujeron proyecciones mediante \texttt{\$project} dentro de los \texttt{\$lookup}, recuperando únicamente los campos necesarios para cada consulta. Así se evita transportar las tablas completas de alelos y diplotipos cuando solo se necesitan los identificadores o metadatos de un gen.
-
-Además, algunas ordenaciones destinadas a la presentación se trasladaron a las hojas XSLT mediante \texttt{<xsl:sort>}, reduciendo la carga de procesamiento en MongoDB.
-
-Estas optimizaciones permitieron ejecutar las consultas sobre la base de datos completa sin modificar su estructura ni eliminar información.
-
+Para arreglarlo añadimos proyecciones con \texttt{\$project} dentro de los \texttt{\$lookup}, trayendo solo los campos necesarios en vez de copiar tablas enteras de alelos y diplotipos. Además, trasladamos parte de las ordenaciones de presentación a las hojas XSLT con \texttt{<xsl:sort>}, quitando carga a MongoDB. Con esos dos cambios las consultas funcionan sobre toda la base de datos sin tocar el esquema ni quitar información.
 
 \section{Consultas y vistas HTML desarrolladas}
 \label{sec:vistas-html-t2}
 
-Se han desarrollado tres vistas HTML con objetivos complementarios. La primera permite revisar las prescripciones activas, la segunda presenta la información farmacogenética de un paciente concreto y la tercera ofrece estadísticas agregadas del servicio.
-
+Hemos preparado tres vistas HTML pensadas para usos distintos: revisar las prescripciones activas del hospital, consultar el detalle de una paciente concreta y ver el resumen estadístico del servicio.
 
 \subsection{Consulta 1: panel de alertas farmacogenéticas}
 \label{sec:q1-t2}
 
-La primera consulta, definida en \texttt{consultas/q1.txt}, tiene como objetivo identificar prescripciones activas que requieren revisión farmacogenética.
+La consulta \texttt{consultas/q1.txt} localiza las prescripciones activas que requieren revisión. Filtra las recetas con estado \texttt{active}, las enlaza con \texttt{farmacos} y compara las interacciones farmacogenéticas de cada fármaco con los genotipos del paciente para sacar las recomendaciones de CPIC aplicables. La hoja \texttt{xslt/q1.xsl} convierte esa salida en un panel HTML con filtros por paciente, fármaco, estado y servicio hospitalario y con recomendaciones desplegables.
 
-Para ello, se seleccionan las prescripciones cuyo estado es \texttt{active} y se relacionan con los documentos de \texttt{farmacos}. Las interacciones farmacogenéticas de cada medicamento se comparan con los genotipos del paciente para localizar las recomendaciones de CPIC aplicables.
-
-El resultado se transforma mediante \texttt{xslt/q1.xsl} en un panel HTML que presenta las prescripciones y permite consultar la información asociada a cada alerta.
-
-La vista incluye filtros por paciente, medicamento, estado y servicio hospitalario, así como información desplegable con las recomendaciones farmacogenéticas.
-
-Sobre los datos cargados en MongoDB Atlas se analizaron 2.885 prescripciones activas, obteniendo tres grupos:
+Sobre los datos de MongoDB Atlas revisa 2.885 prescripciones activas y las reparte en tres grupos:
 
 \begin{itemize}
-	\item \textbf{673 prescripciones con alerta:} presentan una recomendación farmacogenética que requiere revisión.
-	
-	\item \textbf{1.286 prescripciones sin evaluación completa:} contienen situaciones para las que se necesitan condiciones adicionales, como combinaciones de varios genes o puntuaciones de actividad.
-	
-	\item \textbf{926 prescripciones con recomendación sin alerta:} disponen de información farmacogenética, pero no presentan una alerta para el perfil evaluado.
+	\item 673 prescripciones con alerta, cuya recomendación de CPIC coincide con un genotipo de prioridad alta del paciente.
+	\item 1.286 prescripciones sin evaluación completa, que dependen de reglas con condiciones adicionales como combinaciones de dos genes o puntuaciones de actividad.
+	\item 926 prescripciones con recomendación sin alerta, que disponen de información farmacogenética pero no saltan alertas para el perfil del paciente.
 \end{itemize}
 
-La suma de los tres grupos corresponde a las 2.885 prescripciones activas analizadas. Al incluir el detalle completo de todas ellas y sus recomendaciones desplegables en una página autónoma, el archivo \texttt{q1.html} ocupa 4,68\,MB (a partir de un XML intermedio de 6,17\,MB) y se genera desde MongoDB Atlas en menos de diez segundos. La Figura~\ref{fig:vista-q1} muestra el panel resultante en el navegador.
+Como la página incluye las 2.885 prescripciones con sus desplegables en un único fichero autónomo, \texttt{q1.html} pesa 4,68\,MB (a partir de un XML intermedio de 6,17\,MB) y se genera desde Atlas en menos de diez segundos. La Figura~\ref{fig:vista-q1} muestra la parte superior del panel en el navegador.
 
 \begin{figure}[H]
 \centering
@@ -160,95 +87,60 @@ La suma de los tres grupos corresponde a las 2.885 prescripciones activas analiz
 \label{fig:vista-q1}
 \end{figure}
 
-La distinción entre alertas y casos sin evaluación completa es especialmente importante. Algunas recomendaciones de CPIC dependen de varios genes o de información adicional que no puede reducirse a una comparación directa entre un medicamento y un fenotipo.
-
-En estos casos, el sistema evita generar una alerta que podría resultar incorrecta y señala que la prescripción requiere una evaluación adicional.
-
+Separar las alertas confirmadas de los casos sin evaluación completa evita falsos positivos: cuando una guía de CPIC depende de dos genes o de una puntuación de actividad que no puede reducirse a un único fenotipo, el panel marca la receta como pendiente de revisión en lugar de lanzar una alerta engañosa.
 
 \subsection{Consulta 2: ficha farmacogenética del paciente}
 \label{sec:q2-t2}
 
-La segunda consulta, almacenada en \texttt{consultas/q2.txt}, permite recuperar la información clínica y farmacogenética de un paciente a partir de su identificador.
+La consulta \texttt{consultas/q2.txt} recupera el perfil clínico y genético de un paciente concreto. Usa \texttt{\$match} sobre su identificador y cruza sus genotipos y prescripciones con \texttt{farmacogenes} y \texttt{farmacos}. Después, \texttt{xslt/q2.xsl} genera una ficha HTML con sus datos básicos, diagnósticos, genotipos, recetas y recomendaciones, junto con enlaces a las guías CPIC y a las presentaciones comerciales de CIMA disponibles en España.
 
-La consulta utiliza \texttt{\$match} para seleccionar el paciente y relaciona sus genotipos y prescripciones con las colecciones de farmacogenes y fármacos.
-
-La hoja \texttt{xslt/q2.xsl} organiza los resultados en una ficha HTML que reúne los datos del paciente, sus diagnósticos, genotipos, prescripciones y recomendaciones farmacogenéticas.
-
-También incorpora referencias a las guías CPIC y a las presentaciones comerciales obtenidas de CIMA, permitiendo relacionar las recomendaciones internacionales con medicamentos disponibles en España.
-
-Como caso de demostración se seleccionó el paciente \texttt{pac-0470}, que presenta dos genotipos de prioridad clínica alta:
+Como ejemplo de prueba elegimos a la paciente \texttt{pac-0470}, que tiene dos genotipos de prioridad clínica alta:
 
 \begin{itemize}
-	\item \textit{CYP2C19}, con diplotipo
-	\texttt{*1/*2}, correspondiente al fenotipo
-	\textit{Intermediate Metabolizer}.
-	
-	\item \textit{SLCO1B1}, con diplotipo
-	\texttt{*1/*15}, asociado a una función
-	disminuida del transportador.
+	\item \textit{CYP2C19}, con diplotipo \texttt{*1/*2} (\textit{Intermediate Metabolizer}).
+	\item \textit{SLCO1B1}, con diplotipo \texttt{*1/*15} (función disminuida del transportador).
 \end{itemize}
 
-La ficha reúne tres diagnósticos, tres prescripciones activas y cinco alertas farmacogenéticas relacionadas con el clopidogrel y las estatinas.
-
-Las alertas incluyen la evidencia y las recomendaciones de CPIC, con enlaces a las guías correspondientes.
-
-Esta vista demuestra cómo la integración de las tres colecciones permite obtener una representación unificada del paciente, combinando información clínica, genética y farmacológica. La Figura~\ref{fig:vista-q2} muestra la ficha generada para \texttt{pac-0470}.
+Su ficha reúne tres diagnósticos, tres prescripciones activas y cinco alertas relacionadas con clopidogrel y simvastatina, cada una con el grado de evidencia de CPIC y el enlace a su guía. La Figura~\ref{fig:vista-q2} muestra la cabecera y las primeras alertas de la ficha generada para \texttt{pac-0470}.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.97\textwidth]{images/cap_q2.png}
-\caption{Ficha farmacogenética del paciente \texttt{pac-0470} generada por la consulta \texttt{q2} y la hoja \texttt{xslt/q2.xsl}.}
+\caption{Ficha farmacogenética de la paciente \texttt{pac-0470} generada por la consulta \texttt{q2} y la hoja \texttt{xslt/q2.xsl}.}
 \label{fig:vista-q2}
 \end{figure}
-
 
 \subsection{Consulta 3: estadísticas del servicio de farmacia}
 \label{sec:q3-t2}
 
-La tercera consulta, definida en \texttt{consultas/q3.txt}, proporciona una visión agregada de las prescripciones y alertas del conjunto de pacientes.
+La consulta \texttt{consultas/q3.txt} ofrece una vista general del servicio en vez de revisar pacientes de uno en uno. Usa \texttt{\$facet} para calcular en una sola pasada los totales globales y el desglose por fármaco, por diagnóstico (SNOMED CT y CIE-10) y por servicio hospitalario, que \texttt{xslt/q3.xsl} presenta como indicadores superiores y tablas.
 
-A diferencia de las consultas anteriores, su objetivo no es revisar casos individuales, sino obtener indicadores que permitan analizar la distribución de las alertas farmacogenéticas.
-
-Para ello, utiliza el operador \texttt{\$facet}, que permite calcular simultáneamente distintas agrupaciones sobre los mismos datos.
-
-La consulta obtiene un resumen global y desgloses por medicamento, diagnóstico codificado mediante SNOMED CT y CIE-10, y servicio hospitalario.
-
-La hoja \texttt{xslt/q3.xsl} transforma estos resultados en una página HTML de estadísticas, con indicadores generales y tablas de distribución.
-
-Sobre los 2.000 pacientes sintéticos del proyecto, 655 presentan al menos una alerta farmacogenética, lo que representa aproximadamente el 32,8\,\% del total.
-
-En cuanto a las prescripciones, 760 de las 3.462 registradas presentan alguna alerta, equivalentes al 22,0\,\%.
-
-Entre los medicamentos con mayor número de alertas destacan el omeprazol, el pantoprazol, el lansoprazol, el escitalopram y el clopidogrel, principalmente por su relación farmacogenética con \textit{CYP2C19}.
-
-La Tabla~\ref{tab:alertas-farmacos-t2} recoge los resultados de los ocho medicamentos destacados en la consulta.
+Sobre los 2.000 pacientes sintéticos, 655 tienen al menos una alerta (32,8\,\%) y 760 de las 3.462 prescripciones registradas generan alerta (22,0\,\%). Los medicamentos con más alertas son omeprazol, pantoprazol, lansoprazol, escitalopram y clopidogrel, todos ligados a \textit{CYP2C19}. La Tabla~\ref{tab:alertas-farmacos-t2} recoge los ocho fármacos con mayor número de alertas.
 
 \begin{table}[H]
 	\centering
 	\small
-	\begin{tabular}{lrrr}
+	\begin{tabular}{|l|r|r|r|}
 		\hline
 		\textbf{Fármaco} &
 		\textbf{Alertas} &
 		\textbf{Total} &
 		\textbf{Porcentaje} \\
 		\hline
-		Omeprazol       & 208 & 367 & 56,7\,\% \\
-		Pantoprazol     & 147 & 254 & 57,9\,\% \\
-		Lansoprazol     & 83  & 141 & 58,9\,\% \\
-		Escitalopram    & 81  & 139 & 58,3\,\% \\
-		Clopidogrel     & 75  & 146 & 51,4\,\% \\
-		Atorvastatina   & 55  & 211 & 26,1\,\% \\
-		Citalopram      & 43  & 73  & 58,9\,\% \\
-		Simvastatina    & 40  & 144 & 27,8\,\% \\
-		\hline
+		Omeprazol       & 208 & 367 & 56,7\,\% \\ \hline
+		Pantoprazol     & 147 & 254 & 57,9\,\% \\ \hline
+		Lansoprazol     & 83  & 141 & 58,9\,\% \\ \hline
+		Escitalopram    & 81  & 139 & 58,3\,\% \\ \hline
+		Clopidogrel     & 75  & 146 & 51,4\,\% \\ \hline
+		Atorvastatina   & 55  & 211 & 26,1\,\% \\ \hline
+		Citalopram      & 43  & 73  & 58,9\,\% \\ \hline
+		Simvastatina    & 40  & 144 & 27,8\,\% \\ \hline
 	\end{tabular}
-	\caption{Distribución de alertas farmacogenéticas por
-		fármaco en la consulta q3.}
+	\caption{Distribución de alertas farmacogenéticas por fármaco en la consulta q3.}
 	\label{tab:alertas-farmacos-t2}
 \end{table}
 
-Los resultados muestran que determinados grupos terapéuticos concentran una proporción elevada de alertas en la población simulada, especialmente los inhibidores de la bomba de protones y algunos antidepresivos. La Figura~\ref{fig:vista-q3} presenta la vista de estadísticas del servicio generada con estos datos.
+Como muestran esas cifras, gran parte de las alertas de la cohorte se concentran en inhibidores de la bomba de protones y antidepresivos. La Figura~\ref{fig:vista-q3} muestra el aspecto de la vista generada con estos datos.
 
 \begin{figure}[H]
 \centering
@@ -257,40 +149,22 @@ Los resultados muestran que determinados grupos terapéuticos concentran una pro
 \label{fig:vista-q3}
 \end{figure}
 
-Debe tenerse en cuenta que la consulta q1 analiza únicamente las 2.885 prescripciones activas, mientras que q3 considera las 3.462 prescripciones registradas, independientemente de su estado.
-
-Por este motivo, q1 identifica 673 prescripciones con alerta y q3 contabiliza 760. La diferencia se debe al conjunto de prescripciones considerado y no a una discrepancia entre las consultas.
-
+Conviene señalar por qué \texttt{q1} cuenta 673 alertas y \texttt{q3} cuenta 760: la primera solo analiza las 2.885 prescripciones activas, mientras que la tercera abarca las 3.462 prescripciones registradas con independencia de su estado. No es una discrepancia entre consultas, sino una diferencia en el conjunto analizado.
 
 \section{Transformación XML y XSLT}
-\label{sec:xslt-t2}
+\label{sec:xml-xslt-t2}
 
-La generación de las vistas HTML se realiza mediante hojas de estilo XSLT 1.0, utilizando XML como formato intermedio entre MongoDB y la presentación final.
-
-XML permite representar los resultados de las consultas mediante una estructura jerárquica de elementos, mientras que XSLT define las reglas necesarias para transformar dicha estructura en HTML.
-
-Las tres hojas de estilo utilizan construcciones estándar de XSLT 1.0, como \texttt{xsl:template}, \texttt{xsl:for-each}, \texttt{xsl:if}, \texttt{xsl:choose}, \texttt{xsl:value-of} y \texttt{xsl:sort}.
-
-Cada transformación adapta la información a su objetivo. En q1 se prioriza la identificación de alertas y el acceso a las recomendaciones; en q2 se organiza la información por apartados clínicos y farmacogenéticos; y en q3 se presentan indicadores agregados y tablas.
-
-Las tres páginas comparten un diseño visual unificado, con indicadores resumidos en la parte superior y tablas para mostrar la información detallada.
-
-Esta separación entre contenido y presentación permite modificar el aspecto de las páginas sin alterar las consultas ni el script de Python.
-
-Además, al generar archivos HTML independientes, las vistas pueden consultarse directamente desde un navegador sin necesidad de desplegar una aplicación web o un servidor adicional.
-
+Las páginas HTML se construyen con hojas XSLT 1.0 tomando como entrada el XML intermedio. Las tres plantillas usan las instrucciones habituales del estándar (\texttt{xsl:template}, \texttt{xsl:for-each}, \texttt{xsl:if}, \texttt{xsl:choose}, \texttt{xsl:value-of} y \texttt{xsl:sort}) y comparten un mismo diseño visual, con indicadores resumidos en la cabecera y tablas debajo. Cada hoja adapta la disposición a su uso: \texttt{q1} prioriza el filtrado y las recomendaciones desplegables, \texttt{q2} agrupa los datos clínicos y genéticos por secciones y \texttt{q3} muestra tablas de recuento y porcentajes. Como la salida son archivos HTML autocontenidos, se pueden abrir directamente en un navegador sin levantar ningún servidor.
 
 \section{Resultados y validación}
 \label{sec:resultados-t2}
 
-Las tres consultas se han ejecutado sobre las colecciones de MongoDB Atlas, generando los documentos XML intermedios y sus correspondientes páginas HTML.
-
-La Tabla~\ref{tab:resumen-t2} resume las funcionalidades y resultados principales.
+Las tres consultas se han probado sobre MongoDB Atlas generando sus XML intermedios y sus páginas HTML. La Tabla~\ref{tab:resumen-t2} resume el resultado principal de cada vista.
 
 \begin{table}[H]
 	\centering
 	\small
-	\begin{tabular}{p{1.2cm}p{3.1cm}p{6.2cm}}
+	\begin{tabular}{|p{1.8cm}|p{3.2cm}|p{6.5cm}|}
 		\hline
 		\textbf{Consulta} &
 		\textbf{Vista} &
@@ -299,41 +173,25 @@ La Tabla~\ref{tab:resumen-t2} resume las funcionalidades y resultados principale
 		q1 &
 		Panel de alertas &
 		673 alertas sobre 2.885 prescripciones activas;
-		1.286 casos sin evaluación completa. \\
+		1.286 casos sin evaluación completa. \\ \hline
 		q2 &
 		Ficha del paciente &
 		Cinco alertas CPIC y dos genotipos de riesgo
-		en el paciente \texttt{pac-0470}. \\
+		en la paciente \texttt{pac-0470}. \\ \hline
 		q3 &
 		Estadísticas del servicio &
 		655 pacientes (32,8\,\%) y 760 prescripciones
-		(22,0\,\%) con alguna alerta. \\
-		\hline
+		(22,0\,\%) con alguna alerta. \\ \hline
 	\end{tabular}
 	\caption{Resumen de las consultas y vistas HTML de T2.}
 	\label{tab:resumen-t2}
 \end{table}
 
-El funcionamiento del sistema se ha comprobado mediante pruebas automáticas con \texttt{unittest}, incluyendo la serialización XML y la aplicación de las hojas XSLT.
-
-La separación entre el ejecutor, las consultas y las transformaciones permite verificar estos componentes de forma independiente.
-
-En conjunto, los resultados demuestran que el prototipo puede relacionar la información de las tres colecciones y presentarla en formatos adecuados para diferentes tareas del servicio de farmacia hospitalaria.
-
+Además, el script genérico cuenta con pruebas automáticas en \texttt{unittest} que comprueban la conversión a XML, la limpieza de etiquetas y la aplicación de las hojas XSLT sin tocar la base de datos compartida.
 
 \section{Limitaciones y posibles mejoras}
 \label{sec:limitaciones-t2}
 
-Aunque las tres vistas cumplen los objetivos planteados, el sistema presenta algunas limitaciones.
+El bloque T2 tiene tres limitaciones principales. En primer lugar, las reglas condicionadas de CPIC que dependen de puntuaciones de actividad o de dos genes a la vez no se evalúan todavía de forma automática y quedan marcadas como pendientes de revisión en el panel \texttt{q1}. En segundo lugar, las vistas son documentos HTML estáticos: aunque el panel permite filtrar en el navegador, si cambian los datos en MongoDB hay que volver a lanzar el script para regenerar las páginas. Por último, los porcentajes salen de una cohorte sintética y sirven para comprobar el funcionamiento del prototipo, no como datos de prevalencia clínica real.
 
-La principal está relacionada con las recomendaciones condicionadas de CPIC. Algunas reglas requieren puntuaciones de actividad o combinaciones de varios genes, por lo que no pueden evaluarse completamente mediante una comparación directa entre un genotipo y una recomendación.
-
-Esta situación explica la existencia de prescripciones clasificadas como pendientes de evaluación completa en el panel de alertas.
-
-Otra limitación es que las vistas se generan como documentos HTML estáticos. Aunque el panel incorpora filtros para facilitar la revisión de los resultados, las páginas no constituyen una aplicación conectada permanentemente a la base de datos y deben regenerarse para reflejar nuevos registros.
-
-Por último, las consultas se han evaluado sobre una población sintética. Por tanto, los porcentajes obtenidos describen el comportamiento del prototipo sobre los datos simulados y no deben interpretarse como estimaciones de prevalencia clínica real.
-
-Como posibles mejoras se plantea ampliar el tratamiento de las recomendaciones condicionadas, incorporar mecanismos de actualización automática y desarrollar una interfaz web conectada directamente a MongoDB.
-
-En conjunto, T2 demuestra la utilidad de combinar MongoDB, Python, XML y XSLT para transformar datos farmacogenéticos heterogéneos en información estructurada y accesible para su revisión.
+Como trabajo futuro se podrían incorporar reglas condicionadas en el cruce de alertas, programar la actualización automática de los informes y montar una interfaz web conectada directamente a MongoDB.

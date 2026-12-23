@@ -94,7 +94,7 @@ de datos.
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{|p{2.1cm}|p{3.7cm}|p{2.6cm}|p{6.3cm}|}
+\begin{tabular}{|p{2.35cm}|p{3.7cm}|p{2.6cm}|p{6.05cm}|}
 \hline
 \textbf{Bloque} & \textbf{Clase} & \textbf{Subclase de} & \textbf{Origen en MongoDB} \\ \hline
 Clínico & \texttt{Paciente} & \texttt{owl:Thing} & Documento de \texttt{pacientes} (recurso FHIR \texttt{Patient}). \\ \hline
@@ -169,7 +169,7 @@ puente entre la ontología y la base de datos.
 \begin{tabular}{|p{3.5cm}|p{2.5cm}|p{8.8cm}|}
 \hline
 \textbf{Propiedad} & \textbf{Dominio} & \textbf{Contenido y ejemplo} \\ \hline
-\texttt{codigoHGNC} & \texttt{Gen} & Identificador HGNC del gen, \texttt{HGNC:2621} para CYP2C19. \\ \hline
+\texttt{codigoHGNC} & \texttt{Gen} & Identificador HGNC del gen, \texttt{HGNC:2621} para \textit{CYP2C19}. \\ \hline
 \texttt{codigoRxNorm} & \texttt{Farmaco} & Identificador RxNorm del principio activo, \texttt{RxNorm:32968} para el clopidogrel. \\ \hline
 \texttt{codigoSNOMED} & \texttt{Diagnostico} & Código SNOMED CT, \texttt{22298006} para el infarto agudo de miocardio. \\ \hline
 \texttt{prioridadEHR} & \texttt{Fenotipo} & Prioridad EHR de CPIC, por ejemplo \texttt{Abnormal/Priority/High Risk}. \\ \hline
@@ -250,15 +250,15 @@ recibe clopidogrel, que sí tiene una recomendación de evitar, pero su fenotipo
 aumentar la dosis en los metabolizadores ultrarrápidos. La amitriptilina del caso
 \texttt{pac\_caso\_amitriptilina} solo tiene una recomendación condicionada, que es
 disjunta de \texttt{RecEvitar}, así que el razonador no la marca aunque el paciente
-tenga un fenotipo de riesgo (metabolizador lento de CYP2D6). Ese caso se comprueba con
+tenga un fenotipo de riesgo (metabolizador lento de \textit{CYP2D6}). Ese caso se comprueba con
 SPARQL, como se explica en la sección~\ref{sec:onto-condicionadas}.
 
 \textbf{Limitación del modelo.} La definición pide que el fármaco tenga alguna
 recomendación de evitar y que el paciente tenga algún fenotipo de riesgo, pero no
 obliga a que esa recomendación se aplique precisamente a ese fenotipo. Un paciente
-metabolizador lento de CYP2C19 que tomara simvastatina, por ejemplo, saldría como
+metabolizador lento de \textit{CYP2C19} que tomara simvastatina, por ejemplo, saldría como
 prescripción de riesgo aunque la recomendación de la simvastatina se refiera a
-SLCO1B1. Exigir que los dos caminos terminen en el mismo fenotipo no se puede
+\textit{SLCO1B1}. Exigir que los dos caminos terminen en el mismo fenotipo no se puede
 expresar con una definición de clase de OWL 2 DL, porque las expresiones de clase
 solo describen caminos en forma de árbol y no pueden obligar a que dos caminos
 terminen en el mismo individuo.
@@ -279,14 +279,14 @@ razonador.
 
 \begin{figure}[H]
 \centering
-\fbox{\includegraphics[width=0.95\textwidth]{images/cap_protege_clases_hermit.png}}
+{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}\fbox{\includegraphics[width=0.99\textwidth]{images/cap_protege_clases_hermit.png}}}
 \caption{Árbol de clases, definición de \texttt{PrescripcionDeRiesgo} y las siete instancias inferidas por HermiT en Protégé 5.6 sobre \texttt{ontologia.owl}.}
 \label{fig:onto-protege-clases}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-\fbox{\includegraphics[width=0.95\textwidth]{images/cap_protege_individuo_inferido.png}}
+{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}\fbox{\includegraphics[width=0.99\textwidth]{images/cap_protege_individuo_inferido.png}}}
 \caption{Individuo \texttt{presc\_pac0470\_clopidogrel} en Protégé 5.6 tras ejecutar HermiT: en amarillo aparecen el tipo inferido \texttt{PrescripcionDeRiesgo} y la propiedad inversa \texttt{paraPaciente pac\_0470}.}
 \label{fig:onto-protege-individuo}
 \end{figure}
@@ -311,20 +311,20 @@ expresarlo por el mismo motivo que se explica en la limitación anterior. Por es
 comprobación se hace con la consulta SPARQL Demo~3 (sección~\ref{sec:onto-sparql}).
 
 En la ontología hay dos ejemplos reales tomados de la descarga de CPIC del 12 de
-diciembre de 2026. El primero es el fluorouracilo con DPYD, el segundo ejemplo de la
+diciembre de 2026. El primero es el fluorouracilo con \textit{DPYD}, el segundo ejemplo de la
 motivación del proyecto. Las dos filas de CPIC del metabolizador lento recomiendan
 evitar el fármaco, así que esa parte sí se puede expresar sobre el fenotipo con
 \texttt{RecEvitar}. Las dos filas del metabolizador intermedio comparten fenotipo pero
 dependen de la puntuación de actividad (1,5 y 1,0), por lo que quedan como
 condicionadas. El segundo ejemplo es la amitriptilina, cuya regla exige a la vez el
-metabolizador lento de CYP2D6 y el metabolizador normal de CYP2C19.
+metabolizador lento de \textit{CYP2D6} y el metabolizador normal de \textit{CYP2C19}.
 
 \section{Individuos}
 \label{sec:onto-individuos}
 
 Para que el razonador y las consultas tengan casos con los que trabajar, la ontología
 incluye 68 individuos (Tabla~\ref{tab:onto-individuos}). La versión inicial traía los
-casos de clopidogrel con CYP2C19 que se usaron en la presentación del 16 de diciembre
+casos de clopidogrel con \textit{CYP2C19} que se usaron en la presentación del 16 de diciembre
 (\texttt{pac\_0001}, \texttt{pac\_0470} y el paciente de control \texttt{pac\_control},
 metabolizador normal, que sirve para comprobar que el razonador no marca a todos los
 pacientes), en la Tarea 49 se añadieron individuos de todas las clases y en la
@@ -337,7 +337,7 @@ Atlas a partir de CPIC. Las excepciones son \texttt{pac\_caso\_dpyd} y
 como tales con un \texttt{rdfs:comment}, igual que \texttt{pac\_control}. Hacían
 falta porque la deficiencia completa de DPD es muy rara y la cohorte sintética,
 generada con las frecuencias reales de CPIC, no contiene ningún metabolizador lento de
-DPYD con una fluoropirimidina activa.
+\textit{DPYD} con una fluoropirimidina activa.
 
 \begin{table}[H]
 \centering
@@ -469,7 +469,7 @@ con la ontología.
 
 No todas las recomendaciones de CPIC caben en el modelo. Quedan fuera 851
 recomendaciones condicionadas: 255 dependen de una puntuación de actividad del gen
-(CYP2D6, CYP2C9 y DPYD), un valor que la colección \texttt{farmacogenes} no guarda, y
+(\textit{CYP2D6}, \textit{CYP2C9} y \textit{DPYD}), un valor que la colección \texttt{farmacogenes} no guarda, y
 596 dependen de los fenotipos de dos genes a la vez, una combinación que la propiedad
 \texttt{aplicaAFenotipo} no puede expresar porque enlaza cada recomendación con
 fenotipos sueltos. Por este motivo, 38 de los 72 fármacos quedan sin ninguna
@@ -659,7 +659,7 @@ Sobre la ontología devuelve ocho filas (Tabla~\ref{tab:onto-consulta1}). Muestr
 un solo alelo sin función ya basta para un fenotipo de riesgo: el alelo
 \texttt{*2} aparece tanto en el metabolizador lento (dos alelos sin función, como
 \texttt{*2/*2}) como en el intermedio (un solo alelo sin función, como
-\texttt{*1/*2}). Lo mismo ocurre con el alelo \texttt{*2A} de DPYD, que aparece en
+\texttt{*1/*2}). Lo mismo ocurre con el alelo \texttt{*2A} de \textit{DPYD}, que aparece en
 el metabolizador lento y en el intermedio.
 
 \begin{table}[H]
@@ -704,6 +704,12 @@ GROUP BY ?gen ?prioridad
 ORDER BY ?gen ?prioridad
 \end{Verbatim}
 
+La Tabla~\ref{tab:onto-consulta2} muestra el resultado sobre la ontología: siete de los
+nueve pacientes tienen un fenotipo de riesgo en alguno de estos genes. Los otros dos,
+\texttt{pac\_control} y \texttt{pac\_caso\_amitriptilina}, son metabolizadores
+normales de \textit{CYP2C19}. El segundo también es metabolizador lento de \textit{CYP2D6}, pero no
+cuenta aquí porque \textit{CYP2D6} no tiene alelos en la ontología.
+
 \begin{table}[H]
 \centering
 \footnotesize
@@ -721,12 +727,6 @@ SLCO1B1 & Normal/Routine/Low Risk & 1 & 0 \\ \hline
 \caption{Resultado de la consulta 2 sobre la ontología.}
 \label{tab:onto-consulta2}
 \end{table}
-
-La Tabla~\ref{tab:onto-consulta2} muestra que siete de los nueve pacientes de la
-ontología tienen un fenotipo de riesgo en alguno de estos genes. Los otros dos,
-\texttt{pac\_control} y \texttt{pac\_caso\_amitriptilina}, son metabolizadores
-normales de CYP2C19. El segundo también es metabolizador lento de CYP2D6, pero no
-cuenta aquí porque CYP2D6 no tiene alelos en la ontología.
 
 \subsection{Consultas de la colección \texttt{pacientes}}
 
@@ -764,6 +764,12 @@ WHERE {
 ORDER BY ?paciente ?farmaco
 \end{Verbatim}
 
+Devuelve siete filas (Tabla~\ref{tab:onto-consulta3} y Figura~\ref{fig:onto-protege-c3}), que coinciden con las siete
+prescripciones que HermiT clasifica como \texttt{PrescripcionDeRiesgo}. El paciente
+\texttt{pac\_0470} aparece dos veces porque tiene dos alertas distintas, una por
+\textit{CYP2C19} con el clopidogrel y otra por \textit{SLCO1B1} con la simvastatina.
+Sobre el grafo unido de Atlas devuelve 71 filas (69 pacientes distintos).
+
 \begin{table}[H]
 \centering
 \footnotesize
@@ -783,15 +789,9 @@ ORDER BY ?paciente ?farmaco
 \label{tab:onto-consulta3}
 \end{table}
 
-Devuelve siete filas (Tabla~\ref{tab:onto-consulta3} y Figura~\ref{fig:onto-protege-c3}), que coinciden con las siete
-prescripciones que HermiT clasifica como \texttt{PrescripcionDeRiesgo}. El paciente
-\texttt{pac\_0470} aparece dos veces porque tiene dos alertas distintas, una por
-\textit{CYP2C19} con el clopidogrel y otra por \textit{SLCO1B1} con la simvastatina.
-Sobre el grafo unido de Atlas devuelve 71 filas (69 pacientes distintos).
-
 \begin{figure}[H]
 \centering
-\fbox{\includegraphics[width=0.95\textwidth]{images/cap_protege_sparql_c3.png}}
+{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}\fbox{\includegraphics[width=0.99\textwidth]{images/cap_protege_sparql_c3.png}}}
 \caption{Ejecución de la Consulta 3 en Protégé 5.6 sobre \texttt{ontologia.owl} con HermiT activo (siete alertas activas con su diagnóstico SNOMED CT).}
 \label{fig:onto-protege-c3}
 \end{figure}
@@ -962,7 +962,7 @@ justifican. Igual que la Demo~4, lee directamente la clase definida
 \texttt{PrescripcionDeRiesgo} y la propiedad inversa \texttt{paraPaciente}, sin repetir
 en SPARQL el cruce con \texttt{RecEvitar} ni con \texttt{FenotipoRiesgo}.
 
-\begin{Verbatim}[fontsize=\small, frame=single]
+\begin{Verbatim}[fontsize=\footnotesize, frame=single]
 PREFIX fg: <http://farmacogen.uma.es/ontologia#>
 
 SELECT DISTINCT ?farmaco ?rxnorm
@@ -1009,7 +1009,7 @@ fluorouracilo & RxNorm:4492 & 1 & 1 & 1 \\ \hline
 
 \begin{figure}[H]
 \centering
-\fbox{\includegraphics[width=0.95\textwidth]{images/cap_protege_sparql_c6.png}}
+{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}\fbox{\includegraphics[width=0.99\textwidth]{images/cap_protege_sparql_c6.png}}}
 \caption{Ejecución de la Consulta 6 en Protégé 5.6 sobre \texttt{ontologia\_reasoned.owl} leyendo directamente \texttt{PrescripcionDeRiesgo} y \texttt{paraPaciente} (cuatro fármacos y siete prescripciones).}
 \label{fig:onto-protege-c6}
 \end{figure}
